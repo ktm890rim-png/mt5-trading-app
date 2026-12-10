@@ -1175,12 +1175,60 @@ function renderAI(){
 /* ================= gateway ================= */
 function gwFetch(path, opts){
   opts=opts||{};
-  var ctrl=new AbortController(); var to=setTimeout(function(){ ctrl.abort(); }, 9000);
+  var timeout=opts.timeout||9000;
+  var ctrl=new AbortController(); var to=setTimeout(function(){ ctrl.abort(); }, timeout);
   var headers=Object.assign({ "Content-Type":"application/json" }, opts.headers||{});
   if(S.gw.token) headers["Authorization"]="Bearer "+S.gw.token;
-  return fetch(S.gw.url.replace(/\/+$/,"")+path, Object.assign({}, opts, { headers:headers, signal:ctrl.signal }))
-    .then(function(r){ clearTimeout(to); if(!r.ok) throw new Error("网关返回 HTTP "+r.status+(r.status===401?"（令牌无效）":"")); return r.json().catch(function(){ return {}; }); })
-    .catch(function(e){ clearTimeout(to); if(e.name==="AbortError") throw new Error("连接超时（9 秒无响应）"); throw new Error("网关无响应："+e.message); });
+  var fetchOpts=Object.assign({}, opts, { headers:headers, signal:ctrl.signal });
+  delete fetchOpts.timeout; delete fetchOpts.raw;
+  return fetch(S.gw.url.replace(/\/+$/,"")+path, fetchOpts)
+    .then(function(r){
+      clearTimeout(to);
+      return r.json().catch(function(){ return {}; }).then(function(data){
+        if(opts.raw) return { status:r.status, data:data };
+        if(!r.ok) throw new Error("网关返回 HTTP "+r.status+(r.status===401?"（令牌无效）":""));
+        return data;
+      });
+    })
+    .catch(function(e){ clearTimeout(to); if(e.name==="AbortError") throw new Error("连接超时（"+Math.round(timeout/1000)+" 秒无响应）"); if(e.message&&e.message.indexOf("网关返回 HTTP")===0) throw e; throw new Error("网关无响应："+e.message); });
+}
+/* ---- 交易商登录：请求超时 60 秒；网关回 202（已受理、登录中）时轮询 /api/status 直到成功或失败 ---- */
+function sleepMs(ms){ return new Promise(function(res){ setTimeout(res, ms); }); }
+function loginViaGateway(server, login, pass, onState){
+  function note(msg){ if(onState) onState(msg); }
+  note("登录中…正在把登录请求发给网关（网关登录 MT5 约需 20–40 秒）");
+  return gwFetch("/api/login",{ method:"POST", timeout:60000, raw:true, body:JSON.stringify({ server:server, login:login, password:pass }) })
+    .then(function(res){
+      var d=res.data||{};
+      var pending = res.status===202 || d.pending===true || d.status==="pending" || d.status==="logging_in" || d.state==="pending" || d.state==="logging_in";
+      if(pending){
+        note("登录中…网关已受理，正在登录 MT5，请稍候。");
+        return pollLoginStatus(login, note, 0);
+      }
+      if(res.status>=400) throw new Error(d.error||d.message||("网关返回 HTTP "+res.status+(res.status===401?"（令牌无效）":"")));
+      return d;
+    });
+}
+function pollLoginStatus(login, note, tries){
+  var MAX=48; /* 每 2.5 秒查一次，最多约 120 秒 */
+  return sleepMs(2500).then(function(){
+    return gwFetch("/api/status").then(function(st){
+      st=st||{};
+      var a=st.account||((st.login!==undefined||st.balance!==undefined)? st : null);
+      var failMsg = st.login_error || ((st.login_state==="failed"||st.login_state==="error")? (st.error||"网关返回登录失败") : null) || ((st.state==="login_failed"||st.state==="login_error")? (st.error||"网关返回登录失败") : null);
+      if(failMsg) throw new Error("登录失败："+failMsg);
+      if(a && a.login!==undefined && String(a.login)===String(login)){ applyStatus(st); return { account:a }; }
+      if(st.logged_in===true && a){ applyStatus(st); return { account:a }; }
+      if(tries+1>=MAX) throw new Error("登录等待超时（约 120 秒）：网关仍未确认登录成功。可能服务器与账户类型对不上或网关繁忙，稍后重试。");
+      note("登录中…网关正在连接交易商服务器（已等约 "+Math.round((tries+1)*2.5)+" 秒），成功后自动继续。");
+      return pollLoginStatus(login, note, tries+1);
+    }, function(fetchErr){
+      /* 轮询单次失败不中断，继续等到上限 */
+      if(tries+1>=MAX) throw new Error("登录等待超时（约 120 秒）："+fetchErr.message);
+      note("登录中…正在等待网关确认（已等约 "+Math.round((tries+1)*2.5)+" 秒）。");
+      return pollLoginStatus(login, note, tries+1);
+    });
+  });
 }
 function setGwState(state, msg){
   var dot=$("gwDot");
@@ -1626,8 +1674,8 @@ $("btnLogin").onclick=function(){
   if(!needGw()) return;
   var server=$("loginServer").value.trim(), login=$("loginAccount").value.trim(), pass=$("loginPass").value;
   if(!server||!login||!pass){ toast("信息不全","服务器、账号、密码都要填。","err"); return; }
-  $("loginState").innerHTML='<span class="muted"><span class="spin"></span> 正在经网关登录 '+esc(server)+' …</span>';
-  gwFetch("/api/login",{ method:"POST", body:JSON.stringify({ server:server, login:login, password:pass }) })
+  $("loginState").innerHTML='<span class="muted"><span class="spin"></span> 登录中…正在经网关登录 '+esc(server)+'（约需 20–40 秒）</span>';
+  loginViaGateway(server, login, pass, function(msg){ $("loginState").innerHTML='<span class="muted"><span class="spin"></span> '+esc(msg)+'</span>'; })
     .then(function(r){
       $("loginPass").value=""; /* password never kept */
       if(r&&(r.account||r.login)) applyStatus({ account:r.account||r });
@@ -1772,18 +1820,18 @@ $("btnGateLogin").onclick=function(){
   $("gwUrl").value=url; $("gwToken").value=token;
   var si=$("loginServer"); if(si) si.value=server;
   var ai=$("loginAccount"); if(ai) ai.value=login;
-  var btn=$("btnGateLogin"); btn.disabled=true;
-  gateMsg('<span class="muted"><span class="spin"></span> 正在连接网关并登录 '+esc(server)+' …</span>');
+  var btn=$("btnGateLogin"); btn.disabled=true; btn.textContent="登录中…";
+  gateMsg('<span class="muted"><span class="spin"></span> 登录中…正在连接网关并登录 '+esc(server)+'（约需 20–40 秒）</span>');
   gwFetch("/api/status").then(function(st){
     S.gw.connected=true; S.gw.lastErr=""; applyStatus(st); setGwState("on","网关已连接"); renderRisk();
-    return gwFetch("/api/login",{ method:"POST", body:JSON.stringify({ server:server, login:login, password:pass }) });
+    return loginViaGateway(server, login, pass, function(msg){ gateMsg('<span class="muted"><span class="spin"></span> '+esc(msg)+'</span>'); });
   }).then(function(r){
-    $("gatePass").value=""; btn.disabled=false;
+    $("gatePass").value=""; btn.disabled=false; btn.textContent="登录 → 进交易页";
     if(r&&(r.account||r.login)) applyStatus({ account:r.account||r });
     toast("登录成功","已进入交易页，余额 / 持仓以网关回传为准。","ok");
     enterApp();
   }).catch(function(e){
-    $("gatePass").value=""; btn.disabled=false;
+    $("gatePass").value=""; btn.disabled=false; btn.textContent="登录 → 进交易页";
     gateErr("登录失败", e.message+"。检查：服务器与账户类型是否对上（模拟户选 DOOTECHNOLOGY-DEMO、实盘户选 DooTechnology-Live）、账号密码、网关令牌。");
   });
 };
