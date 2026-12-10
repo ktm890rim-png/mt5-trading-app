@@ -184,6 +184,13 @@
       .ctlbtns{ display:flex; gap:10px; flex-wrap:wrap; margin-top:13px; }
       .btn.start{ background:rgba(46,230,168,.16); border-color:rgba(46,230,168,.65); color:var(--green); font-weight:700; font-size:15px; min-height:3.1rem; padding:0 22px; }
       .btn.stopall{ background:rgba(255,77,94,.16); border-color:rgba(255,77,94,.65); color:#ff8291; font-weight:700; font-size:15px; min-height:3.1rem; padding:0 22px; }
+      .robot-hero{ border-color:rgba(46,230,168,.5); background:linear-gradient(180deg,rgba(46,230,168,.07),rgba(34,211,238,.04)),var(--panel); box-shadow:0 0 0 1px rgba(46,230,168,.14),0 10px 30px rgba(0,0,0,.38); }
+      .robot-hero .biglight{ width:26px; height:26px; }
+      .robot-hero .ctlstate{ font-size:21px; }
+      .trade-ctl-btns{ display:grid; grid-template-columns:1.25fr 1fr 1fr; gap:10px; margin-top:14px; }
+      @media(max-width:560px){ .trade-ctl-btns{ grid-template-columns:1fr 1fr; } .trade-ctl-btns .btn.start{ grid-column:1/-1; } }
+      .trade-ctl-btns .btn{ min-height:3.5rem; font-size:15.5px; border-radius:12px; padding:0 14px; }
+      .trade-ctl-btns .btn.start{ font-size:16.5px; }
       .confirmbox{ display:none; margin-top:13px; border:1px solid rgba(255,178,36,.55); background:rgba(255,178,36,.06); border-radius:12px; padding:12px; }
       .confirmbox.open{ display:block; }
       .confirmbox h4{ margin:0 0 8px; font-size:13.5px; }
@@ -342,22 +349,58 @@
       <section class="view" id="view-trade">
         <div class="panel">
           <h3>账户 <span class="tag" id="acctTag">网关数据</span></h3>
-          <div id="acctBody"><div class="empty">网关未连接，暂无账户数据。<br/>到<b>设置</b>填网关地址与令牌后点「测试连接」。</div></div>
+          <div id="acctBody"><div class="empty">正在连接网关（地址已预填，打开自动连接）…<br/>连上后这里显示余额 / 净值 / 保证金 / 盈亏。</div></div>
         </div>
 
-        <div class="panel">
-          <h3>机器人 <span class="tag" id="robotStripTag">策略管理</span></h3>
+        <div class="panel robot-hero" id="tradeRobotPanel">
+          <h3>机器人总控 · 一键启停 <span class="tag gn" id="robotStripTag">交易页置顶 · 状态灯同步</span></h3>
           <div class="ctl">
             <span class="biglight stop" id="stripLight"></span>
             <div>
-              <div class="ctlstate" id="stripState" style="font-size:16px">已停机</div>
-              <div class="muted" id="stripMeta">网关未连接，状态未知</div>
+              <div class="ctlstate" id="stripState">已停机</div>
+              <div class="muted" id="stripMeta">网关连接中，状态同步中…</div>
             </div>
-            <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
-              <button class="btn cy" id="btnGoStrategy">策略管理</button>
-              <button class="btn danger" id="btnStripSafeStop">安全停机</button>
+            <div style="margin-left:auto">
+              <button class="btn cy sm" id="btnGoStrategy">策略管理 ›</button>
             </div>
           </div>
+          <div class="trade-ctl-btns">
+            <button class="btn start" id="btnTradeStart">▶ 启动机器人</button>
+            <button class="btn" id="btnTradeStop" style="font-weight:700;font-size:15px">■ 停止（停新单）</button>
+            <button class="btn stopall" id="btnTradeSafeStop">⛔ 安全停机</button>
+          </div>
+          <div class="confirmbox" id="tradeStartConfirm">
+            <h4>启动前确认</h4>
+            <ul>
+              <li>账户：<b id="tradeScAccount">—</b></li>
+              <li>运行模式：<b id="tradeScModeTxt">半自动</b>（半自动＝信号进确认队列，你点了才下单；全自动＝过风控门直接下单）</li>
+              <li>风控：<b>硬止损必填 · 日熔断生效 · 连亏自动降级 · 特殊时段（06:01–07:00）不开新单不改止损</b></li>
+              <li>实盘：<b>机器人全自动实盘须三道锁全开（网关实盘开关＋总开关＋本人确认），缺一锁网关拒单</b></li>
+            </ul>
+            <div class="frow" style="margin-bottom:10px">
+              <div><label class="f">本次启动模式</label>
+                <div class="modeseg" id="tradeScModeSeg">
+                  <button data-mode="semi" class="on">半自动</button>
+                  <button data-mode="auto">全自动</button>
+                </div></div>
+            </div>
+            <div class="btnrow">
+              <button class="btn start" id="btnTradeStartConfirm">确认启动</button>
+              <button class="btn ghost" id="btnTradeStartCancel">取消</button>
+            </div>
+          </div>
+          <div class="confirmbox" id="tradeSafeConfirm">
+            <h4>安全停机确认</h4>
+            <ul>
+              <li>立即<b>停止一切新开仓</b>（含半自动队列确认）。</li>
+              <li>已有持仓交网关按规则处理：<b>保留止损止盈继续管理，不动手动单</b>。</li>
+            </ul>
+            <div class="btnrow">
+              <button class="btn stopall" id="btnTradeSafeConfirm">确认安全停机</button>
+              <button class="btn ghost" id="btnTradeSafeCancel">取消</button>
+            </div>
+          </div>
+          <p class="muted" style="margin:11px 0 0">打开交易页第一眼就是这里：绿灯＝运行中，黄灯＝降级，红灯＝已停机，与策略管理页总控灯实时同步。启动后按策略信号自动开单、管仓、平仓，全程记录在信号日志。</p>
         </div>
 
         <div class="panel">
@@ -530,8 +573,8 @@
         <div class="panel">
           <h3>MT5 网关连接</h3>
           <div style="display:grid;gap:10px">
-            <div><label class="f">网关地址（东京服务器网关，如 https://150.109.205.218:8443）</label><input class="in mono" id="gwUrl" type="url" placeholder="https://你的网关地址:端口" autocomplete="off" /></div>
-            <div><label class="f">访问令牌</label><input class="in mono" id="gwToken" type="password" placeholder="网关令牌" autocomplete="off" /></div>
+            <div><label class="f">网关地址（已预填东京网关隧道地址，打开自动连接）</label><input class="in mono" id="gwUrl" type="url" placeholder="https://你的网关地址:端口" autocomplete="off" /></div>
+            <div><label class="f">访问令牌（只存这台设备，填一次即可）</label><input class="in mono" id="gwToken" type="password" placeholder="网关令牌" autocomplete="off" /></div>
           </div>
           <div class="btnrow" style="margin-top:12px">
             <button class="btn cy" id="btnGwSave">保存到本机</button>
@@ -539,7 +582,7 @@
             <button class="btn ghost" id="btnGwClear">清除</button>
           </div>
           <div id="gwTestOut" style="margin-top:11px"></div>
-          <p class="muted">地址与令牌只保存在这台设备的浏览器本地，页面每次打开自动尝试连接。连接不上会如实报错（超时／令牌无效／网关无响应），不会假装已连接。接口约定：GET /api/status、/api/positions、/api/history、/api/orders、/api/deals、/api/equity、/api/signals、/api/signal_log、/api/strategies，POST /api/order、/api/close、/api/close_all、/api/modify、/api/signals/:id/confirm|reject、/api/login、/api/logout、/api/control、/api/strategies/:id/config，均带 Authorization: Bearer 令牌。</p>
+          <p class="muted">网关地址已预填（东京网关隧道），页面每次打开自动连接；令牌出于安全不写进网页，请在这里填一次、只保存在这台设备的浏览器本地，之后打开自动带出。连接不上会如实报错（超时／令牌无效／网关无响应），不会假装已连接。接口约定：GET /api/status、/api/positions、/api/history、/api/orders、/api/deals、/api/equity、/api/signals、/api/signal_log、/api/strategies，POST /api/order、/api/close、/api/close_all、/api/modify、/api/signals/:id/confirm|reject、/api/login、/api/logout、/api/control、/api/strategies/:id/config，均带 Authorization: Bearer 令牌。</p>
         </div>
 
         <div class="panel">
@@ -636,10 +679,12 @@ var S = {
   stratState:{}, council:[], quotes:{}, htab:"positions", startMode:"semi"
 };
 STRATEGIES.forEach(function(s){ S.sigVisible[s.id]=true; });
+var DEFAULT_GW_URL="https://wed-beverages-legacy-lucky.trycloudflare.com";
 try{
-  S.gw.url = localStorage.getItem("mt5gw_url")||"";
+  S.gw.url = localStorage.getItem("mt5gw_url")||DEFAULT_GW_URL;
   S.gw.token = localStorage.getItem("mt5gw_token")||"";
-}catch(e){}
+  if(!localStorage.getItem("mt5gw_url")) localStorage.setItem("mt5gw_url", S.gw.url);
+}catch(e){ S.gw.url=DEFAULT_GW_URL; S.gw.token=""; }
 
 /* ================= risk panel ================= */
 function riskItems(){
@@ -1163,14 +1208,14 @@ function gwSync(){
 }
 function needGw(){
   if(S.gw.connected) return true;
-  toast("网关未连接","指令发不出去：先到设置页填网关地址与令牌并测试连接。行情不受影响。","err");
+  toast("网关未连接","指令发不出去：网关地址已预填、打开自动连接，请稍等；令牌未填时先到设置页填一次。行情不受影响。","err");
   return false;
 }
 
 /* ================= account / positions ================= */
 function renderAccount(){
   var a=S.account, el=$("acctBody"); if(!el) return;
-  if(!S.gw.connected||!a){ el.innerHTML='<div class="empty">网关未连接，暂无账户数据。<br/>到<b>设置</b>填网关地址与令牌后点「测试连接」。</div>'; return; }
+  if(!S.gw.connected||!a){ el.innerHTML='<div class="empty">网关未连接，暂无账户数据。<br/>网关地址已预填、页面打开自动连接；令牌只存本机，在<b>设置</b>填一次即可。若长时间连不上，点「测试连接」看报错。</div>'; return; }
   var mf=a.margin_free!==undefined?a.margin_free:a.free_margin;
   var ml=a.margin_level!==undefined&&a.margin_level!==null? Number(a.margin_level) : (a.margin&&Number(a.margin)>0&&a.equity!==undefined? Number(a.equity)/Number(a.margin)*100 : null);
   var fl=S.positions.reduce(function(x,p){ return x+(Number(p.profit)||0); },0);
@@ -1453,9 +1498,11 @@ function renderControl(){
     l.className="biglight "+info.cls; s.textContent=info.label; m.textContent=info.meta;
   });
   var off=!S.gw.connected;
-  ["btnStart","btnStop","btnSafeStop","btnStripSafeStop"].forEach(function(id){ var b=$(id); if(b) b.disabled=off; });
+  ["btnStart","btnStop","btnSafeStop","btnTradeStart","btnTradeStop","btnTradeSafeStop"].forEach(function(id){ var b=$(id); if(b) b.disabled=off; });
   var a=S.account;
-  $("scAccount").textContent = a? (accountMode(a)+" "+(a.login||"—")+" · "+(a.server||"")+" · 结余 "+money(a.balance)) : "网关未连接";
+  var acctTxt = a? (accountMode(a)+" "+(a.login||"—")+" · "+(a.server||"")+" · 结余 "+money(a.balance)) : "网关未连接";
+  var sc=$("scAccount"); if(sc) sc.textContent=acctTxt;
+  var tsc=$("tradeScAccount"); if(tsc) tsc.textContent=acctTxt;
 }
 function ctlSend(action, extra){
   if(!needGw()) return;
@@ -1463,7 +1510,7 @@ function ctlSend(action, extra){
     .then(function(r){
       if(r&&r.control) S.control=r.control;
       toast(action==="start"?"启动指令已发送":action==="safe_stop"?"安全停机已执行":"停止指令已发送","已回传东京机器人后端，等状态回传刷新。","ok");
-      $("startConfirm").classList.remove("open"); $("safeConfirm").classList.remove("open");
+      ["startConfirm","safeConfirm","tradeStartConfirm","tradeSafeConfirm"].forEach(function(id){ var el=$(id); if(el) el.classList.remove("open"); });
       gwSync();
     })
     .catch(function(e){ toast("指令失败", e.message, "err"); });
@@ -1582,7 +1629,31 @@ $("btnSafeStop").onclick=function(){
 };
 $("btnSafeCancel").onclick=function(){ $("safeConfirm").classList.remove("open"); };
 $("btnSafeConfirm").onclick=function(){ ctlSend("safe_stop"); };
-$("btnStripSafeStop").onclick=function(){ showView("strategy"); if(needGw()){ $("startConfirm").classList.remove("open"); $("safeConfirm").classList.add("open"); } };
+/* trade-page hero controls (same backend, lights sync via renderControl) */
+function syncModeSegs(){
+  document.querySelectorAll("#scModeSeg button, #tradeScModeSeg button").forEach(function(x){ x.classList.toggle("on", x.getAttribute("data-mode")===S.startMode); });
+  var a=$("scModeTxt"); if(a) a.textContent=MODE_LBL[S.startMode];
+  var b=$("tradeScModeTxt"); if(b) b.textContent=MODE_LBL[S.startMode];
+}
+document.querySelectorAll("#tradeScModeSeg button").forEach(function(b){ b.onclick=function(){ S.startMode=b.getAttribute("data-mode"); syncModeSegs(); }; });
+document.querySelectorAll("#scModeSeg button").forEach(function(b){ var old=b.onclick; b.onclick=function(){ if(old) old(); syncModeSegs(); }; });
+$("btnTradeStart").onclick=function(){
+  if(!needGw()) return;
+  $("tradeSafeConfirm").classList.remove("open");
+  syncModeSegs(); renderControl();
+  $("tradeStartConfirm").classList.add("open");
+  $("tradeStartConfirm").scrollIntoView({ block:"nearest", behavior:"smooth" });
+};
+$("btnTradeStartCancel").onclick=function(){ $("tradeStartConfirm").classList.remove("open"); };
+$("btnTradeStartConfirm").onclick=function(){ ctlSend("start", { mode:S.startMode }); };
+$("btnTradeStop").onclick=function(){ if(needGw()) ctlSend("stop"); };
+$("btnTradeSafeStop").onclick=function(){
+  if(!needGw()) return;
+  $("tradeStartConfirm").classList.remove("open");
+  $("tradeSafeConfirm").classList.add("open");
+};
+$("btnTradeSafeCancel").onclick=function(){ $("tradeSafeConfirm").classList.remove("open"); };
+$("btnTradeSafeConfirm").onclick=function(){ ctlSend("safe_stop"); };
 
 /* ================= navigation ================= */
 function showView(v){
