@@ -31,6 +31,7 @@
       .disp{ font-family:"Chakra Petch","PingFang SC",sans-serif; }
       button,[role="button"],select,input{ min-height:2.25rem; }
       button{ cursor:pointer; font-family:inherit; }
+      button:disabled{ opacity:.45; cursor:not-allowed; }
       :focus-visible{ outline:2px solid var(--cyan); outline-offset:1px; }
 
       /* ---------- header ---------- */
@@ -67,28 +68,44 @@
       .view{ display:none; }
       .view.active{ display:block; }
       .panel{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
-      .panel h3{ margin:0 0 10px; font-size:14px; letter-spacing:.6px; display:flex; align-items:center; gap:8px; }
+      .panel h3{ margin:0 0 10px; font-size:14px; letter-spacing:.6px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
       .panel h3 .tag{ margin-left:auto; }
       .tag{ font-size:10.5px; border:1px solid var(--line2); color:var(--dim); border-radius:999px; padding:2px 8px; font-weight:400; }
       .tag.cy{ color:var(--cyan); border-color:rgba(34,211,238,.4); }
       .tag.mg{ color:var(--mag); border-color:rgba(255,45,120,.4); }
       .tag.gn{ color:var(--green); border-color:rgba(46,230,168,.4); }
       .tag.am{ color:var(--amber); border-color:rgba(255,178,36,.45); }
+      .tag.rd{ color:#ff8291; border-color:rgba(255,77,94,.45); }
       .grid2{ display:grid; grid-template-columns:1fr; gap:12px; }
       @media(min-width:900px){ .grid2{ grid-template-columns:1fr 1fr; } .grid2 .wide{ grid-column:1/-1; } }
       .muted{ color:var(--dim); font-size:12.5px; line-height:1.65; }
       .empty{ border:1px dashed var(--line2); border-radius:12px; padding:18px 14px; text-align:center; color:var(--dim); font-size:13px; line-height:1.7; }
       .empty b{ color:var(--txt); }
 
+      /* ---------- quotes ---------- */
+      .qrow{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:11px 12px; margin-bottom:9px; color:var(--txt); }
+      .qrow:active{ transform:translateY(1px); }
+      .qrow .qn{ min-width:104px; }
+      .qrow .qn b{ display:block; font-size:14px; }
+      .qrow .qn span{ font-size:11px; color:var(--dim); }
+      .qrow .qp{ margin-left:auto; text-align:right; }
+      .qrow .qp .r{ display:flex; gap:14px; justify-content:flex-end; font-size:13px; }
+      .qrow .qp .r .lbl{ color:var(--dim2); font-size:10.5px; margin-right:4px; }
+      .qrow .qc{ font-size:11.5px; margin-top:2px; }
+
       /* ---------- chart ---------- */
       .tfrow{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
-      .seg{ display:flex; background:var(--bg2); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+      .seg{ display:flex; background:var(--bg2); border:1px solid var(--line); border-radius:10px; overflow:hidden; flex-wrap:wrap; }
       .seg button{ background:transparent; border:0; color:var(--dim); padding:0 13px; font-size:12.5px; min-height:2.25rem; }
       .seg button.on{ background:rgba(34,211,238,.14); color:var(--cyan2); font-weight:600; }
       .layers{ display:flex; gap:6px; flex-wrap:wrap; margin-left:auto; }
       .lchip{ background:var(--bg2); border:1px solid var(--line2); color:var(--dim); border-radius:999px; padding:0 11px; font-size:12px; min-height:2rem; display:inline-flex; align-items:center; gap:5px; }
       .lchip.on{ color:var(--cyan); border-color:rgba(34,211,238,.5); background:rgba(34,211,238,.08); }
+      .lchip .cdot{ width:8px; height:8px; border-radius:2px; flex:none; }
+      .layerlbl{ font-size:11px; color:var(--dim2); letter-spacing:.5px; }
+      #chartMainWrap{ position:relative; }
       #chartMain{ width:100%; height:340px; }
+      #structCanvas{ position:absolute; inset:0; pointer-events:none; z-index:3; }
       #chartSub{ width:100%; height:118px; border-top:1px solid var(--line); }
       @media(min-width:900px){ #chartMain{ height:430px; } }
       .chartwrap{ background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; margin-bottom:12px; }
@@ -96,6 +113,11 @@
       .ohlc{ display:flex; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--dim); padding:8px 12px; border-bottom:1px solid var(--line); background:var(--bg2); }
       .ohlc b{ color:var(--txt); font-weight:500; }
       .srcnote{ font-size:11px; color:var(--dim2); padding:7px 12px; border-top:1px solid var(--line); line-height:1.6; }
+      #markerDetail{ display:none; border-bottom:1px solid var(--line); background:rgba(139,92,246,.06); padding:9px 12px; font-size:12.5px; line-height:1.7; }
+      #markerDetail.open{ display:block; }
+      #markerDetail b{ font-size:13px; }
+      #markerDetail .mdrow{ display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; }
+      #markerDetail .x{ float:right; background:transparent; border:0; color:var(--dim); font-size:15px; min-height:1.6rem; }
 
       /* ---------- forms & buttons ---------- */
       label.f{ display:block; font-size:12px; color:var(--dim); margin:0 0 5px; }
@@ -128,22 +150,21 @@
       .modrow{ display:none; margin-top:10px; border-top:1px dashed var(--line2); padding-top:10px; }
       .modrow.open{ display:block; }
       table.hist{ width:100%; border-collapse:collapse; font-size:12.5px; }
-      table.hist th{ text-align:left; color:var(--dim2); font-weight:500; font-size:11px; padding:7px 8px; border-bottom:1px solid var(--line); }
-      table.hist td{ padding:8px; border-bottom:1px solid rgba(22,35,60,.6); }
+      table.hist th{ text-align:left; color:var(--dim2); font-weight:500; font-size:11px; padding:7px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+      table.hist td{ padding:8px; border-bottom:1px solid rgba(22,35,60,.6); white-space:nowrap; }
       .histwrap{ overflow-x:auto; }
-      .sig{ border:1px solid var(--line); border-left:3px solid var(--violet); background:var(--panel2); border-radius:12px; padding:12px; margin-bottom:10px; }
-      .robot{ display:flex; gap:11px; border:1px solid var(--line); background:var(--panel2); border-radius:12px; padding:12px; margin-bottom:10px; align-items:flex-start; }
-      .ric{ width:38px; height:38px; flex:none; border-radius:10px; background:rgba(139,92,246,.13); border:1px solid rgba(139,92,246,.4); display:flex; align-items:center; justify-content:center; font-size:17px; }
-      .robot h4{ margin:0 0 3px; font-size:13.5px; }
-      .robot p{ margin:0; font-size:12px; color:var(--dim); line-height:1.6; }
-      .rstat{ margin-left:auto; text-align:right; flex:none; }
+      .htabs{ display:flex; background:var(--bg2); border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-bottom:11px; }
+      .htabs button{ flex:1; background:transparent; border:0; color:var(--dim); font-size:13px; min-height:2.5rem; }
+      .htabs button.on{ background:rgba(34,211,238,.14); color:var(--cyan2); font-weight:600; }
+      .sig{ border:1px solid var(--line); background:var(--panel2); border-radius:12px; padding:12px; margin-bottom:10px; }
       .kv{ display:grid; grid-template-columns:repeat(2,1fr); gap:9px; }
-      @media(min-width:700px){ .kv{ grid-template-columns:repeat(4,1fr); } }
+      @media(min-width:700px){ .kv{ grid-template-columns:repeat(4,1fr); } .kv.k6{ grid-template-columns:repeat(6,1fr); } }
       .kv .cell{ background:var(--panel2); border:1px solid var(--line); border-radius:11px; padding:10px 12px; }
       .kv .k{ font-size:11px; color:var(--dim2); }
       .kv .v{ font-size:17px; margin-top:2px; }
       .risk{ display:flex; gap:10px; align-items:flex-start; border:1px solid var(--line); border-radius:11px; padding:10px 12px; margin-bottom:9px; background:var(--panel2); font-size:12.5px; line-height:1.6; }
-      .risk .ric2{ font-size:15px; line-height:1.4; }
+      .risk .rdot{ width:9px; height:9px; border-radius:50%; margin-top:5px; flex:none; background:var(--dim2); }
+      .risk .rdot.g{ background:var(--green); } .risk .rdot.r{ background:var(--red); } .risk .rdot.a{ background:var(--amber); } .risk .rdot.c{ background:var(--cyan); } .risk .rdot.v{ background:var(--violet); }
       .risk.warn{ border-color:rgba(255,178,36,.5); }
       .risk.bad{ border-color:rgba(255,77,94,.55); }
       .risk b{ display:block; font-size:13px; }
@@ -153,6 +174,47 @@
       ul.reasons{ margin:8px 0 0; padding-left:18px; color:var(--dim); font-size:12.5px; line-height:1.8; }
       ul.reasons b{ color:var(--txt); font-weight:500; }
 
+      /* ---------- robot control / strategies ---------- */
+      .ctl{ display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+      .biglight{ width:20px; height:20px; border-radius:50%; background:var(--dim2); flex:none; }
+      .biglight.run{ background:var(--green); box-shadow:0 0 16px rgba(46,230,168,.85); }
+      .biglight.deg{ background:var(--amber); box-shadow:0 0 14px rgba(255,178,36,.8); }
+      .biglight.stop{ background:var(--red); box-shadow:0 0 10px rgba(255,77,94,.55); }
+      .ctlstate{ font-size:19px; font-weight:700; }
+      .ctlbtns{ display:flex; gap:10px; flex-wrap:wrap; margin-top:13px; }
+      .btn.start{ background:rgba(46,230,168,.16); border-color:rgba(46,230,168,.65); color:var(--green); font-weight:700; font-size:15px; min-height:3.1rem; padding:0 22px; }
+      .btn.stopall{ background:rgba(255,77,94,.16); border-color:rgba(255,77,94,.65); color:#ff8291; font-weight:700; font-size:15px; min-height:3.1rem; padding:0 22px; }
+      .confirmbox{ display:none; margin-top:13px; border:1px solid rgba(255,178,36,.55); background:rgba(255,178,36,.06); border-radius:12px; padding:12px; }
+      .confirmbox.open{ display:block; }
+      .confirmbox h4{ margin:0 0 8px; font-size:13.5px; }
+      .confirmbox ul{ margin:0 0 10px; padding-left:18px; color:var(--dim); font-size:12.5px; line-height:1.8; }
+      .confirmbox ul b{ color:var(--txt); font-weight:500; }
+      .strat{ border:1px solid var(--line); background:var(--panel2); border-radius:12px; padding:12px; margin-bottom:10px; }
+      .strat .shead{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+      .strat .sname{ font-size:14px; font-weight:600; }
+      .strat .sline{ width:10px; height:10px; border-radius:3px; flex:none; }
+      .strat .snote{ font-size:12px; color:var(--dim); line-height:1.6; margin:7px 0 0; }
+      .sctrl{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+      .switch{ position:relative; width:52px; height:30px; border-radius:999px; border:1px solid var(--line2); background:var(--bg2); padding:0; flex:none; min-height:30px; }
+      .switch .knob{ position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:var(--dim); transition:left .18s, background .18s; }
+      .switch.on{ border-color:rgba(46,230,168,.6); background:rgba(46,230,168,.12); }
+      .switch.on .knob{ left:25px; background:var(--green); }
+      .switchlbl{ font-size:12px; color:var(--dim); }
+      .modeseg{ display:flex; background:var(--bg2); border:1px solid var(--line); border-radius:9px; overflow:hidden; }
+      .modeseg button{ background:transparent; border:0; color:var(--dim); padding:0 11px; font-size:12px; min-height:2rem; }
+      .modeseg button.on{ background:rgba(139,92,246,.18); color:#c4b0fa; font-weight:600; }
+      .sstats{ display:grid; grid-template-columns:repeat(4,1fr); gap:7px 10px; margin-top:10px; font-size:12px; }
+      @media(max-width:560px){ .sstats{ grid-template-columns:repeat(2,1fr); } }
+      .sstats .k{ color:var(--dim2); font-size:10.5px; display:block; }
+      .logrow{ border-bottom:1px solid rgba(22,35,60,.6); padding:9px 2px; font-size:12.5px; line-height:1.65; }
+      .logrow:last-child{ border-bottom:0; }
+      .logrow .lt{ color:var(--dim2); font-size:11px; }
+      .logrow .rej{ color:#ff8291; }
+      .libentry{ display:flex; gap:11px; border:1px solid var(--line); background:var(--panel2); border-radius:12px; padding:12px; margin-bottom:10px; align-items:flex-start; }
+      .libentry h4{ margin:0 0 3px; font-size:13.5px; }
+      .libentry p{ margin:0; font-size:12px; color:var(--dim); line-height:1.6; }
+      .libentry .rstat{ margin-left:auto; text-align:right; flex:none; }
+
       /* ---------- bottom nav ---------- */
       nav.tabs{
         position:fixed; left:0; right:0; bottom:0; z-index:50;
@@ -161,19 +223,17 @@
         padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
       }
       .tabs-in{ display:flex; max-width:640px; margin:0 auto; }
-      .tabs button{ flex:1; background:transparent; border:0; color:var(--dim); height:var(--nav-h); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:11px; }
-      .tabs button .ic{ font-size:19px; line-height:1; }
+      .tabs button{ flex:1; background:transparent; border:0; color:var(--dim); height:var(--nav-h); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:11px; position:relative; }
+      .tabs button svg{ width:21px; height:21px; }
       .tabs button.on{ color:var(--cyan2); }
-      .tabs button .bdg{ position:absolute; }
-      .tabwrap{ position:relative; }
       .nbadge{ position:absolute; top:6px; right:calc(50% - 19px); background:var(--mag); color:#fff; font-size:9.5px; min-width:16px; height:16px; border-radius:999px; display:none; align-items:center; justify-content:center; padding:0 4px; font-weight:700; }
 
       /* ---------- toast ---------- */
       #toasts{ position:fixed; left:12px; right:12px; bottom:calc(var(--nav-h) + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 12px); z-index:90; display:flex; flex-direction:column; gap:8px; pointer-events:none; }
       @media(min-width:700px){ #toasts{ left:auto; width:360px; } }
-      .toast{ pointer-events:auto; background:#0c1626; border:1px solid var(--line2); border-left:3px solid var(--cyan); border-radius:11px; padding:11px 13px; font-size:13px; line-height:1.6; box-shadow:0 10px 30px rgba(0,0,0,.5); }
-      .toast.err{ border-left-color:var(--red); }
-      .toast.ok{ border-left-color:var(--green); }
+      .toast{ pointer-events:auto; background:#0c1626; border:1px solid var(--line2); border-radius:11px; padding:11px 13px; font-size:13px; line-height:1.6; box-shadow:0 10px 30px rgba(0,0,0,.5); }
+      .toast.err{ border-color:rgba(255,77,94,.6); }
+      .toast.ok{ border-color:rgba(46,230,168,.6); }
       .toast b{ display:block; font-size:13px; }
       .spin{ display:inline-block; width:12px; height:12px; border:2px solid var(--line2); border-top-color:var(--cyan); border-radius:50%; animation:sp .7s linear infinite; vertical-align:-2px; }
       @keyframes sp{ to{ transform:rotate(360deg);} }
@@ -184,12 +244,12 @@
     <header>
       <div class="hrow">
         <div class="sym">
-          <b class="disp">XAUUSD.s</b>
-          <span>Bitget CFD · 黄金</span>
+          <b class="disp" id="symName">XAUUSD.s</b>
+          <span id="symSub">黄金 · Bitget 合约行情</span>
         </div>
         <div class="acct">
           <span class="chip"><span class="dot off" id="gwDot"></span><span id="gwState">网关未连接</span></span>
-          <span class="chip">模拟户 <b class="mono">959838</b><span style="color:var(--dim2)">DOOTECHNOLOGY-DEMO</span></span>
+          <span class="chip" id="acctChip">账户 <b class="mono">—</b></span>
           <button class="iconbtn" id="btnSettings" aria-label="设置">⚙</button>
         </div>
       </div>
@@ -209,6 +269,15 @@
     </header>
 
     <main>
+      <!-- ============ 行情 ============ -->
+      <section class="view" id="view-quotes">
+        <div class="panel">
+          <h3>行情 <span class="tag" id="quoteTag">Bitget 公开行情</span></h3>
+          <div id="quoteList"><div class="empty">正在拉取行情…</div></div>
+          <p class="muted" style="margin:4px 0 0">点任意品种切换图表。Bid/Ask 为 Bitget 合约实时报价；交易商（MT5）报价连网关后以交易页持仓现价为准。</p>
+        </div>
+      </section>
+
       <!-- ============ 图表 ============ -->
       <section class="view active" id="view-chart">
         <div class="chartwrap">
@@ -220,6 +289,7 @@
                 <button data-tf="15m">M15</button>
                 <button data-tf="1H">H1</button>
                 <button data-tf="4H">H4</button>
+                <button data-tf="1D">D1</button>
               </div>
               <div class="layers">
                 <button class="lchip on" data-layer="pos">持仓线</button>
@@ -229,15 +299,30 @@
                 <button class="lchip" data-layer="macd">MACD</button>
               </div>
             </div>
+            <div class="tfrow">
+              <span class="layerlbl">结构层（单选 · 只看结构不当信号）</span>
+              <div class="seg" id="structSeg">
+                <button data-struct="fvg" class="on">FVG</button>
+                <button data-struct="ob">订单块</button>
+                <button data-struct="irl">IRL·ERL·CRT</button>
+                <button data-struct="off">关</button>
+              </div>
+            </div>
+            <div class="tfrow">
+              <span class="layerlbl">策略信号</span>
+              <div class="layers" style="margin-left:0" id="sigChips"></div>
+              <span class="muted" id="sigLayerNote" style="font-size:11.5px"></span>
+            </div>
           </div>
           <div class="ohlc mono" id="ohlcBar">
             <span>O <b id="oO">—</b></span><span>H <b id="oH">—</b></span><span>L <b id="oL">—</b></span><span>C <b id="oC">—</b></span>
             <span>涨跌 <b id="oChg">—</b></span>
             <span style="margin-left:auto" id="posPnlLegend"></span>
           </div>
-          <div id="chartMain"></div>
+          <div id="markerDetail"></div>
+          <div id="chartMainWrap"><div id="chartMain"></div><canvas id="structCanvas"></canvas></div>
           <div id="chartSub"></div>
-          <div class="srcnote">行情源：Bitget 公开接口黄金合约（与 CFD XAUUSD.s 同标的）＋ gold-api 国际现货金价参考，双源并排。持仓线来自 MT5 网关：每单开仓线／止损线（标风险金额）／止盈线（标潜在盈利），浮盈亏随现价实时跳动；网关未连接时无持仓线。</div>
+          <div class="srcnote">行情源：Bitget 公开接口（与 CFD 黄金同标的）＋ gold-api 国际现货金价参考，双源并排。持仓线来自 MT5 网关实盘/模拟账户：每单成本线／同品种均价线／止损线（标风险金额）／止盈线（标潜在盈利）／保本线，浮盈亏随现价实时跳动，改 SL/TP 后线立刻跟动；挂单走灰虚线。策略信号三角＋中文名标签来自网关信号日志，同向同点自动合成「共振×N」，点标记看参与策略。结构层（FVG／订单块／IRL·ERL·CRT）由本页按真实 K 线计算，只作结构参考，不是信号源。</div>
         </div>
 
         <div class="grid2">
@@ -246,8 +331,9 @@
             <div id="riskListChart"></div>
           </div>
           <div class="panel">
-            <h3>账户概览 <span class="tag" id="acctTag">网关数据</span></h3>
-            <div id="acctBody"><div class="empty">网关未连接，暂无账户数据。<br/>到<b>设置</b>填网关地址与令牌后点「测试连接」。</div></div>
+            <h3>AI 研判 · 本地指标引擎 <span class="tag cy" id="aiTf">M5</span></h3>
+            <div id="aiBody"><div class="empty">正在拉取 K 线计算指标…</div></div>
+            <p class="muted" style="margin-bottom:0">研判由本页用真实 K 线实时计算（EMA 趋势、RSI、MACD、ATR、近端高低点），仅指标参考，不构成下单指令。</p>
           </div>
         </div>
       </section>
@@ -255,18 +341,48 @@
       <!-- ============ 交易 ============ -->
       <section class="view" id="view-trade">
         <div class="panel">
-          <h3>手动下单 · 模拟户 959838 <span class="tag mg">手动单机器人不碰</span></h3>
+          <h3>账户 <span class="tag" id="acctTag">网关数据</span></h3>
+          <div id="acctBody"><div class="empty">网关未连接，暂无账户数据。<br/>到<b>设置</b>填网关地址与令牌后点「测试连接」。</div></div>
+        </div>
+
+        <div class="panel">
+          <h3>机器人 <span class="tag" id="robotStripTag">策略管理</span></h3>
+          <div class="ctl">
+            <span class="biglight stop" id="stripLight"></span>
+            <div>
+              <div class="ctlstate" id="stripState" style="font-size:16px">已停机</div>
+              <div class="muted" id="stripMeta">网关未连接，状态未知</div>
+            </div>
+            <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn cy" id="btnGoStrategy">策略管理</button>
+              <button class="btn danger" id="btnStripSafeStop">安全停机</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>手动下单 <span class="tag mg">手动单机器人不碰</span></h3>
           <div class="frow3">
+            <div><label class="f">品种</label>
+              <select class="in" id="ordSymbol">
+                <option value="XAUUSD.s">XAUUSD.s 黄金</option>
+                <option value="XAUUSD">XAUUSD 黄金</option>
+                <option value="EURUSD">EURUSD</option>
+                <option value="GBPUSD">GBPUSD</option>
+                <option value="USDJPY">USDJPY</option>
+                <option value="BTCUSD">BTCUSD</option>
+                <option value="ETHUSD">ETHUSD</option>
+              </select></div>
             <div><label class="f">手数（默认 0.01）</label><input class="in mono" id="ordVol" type="number" step="0.01" min="0.01" value="0.01" inputmode="decimal" /></div>
             <div><label class="f">止损价 SL（必填，无止损不下单）</label><input class="in mono" id="ordSL" type="number" step="0.01" placeholder="如 3750.00" inputmode="decimal" /></div>
             <div><label class="f">止盈价 TP（可选）</label><input class="in mono" id="ordTP" type="number" step="0.01" placeholder="如 3830.00" inputmode="decimal" /></div>
           </div>
-          <div class="muted mono" id="ordRisk" style="margin:9px 0">填止损后显示本单风险金额。口径：0.01 手 = 1 盎司，价格每波动 1.00，盈亏 $1.00。</div>
+          <div class="muted mono" id="ordRisk" style="margin:9px 0">填止损后显示本单风险金额。黄金口径：0.01 手 = 1 盎司，价格每波动 1.00，盈亏 $1.00。</div>
           <div class="btnrow">
             <button class="btn buy" id="btnBuy">▲ 买入 Buy</button>
             <button class="btn sell" id="btnSell">▼ 卖出 Sell</button>
           </div>
-          <p class="muted" style="margin:10px 0 0">下单经 MT5 网关执行到模拟户 959838；网关未连接时下单按钮只会提示，不会假装成交。快捷填价：点止损/止盈输入框旁的现价参考 Bid <span class="mono" id="refBid">—</span> / Ask <span class="mono" id="refAsk">—</span>。</p>
+          <p class="muted" style="margin:10px 0 0">下单经 MT5 网关执行到当前登录账户；网关未连接时下单按钮只会提示，不会假装成交。现价参考 Bid <span class="mono" id="refBid">—</span> / Ask <span class="mono" id="refAsk">—</span>。</p>
         </div>
 
         <div class="panel">
@@ -275,48 +391,110 @@
         </div>
 
         <div class="panel">
-          <h3>当前持仓（交易页速览）<span class="tag" id="posCountT">—</span></h3>
+          <h3>当前持仓 <span class="tag" id="posCountT">—</span></h3>
           <div id="posListTrade"></div>
           <button class="btn danger block" id="btnCloseAll" style="margin-top:4px">一键平仓（仅 App 单，不动手动单）</button>
         </div>
-      </section>
 
-      <!-- ============ 持仓 ============ -->
-      <section class="view" id="view-pos">
         <div class="panel">
-          <h3>权益曲线 <span class="tag">模拟户总池</span></h3>
+          <h3>权益曲线 <span class="tag">账户总池 · 每策略单独记账见策略管理</span></h3>
           <div id="equityBody"><div class="empty">网关未连接，暂无权益数据。</div></div>
         </div>
+      </section>
+
+      <!-- ============ 历史 ============ -->
+      <section class="view" id="view-history">
         <div class="panel">
-          <h3>持仓明细</h3>
-          <div id="posListFull"></div>
-        </div>
-        <div class="panel">
-          <h3>历史成交记录</h3>
+          <h3>历史 <span class="tag">MT5 口径 · 网关回传</span></h3>
+          <div class="htabs" id="htabs">
+            <button data-htab="positions" class="on">持仓</button>
+            <button data-htab="orders">订单</button>
+            <button data-htab="deals">成交</button>
+          </div>
           <div id="histBody"><div class="empty">网关未连接，暂无历史记录。</div></div>
+          <h3 style="margin-top:16px">汇总</h3>
+          <div id="histSummary"><div class="empty">网关未连接，暂无汇总数据。</div></div>
         </div>
       </section>
 
-      <!-- ============ 机器人 ============ -->
-      <section class="view" id="view-robot">
+      <!-- ============ 策略管理 ============ -->
+      <section class="view" id="view-strategy">
         <div class="panel">
-          <h3>策略机器人 <span class="tag" id="robotTag">本地登记状态</span></h3>
-          <p class="muted" style="margin-top:0">机器人只跑模拟盘纸面/模拟户，带硬止损才注册；<b style="color:var(--txt)">手动单机器人不碰</b>——改单、平仓都不会动手动仓位。实时运行状态由网关回传，未连接时显示登记状态。</p>
-          <div id="robotList"></div>
+          <h3>机器人总控 <span class="tag" id="ctlTag">东京后端 /control</span></h3>
+          <div class="ctl">
+            <span class="biglight stop" id="ctlLight"></span>
+            <div>
+              <div class="ctlstate" id="ctlState">已停机</div>
+              <div class="muted" id="ctlMeta">网关未连接，状态未知</div>
+            </div>
+          </div>
+          <div class="ctlbtns">
+            <button class="btn start" id="btnStart">▶ 启动机器人</button>
+            <button class="btn" id="btnStop">■ 停止（停新单）</button>
+            <button class="btn stopall" id="btnSafeStop">⛔ 安全停机</button>
+          </div>
+          <div class="confirmbox" id="startConfirm">
+            <h4>启动前确认</h4>
+            <ul>
+              <li>账户：<b id="scAccount">—</b></li>
+              <li>运行模式：<b id="scModeTxt">半自动</b>（半自动＝信号进确认队列，你点了才下单；全自动＝过风控门直接下单）</li>
+              <li>风控：<b>硬止损必填 · 日熔断生效 · 连亏自动降级 · 特殊时段（06:01–07:00）不开新单不改止损</b></li>
+              <li>实盘：<b>机器人全自动实盘须三道锁全开（网关实盘开关＋总开关＋本人确认），缺一锁网关拒单</b></li>
+            </ul>
+            <div class="frow" style="margin-bottom:10px">
+              <div><label class="f">本次启动模式</label>
+                <div class="modeseg" id="scModeSeg">
+                  <button data-mode="semi" class="on">半自动</button>
+                  <button data-mode="auto">全自动</button>
+                </div></div>
+            </div>
+            <div class="btnrow">
+              <button class="btn start" id="btnStartConfirm">确认启动</button>
+              <button class="btn ghost" id="btnStartCancel">取消</button>
+            </div>
+          </div>
+          <div class="confirmbox" id="safeConfirm">
+            <h4>安全停机确认</h4>
+            <ul>
+              <li>立即<b>停止一切新开仓</b>（含半自动队列确认）。</li>
+              <li>已有持仓交网关按规则处理：<b>保留止损止盈继续管理，不动手动单</b>。</li>
+            </ul>
+            <div class="btnrow">
+              <button class="btn stopall" id="btnSafeConfirm">确认安全停机</button>
+              <button class="btn ghost" id="btnSafeCancel">取消</button>
+            </div>
+          </div>
+          <p class="muted" style="margin:11px 0 0">启动／停止指令发东京机器人后端（POST /api/control）。网关未连接时按钮禁用，不会假装已启动。</p>
         </div>
-        <div class="panel">
-          <h3>调度护栏</h3>
-          <div id="riskListRobot"></div>
-        </div>
-      </section>
 
-      <!-- ============ AI ============ -->
-      <section class="view" id="view-ai">
         <div class="panel">
-          <h3>AI 研判 · 本地指标引擎 <span class="tag cy" id="aiTf">M5</span></h3>
-          <div id="aiBody"><div class="empty">正在拉取 Bitget K 线计算指标…</div></div>
-          <p class="muted">研判由本页用真实 K 线实时计算（EMA 趋势、RSI、MACD、ATR、近端高低点），不是网关 AI 议会结论；议会状态见下方。</p>
+          <h3>策略列表 <span class="tag" id="stratTag">原注册表 52001–52013</span></h3>
+          <div id="stratList"></div>
+          <p class="muted" style="margin:4px 0 0">启停与模式经网关下发到机器人后端；每策略成绩单独记账（$1,000 总池共用、按信号开单）。网关未连接时开关禁用，成绩待回传。</p>
         </div>
+
+        <div class="panel">
+          <h3>信号日志 <span class="tag" id="sigLogTag">含拒绝原因</span></h3>
+          <div id="sigLogList"><div class="empty">网关未连接，暂无信号日志。</div></div>
+        </div>
+
+        <div class="panel">
+          <h3>策略库入口</h3>
+          <div class="libentry">
+            <div><h4>微策略库</h4><p>大规模生成的微策略池：过门策略按独立簇归档，由策略研究流水线持续输送、审核后登记为候选。数量与最新批次由网关回传。</p></div>
+            <div class="rstat"><span class="tag cy" id="microStat">网关未连接</span></div>
+          </div>
+          <div class="libentry">
+            <div><h4>经验库</h4><p>AI 调度复盘回写：认行情 → 匹配经验 → 调动打法 → 做完复盘回写经验。调度（52005）对照固定组合（52006）并行验证中，kill switch 生效。</p></div>
+            <div class="rstat"><span class="tag cy" id="expStat">网关未连接</span></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>调度护栏 / 风控状态</h3>
+          <div id="riskListStrat"></div>
+        </div>
+
         <div class="panel">
           <h3>AI 议会 / 模型状态</h3>
           <div id="councilBody"><div class="empty">网关未连接，议会状态未知。<br/>连接网关后显示各智能体（风控官一票否决等）的实时状态。</div></div>
@@ -325,6 +503,30 @@
 
       <!-- ============ 设置 ============ -->
       <section class="view" id="view-settings">
+        <div class="panel">
+          <h3>交易账户登录（经网关登 MT5）</h3>
+          <div style="display:grid;gap:10px">
+            <div><label class="f">交易商服务器（可选预设或手填任意服务器）</label>
+              <input class="in mono" id="loginServer" list="serverPresets" placeholder="如 DOOTECHNOLOGY-DEMO" autocomplete="off" />
+              <datalist id="serverPresets">
+                <option value="DOOTECHNOLOGY-DEMO"></option>
+                <option value="DooPrime"></option>
+                <option value="DPrimeVU"></option>
+                <option value="DOOTECHNOLOGY"></option>
+              </datalist></div>
+            <div class="frow">
+              <div><label class="f">账号</label><input class="in mono" id="loginAccount" type="text" inputmode="numeric" placeholder="MT5 账号" autocomplete="off" /></div>
+              <div><label class="f">密码（只发网关，不存本机）</label><input class="in mono" id="loginPass" type="password" placeholder="MT5 密码" autocomplete="new-password" /></div>
+            </div>
+          </div>
+          <div class="btnrow" style="margin-top:12px">
+            <button class="btn cy" id="btnLogin">登录 / 切换账户</button>
+            <button class="btn ghost" id="btnLogout">退出登录</button>
+          </div>
+          <div id="loginState" style="margin-top:11px"></div>
+          <p class="muted">登录请求只发到你自己的东京网关，由网关在服务器上登录 MT5：可切模拟／实盘／不同交易商。密码只在本次请求里传输，页面不保存、不落本地存储；登录成功后面版清空密码框。登录状态以网关 /api/status 回传为准。</p>
+        </div>
+
         <div class="panel">
           <h3>MT5 网关连接</h3>
           <div style="display:grid;gap:10px">
@@ -337,26 +539,34 @@
             <button class="btn ghost" id="btnGwClear">清除</button>
           </div>
           <div id="gwTestOut" style="margin-top:11px"></div>
-          <p class="muted">地址与令牌只保存在这台设备的浏览器本地，页面每次打开自动尝试连接。连接不上会如实报错（超时／令牌无效／网关无响应），不会假装已连接。接口约定：GET /api/status、/api/positions、/api/history、/api/equity、/api/signals、/api/robots，POST /api/order、/api/close、/api/close_all、/api/modify、/api/signals/:id/confirm|reject，均带 Authorization: Bearer 令牌。</p>
+          <p class="muted">地址与令牌只保存在这台设备的浏览器本地，页面每次打开自动尝试连接。连接不上会如实报错（超时／令牌无效／网关无响应），不会假装已连接。接口约定：GET /api/status、/api/positions、/api/history、/api/orders、/api/deals、/api/equity、/api/signals、/api/signal_log、/api/strategies，POST /api/order、/api/close、/api/close_all、/api/modify、/api/signals/:id/confirm|reject、/api/login、/api/logout、/api/control、/api/strategies/:id/config，均带 Authorization: Bearer 令牌。</p>
         </div>
+
+        <div class="panel">
+          <h3>策略管理</h3>
+          <p class="muted" style="margin-top:0">策略启停、模式（全自动／半自动／观察）、单独记账、信号日志与机器人总控在策略管理页。</p>
+          <button class="btn cy block" id="btnGoStrategy2">打开策略管理</button>
+        </div>
+
         <div class="panel">
           <h3>风控状态（完整）</h3>
           <div id="riskListFull"></div>
         </div>
+
         <div class="panel">
           <h3>关于本页</h3>
-          <p class="muted" style="margin:0">独立网址版交易台：行情走 Bitget 公开接口浏览器直连（真行情，不经网关）；交易、持仓、权益、信号队列全部经你自己的 MT5 网关到模拟户 959838（DOOTECHNOLOGY-DEMO）。本页不接实盘，实盘通道未启用。</p>
+          <p class="muted" style="margin:0">独立网址版 MT5 交易台：行情走 Bitget 公开接口浏览器直连（真行情，不经网关）；账户、持仓、历史、信号、策略与机器人总控全部经你自己的东京 MT5 网关。默认模拟户 959838（DOOTECHNOLOGY-DEMO）；可在上方登录任意交易商账户（模拟／实盘）。实盘手动与半自动由你本人点确认才下单；机器人全自动实盘仍锁三道锁。</p>
         </div>
       </section>
     </main>
 
     <nav class="tabs">
       <div class="tabs-in">
-        <button data-view="chart" class="on"><span class="ic">📈</span>图表</button>
-        <button data-view="trade" class="tabwrap"><span class="ic">⚡</span>交易<span class="nbadge" id="sigBadge">0</span></button>
-        <button data-view="pos"><span class="ic">▦</span>持仓</button>
-        <button data-view="robot"><span class="ic">🤖</span>机器人</button>
-        <button data-view="ai"><span class="ic">🧠</span>AI</button>
+        <button data-view="quotes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>行情</button>
+        <button data-view="chart" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 4v3M7 15v3M17 3v4M17 14v4"/><rect x="5" y="7" width="4" height="8" rx="1"/><rect x="15" y="7" width="4" height="7" rx="1"/></svg>图表</button>
+        <button data-view="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"/></svg>交易<span class="nbadge" id="sigBadge">0</span></button>
+        <button data-view="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>历史</button>
+        <button data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2"/><circle cx="10" cy="16" r="2"/></svg>设置</button>
       </div>
     </nav>
     <div id="toasts"></div>
@@ -379,15 +589,53 @@ function beijingNow(){
   try{ return new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Shanghai"})); }catch(e){ return new Date(); }
 }
 function hhmm(d){ return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+function parseTime(v){
+  if(v===null||v===undefined||v==="") return null;
+  if(typeof v==="number"){ return v>1e12? Math.floor(v/1000): Math.floor(v); }
+  var s=String(v).trim();
+  var m=s.match(/(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if(m){ return Math.floor(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4]-8,+m[5],+(m[6]||0))/1000); }
+  var t=Date.parse(s); return isNaN(t)? null: Math.floor(t/1000);
+}
+function timeStr(v){
+  var t=parseTime(v); if(t===null) return esc(v||"—");
+  var d=new Date((t+8*3600)*1000);
+  return d.getUTCFullYear()+"."+String(d.getUTCMonth()+1).padStart(2,"0")+"."+String(d.getUTCDate()).padStart(2,"0")+" "+String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0");
+}
+
+/* ================= strategy registry (原注册表，不另造) ================= */
+var STRATEGIES=[
+  { id:"52001", name:"ULTRA-B", short:"ULTRA-B", color:"#ff4d5e", line:"红线", mode:"watch", note:"策略备份库移植 · 观察档 · 信号线为红线" },
+  { id:"52002", name:"PRO-DYN + G2 因果版", short:"PRO-DYN因果", color:"#ffb224", line:"黄线", mode:"watch", note:"原版 G2 有未来函数禁实盘，只跑因果版 · 信号线为黄线" },
+  { id:"52005", name:"AI 调度", short:"AI调度", color:"#8b5cf6", line:"", mode:"semi", note:"成千上百微策略集成调度：认行情→匹配经验库→调打法→复盘回写 · 与固定组合并行对照 · kill switch 生效" },
+  { id:"52006", name:"固定组合", short:"固定组合", color:"#22d3ee", line:"", mode:"semi", note:"调度对照基线：固定策略组合，与 52005 并行跑、逐段比成绩" },
+  { id:"52007", name:"TrendMA50 + 云门", short:"趋势云门", color:"#17d8b2", line:"", mode:"semi", note:"TrendMA50-H1 + Ichimoku 云门（9/26/52）· 0.01 手 · 硬止损" },
+  { id:"52008", name:"TSMOM + 云门", short:"动量云门", color:"#2ee6a8", line:"", mode:"semi", note:"TSMOM-H1-72h + Ichimoku 云门（9/26/52）· 0.01 手 · 硬止损" },
+  { id:"52009", name:"Brooks 突破回踩 + 云门", short:"Brooks云门", color:"#5ea8ff", line:"", mode:"semi", note:"Brooks 价格行为突破回踩 + Ichimoku 云门过滤 · 硬止损" },
+  { id:"52010", name:"搭配组合", short:"搭配组合", color:"#f472b6", line:"", mode:"semi", note:"多策略搭配组合仓 · 与单策略分开记账" },
+  { id:"52011", name:"共振聚合", short:"共振聚合", color:"#ffd166", line:"", mode:"semi", note:"八策略同向计数 ≥5 强共振才开仓 · 硬止损 + $15 日熔断 · 共振消失/反向即平" },
+  { id:"52012", name:"NY 动量剥头皮", short:"NY剥头皮", color:"#fb923c", line:"", mode:"watch", note:"纽约时段动量剥头皮 · 观察档 · 含真实点差/手续费/滑点敏感性评估" },
+  { id:"52013", name:"M1 确认剥头皮", short:"M1剥头皮", color:"#a3e635", line:"", mode:"watch", note:"M1 级别确认的快速剥头皮 · 观察档 · 马丁/网格加仓不碰" }
+];
+var STRAT_BY_ID={}; STRATEGIES.forEach(function(s){ STRAT_BY_ID[s.id]=s; });
+function stratName(id, fallback){
+  var s=STRAT_BY_ID[String(id)];
+  if(s) return s.short;
+  return fallback||"策略信号";
+}
 
 /* ================= state ================= */
 var S = {
-  tf:"5m", candles:[], lastPrice:null, bid:null, ask:null, prevLast:null,
+  symbol:"XAUUSDT", tf:"5m", candles:[], lastPrice:null, bid:null, ask:null, prevLast:null,
   layers:{ pos:true, ema:true, vol:true, rsi:true, macd:false },
-  gw:{ url:"", token:"", connected:false, testing:false, lastErr:"" },
-  account:null, positions:[], history:[], equity:[], signals:[], robots:[],
-  priceLines:[]
+  struct:"fvg",
+  sigVisible:{}, markerGroups:{},
+  gw:{ url:"", token:"", connected:false, lastErr:"" },
+  account:null, control:{ state:"unknown", mode:"" },
+  positions:[], orders:[], deals:[], history:[], equity:[], signals:[], signalLog:[],
+  stratState:{}, council:[], quotes:{}, htab:"positions", startMode:"semi"
 };
+STRATEGIES.forEach(function(s){ S.sigVisible[s.id]=true; });
 try{
   S.gw.url = localStorage.getItem("mt5gw_url")||"";
   S.gw.token = localStorage.getItem("mt5gw_token")||"";
@@ -398,44 +646,59 @@ function riskItems(){
   var now = beijingNow(), mins = now.getHours()*60+now.getMinutes();
   var special = mins>=361 && mins<420; /* 06:01–07:00 */
   var items=[];
-  items.push({ icon: special?"🔴":"🟢", cls: special?"bad":"",
+  items.push({ dot: special?"r":"g", cls: special?"bad":"",
     t: special?"特殊时段进行中（06:01–07:00）":"杠杆时段正常",
     d: special?"Bitget CFD 特殊时段杠杆临时下调：不开新单、不改止损，隔夜单最好 6:00 前处理。":"当前不在 06:01–07:00 杠杆突降时段；数据公布前 20 分钟仍按铁律平仓、不锁仓。" });
-  items.push({ icon:"🛡", cls:"", t:"硬止损铁律", d:"任何单子不带硬止损绝不下单——下单表单止损必填，网关侧二次校验。" });
-  items.push({ icon:"✋", cls:"", t:"手动单保护", d:"手动单（magic 0）机器人不碰：机器人不改、不平手动仓位；一键平仓只平 App 单。" });
-  items.push({ icon: S.gw.connected?"🟢":"🔴", cls: S.gw.connected?"":"bad",
+  items.push({ dot:"c", cls:"", t:"硬止损铁律", d:"任何单子不带硬止损绝不下单——下单表单止损必填，网关侧二次校验；手数代码级上限校验。" });
+  items.push({ dot:"v", cls:"", t:"手动单保护", d:"手动单（magic 0）机器人不碰：机器人不改、不平手动仓位；一键平仓只平 App 单。" });
+  items.push({ dot:"a", cls:"warn", t:"调度 kill switch", d:"连续两个 30 段窗口各落后固定组合 ≥$300，或回撤 >$50：触发锁定 30 段、人工复核才重置。" });
+  items.push({ dot:"a", cls:"warn", t:"实盘三道锁", d:"登录实盘账户后，手动与半自动（你点确认）可下单；机器人全自动实盘须网关实盘开关＋总开关＋本人确认三道锁全开，缺一锁网关拒单。" });
+  items.push({ dot: S.gw.connected?"g":"r", cls: S.gw.connected?"":"bad",
     t: S.gw.connected?"网关已连接":"网关未连接",
-    d: S.gw.connected?"交易通道通畅，指令直达模拟户 959838。":"交易、持仓、权益、信号队列全部暂停，页面只显示行情；到设置页测试连接。" });
-  items.push({ icon:"🔒", cls:"", t:"实盘通道未启用", d:"本页只连模拟户 959838（DOOTECHNOLOGY-DEMO），不接实盘账户。" });
+    d: S.gw.connected?"交易通道通畅，指令直达当前登录账户。":"交易、持仓、历史、信号与策略数据全部暂停，页面只显示行情；到设置页测试连接。" });
   return items;
 }
 function renderRisk(){
   var html = riskItems().map(function(r){
-    return '<div class="risk '+r.cls+'"><span class="ric2">'+r.icon+'</span><div><b>'+esc(r.t)+'</b>'+esc(r.d)+'</div></div>';
+    return '<div class="risk '+r.cls+'"><span class="rdot '+r.dot+'"></span><div><b>'+esc(r.t)+'</b>'+esc(r.d)+'</div></div>';
   }).join("");
-  ["riskListChart","riskListFull","riskListRobot"].forEach(function(id){ var el=$(id); if(el) el.innerHTML=html; });
-  var n=beijingNow(); $("riskClock").textContent="北京时间 "+hhmm(n);
+  ["riskListChart","riskListFull","riskListStrat"].forEach(function(id){ var el=$(id); if(el) el.innerHTML=html; });
+  var n=beijingNow(); var rc=$("riskClock"); if(rc) rc.textContent="北京时间 "+hhmm(n);
 }
 setInterval(renderRisk, 30000);
 
 /* ================= Bitget market data ================= */
 var BG="https://api.bitget.com/api/v2";
+var SYMBOLS=[
+  { sym:"XAUUSDT", name:"XAUUSD.s", zh:"黄金" },
+  { sym:"XAGUSDT", name:"XAGUSD.s", zh:"白银" },
+  { sym:"BTCUSDT", name:"BTCUSD", zh:"比特币" },
+  { sym:"ETHUSDT", name:"ETHUSD", zh:"以太坊" },
+  { sym:"EURUSD", name:"EURUSD", zh:"欧元/美元" },
+  { sym:"GBPUSD", name:"GBPUSD", zh:"英镑/美元" },
+  { sym:"USDJPY", name:"USDJPY", zh:"美元/日元" },
+  { sym:"AUDUSD", name:"AUDUSD", zh:"澳元/美元" }
+];
+function symMeta(sym){ for(var i=0;i<SYMBOLS.length;i++) if(SYMBOLS[i].sym===sym) return SYMBOLS[i]; return { sym:sym, name:sym, zh:"" }; }
 function bgFetch(path){
   return fetch(BG+path).then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
     .then(function(j){ if(j.code!=="00000") throw new Error(j.msg||"Bitget 接口错误"); return j.data; });
 }
 function loadCandles(){
-  return bgFetch("/mix/market/candles?symbol=XAUUSDT&productType=USDT-FUTURES&granularity="+S.tf+"&limit=220")
+  return bgFetch("/mix/market/candles?symbol="+S.symbol+"&productType=USDT-FUTURES&granularity="+S.tf+"&limit=220")
   .then(function(rows){
     S.candles = rows.map(function(r){ return { time: Math.floor(Number(r[0])/1000), open:+r[1], high:+r[2], low:+r[3], close:+r[4], vol:+r[5] }; })
       .sort(function(a,b){ return a.time-b.time; });
     drawChart(); updateOHLC(S.candles[S.candles.length-1]); renderAI();
   });
 }
-function pollTicker(){
-  bgFetch("/mix/market/ticker?symbol=XAUUSDT&productType=USDT-FUTURES")
-  .then(function(d){
-    var t=Array.isArray(d)?d[0]:d; if(!t) return;
+function pollQuotes(){
+  bgFetch("/mix/market/tickers?productType=USDT-FUTURES")
+  .then(function(rows){
+    if(!Array.isArray(rows)) return;
+    rows.forEach(function(t){ S.quotes[t.symbol]=t; });
+    renderQuotes();
+    var t=S.quotes[S.symbol]; if(!t) return;
     S.prevLast=S.lastPrice;
     S.lastPrice=+t.lastPr; S.bid=+t.bidPr; S.ask=+t.askPr;
     $("tkLast").textContent=fmt(S.lastPrice);
@@ -445,11 +708,34 @@ function pollTicker(){
     var chg=Number(t.change24h)*100;
     var ce=$("tkChg"); ce.textContent=(chg>=0?"+":"")+chg.toFixed(2)+"%"; ce.className=chg>=0?"up":"down";
     $("tkHigh").textContent=fmt(+t.high24h); $("tkLow").textContent=fmt(+t.low24h);
-    $("tkTime").textContent="Bitget 行情已更新 "+hhmm(new Date())+":"+String(new Date().getSeconds()).padStart(2,"0");
+    var nw=new Date();
+    $("tkTime").textContent="Bitget 行情已更新 "+hhmm(nw)+":"+String(nw.getSeconds()).padStart(2,"0");
     $("refBid").textContent=fmt(S.bid); $("refAsk").textContent=fmt(S.ask);
     updateLastCandle(); updateOrdRisk(); refreshPosLines();
   })
   .catch(function(){ $("tkTime").textContent="Bitget 行情拉取失败，自动重试中…"; });
+}
+function renderQuotes(){
+  var el=$("quoteList"); if(!el) return;
+  var html="", any=false;
+  SYMBOLS.forEach(function(m){
+    var t=S.quotes[m.sym]; if(!t) return; any=true;
+    var chg=Number(t.change24h)*100, spread=(+t.askPr-+t.bidPr)*100;
+    html+='<button class="qrow" data-sym="'+m.sym+'"><span class="qn"><b>'+esc(m.name)+'</b><span>'+esc(m.zh)+'</span></span>'+
+      '<span class="qp mono"><span class="r"><span><span class="lbl">Bid</span>'+fmt(+t.bidPr)+'</span><span><span class="lbl">Ask</span>'+fmt(+t.askPr)+'</span></span>'+
+      '<span class="qc">点差 '+fmt(spread,0)+' 点 · <span class="'+(chg>=0?"up":"down")+'">'+(chg>=0?"+":"")+chg.toFixed(2)+'%</span></span></span></button>';
+  });
+  el.innerHTML = any? html : '<div class="empty">行情拉取失败或品种不可用，自动重试中…</div>';
+  el.querySelectorAll("[data-sym]").forEach(function(b){ b.onclick=function(){ setSymbol(b.getAttribute("data-sym")); showView("chart"); }; });
+}
+function setSymbol(sym){
+  if(S.symbol===sym) return;
+  S.symbol=sym;
+  var m=symMeta(sym);
+  $("symName").textContent=m.name;
+  $("symSub").textContent=m.zh+" · Bitget 合约行情";
+  S.candles=[]; S.lastPrice=null;
+  loadCandles().catch(function(){ toast("K线拉取失败","Bitget 接口无响应，稍后自动重试。","err"); });
 }
 function pollSpot(){
   fetch("https://api.gold-api.com/price/XAU").then(function(r){ return r.json(); })
@@ -472,7 +758,9 @@ function chartOpts(h){
   return { height:h, layout:{ background:{ color:"transparent" }, textColor:"#7d90ad", fontSize:11 },
     grid:{ vertLines:{ color:"rgba(22,35,60,.5)" }, horzLines:{ color:"rgba(22,35,60,.5)" } },
     timeScale:{ timeVisible:true, secondsVisible:false, borderColor:"#16233c" },
-    rightPriceScale:{ borderColor:"#16233c" }, crosshair:{ mode:0 } };
+    rightPriceScale:{ borderColor:"#16233c" }, crosshair:{ mode:0 },
+    handleScroll:{ mouseWheel:true, pressedMouseMove:true, horzTouchDrag:true, vertTouchDrag:false },
+    handleScale:{ mouseWheel:true, pinch:true, axisPressedMouseMove:true } };
 }
 function ema(data, period){
   var k=2/(period+1), out=[], prev=null;
@@ -512,14 +800,22 @@ function initCharts(){
   macdHist = subChart.addHistogramSeries({ priceLineVisible:false, lastValueVisible:false });
   macdLine = subChart.addLineSeries({ color:"#22d3ee", lineWidth:1, priceLineVisible:false, lastValueVisible:false });
   macdSig = subChart.addLineSeries({ color:"#ff2d78", lineWidth:1, priceLineVisible:false, lastValueVisible:false });
-  chart.timeScale().subscribeVisibleLogicalRangeChange(function(range){ if(range&&subChart) subChart.timeScale().setVisibleLogicalRange(range); });
+  chart.timeScale().subscribeVisibleLogicalRangeChange(function(range){
+    if(range&&subChart) subChart.timeScale().setVisibleLogicalRange(range);
+    requestAnimationFrame(drawStruct);
+  });
   chart.subscribeCrosshairMove(function(param){
     if(!param||!param.time){ updateOHLC(S.candles[S.candles.length-1]); return; }
     var c=S.candles.find(function(x){ return x.time===param.time; }); if(c) updateOHLC(c);
   });
+  chart.subscribeClick(function(param){
+    if(!param||!param.time) return;
+    showMarkerDetail(param.time);
+  });
   window.addEventListener("resize", function(){
     if(chart) chart.applyOptions({ width:$("chartMain").clientWidth });
     if(subChart) subChart.applyOptions({ width:$("chartSub").clientWidth });
+    requestAnimationFrame(drawStruct);
   });
 }
 function drawChart(){
@@ -534,7 +830,9 @@ function drawChart(){
   if(S.layers.rsi){ rsiSeries.setData(rsiCalc(S.candles)); macdHist.setData([]); macdLine.setData([]); macdSig.setData([]); }
   else if(S.layers.macd){ var m=macdCalc(S.candles); macdHist.setData(m.hist); macdLine.setData(m.line); macdSig.setData(m.sig); rsiSeries.setData([]); }
   chart.timeScale().scrollToRealTime();
+  buildMarkers();
   refreshPosLines(true);
+  requestAnimationFrame(drawStruct);
 }
 function updateOHLC(c){
   if(!c) return;
@@ -542,29 +840,215 @@ function updateOHLC(c){
   var ch=(c.close-c.open)/c.open*100, el=$("oChg");
   el.textContent=(ch>=0?"+":"")+ch.toFixed(2)+"%"; el.className=ch>=0?"up":"down";
 }
+
+/* ---- structure layers: FVG / order blocks / IRL·ERL·CRT (computed from real candles) ---- */
+function computeFVG(d){
+  var zones=[];
+  for(var i=2;i<d.length;i++){
+    if(d[i].low>d[i-2].high){ /* bullish gap */
+      var mit=false; for(var j=i+1;j<d.length;j++){ if(d[j].low<=d[i-2].high){ mit=true; break; } }
+      if(!mit) zones.push({ t0:d[i-2].time, top:d[i].low, bot:d[i-2].high, bull:true });
+    }
+    if(d[i].high<d[i-2].low){ /* bearish gap */
+      var mit2=false; for(var j2=i+1;j2<d.length;j2++){ if(d[j2].high>=d[i-2].low){ mit2=true; break; } }
+      if(!mit2) zones.push({ t0:d[i-2].time, top:d[i-2].low, bot:d[i].high, bull:false });
+    }
+  }
+  return zones.slice(-10);
+}
+function computeOB(d){
+  var zones=[], bodies=[];
+  for(var i=0;i<d.length;i++) bodies.push(Math.abs(d[i].close-d[i].open));
+  function avgBody(idx){ var s=0,n=0; for(var k=Math.max(0,idx-20);k<idx;k++){ s+=bodies[k]; n++; } return n? s/n:0; }
+  for(var i=12;i<d.length;i++){
+    var ab=avgBody(i); if(!ab) continue;
+    var body=bodies[i];
+    var hi10=-Infinity, lo10=Infinity;
+    for(var k=i-10;k<i;k++){ hi10=Math.max(hi10,d[k].high); lo10=Math.min(lo10,d[k].low); }
+    if(d[i].close>d[i].open && body>1.5*ab && d[i].close>hi10){
+      for(var b=i-1;b>=Math.max(0,i-6);b--){ if(d[b].close<d[b].open){ zones.push({ t0:d[b].time, top:d[b].high, bot:d[b].low, bull:true }); break; } }
+    }
+    if(d[i].close<d[i].open && body>1.5*ab && d[i].close<lo10){
+      for(var b2=i-1;b2>=Math.max(0,i-6);b2--){ if(d[b2].close>d[b2].open){ zones.push({ t0:d[b2].time, top:d[b2].high, bot:d[b2].low, bull:false }); break; } }
+    }
+  }
+  var out=[], seen={};
+  for(var z=zones.length-1;z>=0&&out.length<6;z--){ var key=zones[z].t0+"_"+zones[z].bull; if(!seen[key]){ seen[key]=1; out.push(zones[z]); } }
+  return out.reverse();
+}
+function computeIRL(d){
+  var win=d.slice(-60); if(win.length<10) return null;
+  var hi=-Infinity, lo=Infinity;
+  win.forEach(function(c){ hi=Math.max(hi,c.high); lo=Math.min(lo,c.low); });
+  var swings=[];
+  for(var i=2;i<win.length-2;i++){
+    if(win[i].high>win[i-1].high&&win[i].high>win[i-2].high&&win[i].high>=win[i+1].high&&win[i].high>=win[i+2].high&&win[i].high<hi) swings.push({ t0:win[i].time, price:win[i].high, kind:"IRL 高" });
+    if(win[i].low<win[i-1].low&&win[i].low<win[i-2].low&&win[i].low<=win[i+1].low&&win[i].low<=win[i+2].low&&win[i].low>lo) swings.push({ t0:win[i].time, price:win[i].low, kind:"IRL 低" });
+  }
+  var prev=d.length>=2? d[d.length-2]:null;
+  return { erlHi:{ price:hi, label:"ERL 高（外部）" }, erlLo:{ price:lo, label:"ERL 低（外部）" },
+    irl: swings.slice(-4), crt: prev? { hi:prev.high, lo:prev.low, t0:prev.time }:null };
+}
+function drawStruct(){
+  var cv=$("structCanvas"); if(!cv||!chart||!candleSeries||!S.candles.length) return;
+  var wrap=$("chartMainWrap"), W=wrap.clientWidth, H=$("chartMain").clientHeight;
+  var dpr=window.devicePixelRatio||1;
+  if(cv.width!==W*dpr||cv.height!==H*dpr){ cv.width=W*dpr; cv.height=H*dpr; cv.style.width=W+"px"; cv.style.height=H+"px"; }
+  var ctx=cv.getContext("2d"); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+  if(S.struct==="off") return;
+  var ts=chart.timeScale();
+  function X(t){ var x=ts.timeToCoordinate(t); return x===null? null:x; }
+  function Y(p){ var y=candleSeries.priceToCoordinate(p); return y===null? null:y; }
+  function zone(z, fill, label){
+    var x0=X(z.t0); if(x0===null) x0=0;
+    var yT=Y(z.top), yB=Y(z.bot); if(yT===null||yB===null) return;
+    ctx.fillStyle=fill; ctx.fillRect(Math.max(0,x0), Math.min(yT,yB), W-Math.max(0,x0), Math.max(2,Math.abs(yB-yT)));
+    ctx.fillStyle="rgba(219,231,245,.55)"; ctx.font="10px sans-serif";
+    ctx.fillText(label, Math.max(2,x0)+4, Math.min(yT,yB)+11);
+  }
+  function hline(price, t0, color, label){
+    var y=Y(price); if(y===null) return;
+    var x0=t0!==null&&t0!==undefined? X(t0):null; if(x0===null) x0=0;
+    ctx.strokeStyle=color; ctx.setLineDash([6,4]); ctx.beginPath(); ctx.moveTo(Math.max(0,x0), y); ctx.lineTo(W, y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=color; ctx.font="10px sans-serif"; ctx.fillText(label+" "+fmt(price), Math.max(2,x0)+4, y-4);
+  }
+  if(S.struct==="fvg"){
+    computeFVG(S.candles).forEach(function(z){ zone(z, z.bull?"rgba(23,216,178,.10)":"rgba(255,45,120,.10)", "FVG"); });
+  } else if(S.struct==="ob"){
+    computeOB(S.candles).forEach(function(z){ zone(z, z.bull?"rgba(139,92,246,.13)":"rgba(255,178,36,.12)", "订单块"); });
+  } else if(S.struct==="irl"){
+    var r=computeIRL(S.candles); if(!r) return;
+    hline(r.erlHi.price, null, "rgba(255,45,120,.75)", r.erlHi.label);
+    hline(r.erlLo.price, null, "rgba(34,211,238,.75)", r.erlLo.label);
+    r.irl.forEach(function(s){ hline(s.price, s.t0, "rgba(125,144,173,.8)", s.kind); });
+    if(r.crt){ hline(r.crt.hi, r.crt.t0, "rgba(255,209,102,.8)", "CRT 高"); hline(r.crt.lo, r.crt.t0, "rgba(255,209,102,.8)", "CRT 低"); }
+  }
+}
+
+/* ---- markers: strategy signals (resonance-merged) + open/close ---- */
+function bucketTime(t){
+  var bt=null;
+  for(var i=0;i<S.candles.length;i++){ if(S.candles[i].time<=t) bt=S.candles[i].time; else break; }
+  return bt;
+}
+function hexA(hex, a){
+  var r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+  return "rgba("+r+","+g+","+b+","+a+")";
+}
+function buildMarkers(){
+  if(!candleSeries) return;
+  var markers=[], groups={};
+  if(S.gw.connected){
+    /* strategy signals from gateway signal log */
+    var byKey={};
+    S.signalLog.forEach(function(s){
+      var sid=String(s.strategy_id||s.strategy||"");
+      if(S.sigVisible[sid]===false) return;
+      var t=parseTime(s.time); if(t===null) return;
+      var bt=bucketTime(t); if(bt===null) return;
+      var buy=(s.direction==="buy"||s.direction==="long"||s.type==="buy"||s.type===0);
+      var key=bt+"_"+(buy?"B":"S");
+      if(!byKey[key]) byKey[key]={ time:bt, buy:buy, items:[] };
+      byKey[key].items.push({ id:sid, name:stratName(sid, s.strategy_name), status:s.status||"", reason:s.reason||"", entry:s.entry });
+    });
+    Object.keys(byKey).forEach(function(k){ groups[k]=byKey[k]; });
+    var gkeys=Object.keys(groups).sort();
+    gkeys.forEach(function(k, idx){
+      var g=groups[k];
+      var frac=gkeys.length>1? idx/(gkeys.length-1):1; /* older markers fade in place */
+      var alpha=0.35+0.65*frac;
+      var multi=g.items.length>1;
+      var col=multi? "#ffd166" : (STRAT_BY_ID[g.items[0].id]? STRAT_BY_ID[g.items[0].id].color : "#22d3ee");
+      markers.push({ time:g.time, position:g.buy?"belowBar":"aboveBar", shape:g.buy?"arrowUp":"arrowDown",
+        color:hexA(col==="#ffd166"?"#ffd166":col, alpha),
+        text: multi? "共振×"+g.items.length : g.items[0].name });
+    });
+    /* open / close markers from closed positions */
+    S.history.forEach(function(h){
+      var buy=(h.type==="buy"||h.type===0);
+      var to=parseTime(h.time_open), tc=parseTime(h.time_close);
+      if(to!==null){ var bto=bucketTime(to); if(bto!==null) markers.push({ time:bto, position:buy?"belowBar":"aboveBar", shape:"circle", color:"rgba(219,231,245,.75)", text:"开仓" }); }
+      if(tc!==null){ var btc=bucketTime(tc); if(btc!==null){ var pnl=Number(h.profit)||0;
+        markers.push({ time:btc, position:buy?"aboveBar":"belowBar", shape:"circle", color:pnl>=0?"rgba(46,230,168,.9)":"rgba(255,77,94,.9)", text:"平仓 "+money(pnl) }); } }
+    });
+  }
+  S.markerGroups=groups;
+  markers.sort(function(a,b){ return a.time-b.time; });
+  candleSeries.setMarkers(markers);
+  var note=$("sigLayerNote");
+  if(note) note.textContent = S.gw.connected? (S.signalLog.length? "点标记看参与策略与状态":"网关暂未回传信号日志") : "网关未连接，无策略信号数据";
+}
+function showMarkerDetail(time){
+  var el=$("markerDetail"); if(!el) return;
+  var found=null;
+  Object.keys(S.markerGroups).forEach(function(k){ if(S.markerGroups[k].time===time) found=S.markerGroups[k]; });
+  if(!found){ el.className=""; el.innerHTML=""; return; }
+  var rows=found.items.map(function(it){
+    var st=it.status? '<span class="tag '+( /拒|reject/i.test(it.status)?"rd":/下单|成交|filled/i.test(it.status)?"gn":"am")+'">'+esc(it.status)+'</span>':"";
+    return '<div class="mdrow"><span class="side '+(found.buy?"buy":"sell")+'">'+(found.buy?"BUY":"SELL")+'</span><b>'+esc(it.name)+'</b>'+st+
+      (it.entry?'<span class="mono" style="color:var(--dim)">入场 '+fmt(it.entry)+'</span>':"")+
+      (it.reason?'<span style="color:var(--dim)">'+esc(it.reason)+'</span>':"")+'</div>';
+  }).join("");
+  el.innerHTML='<button class="x" id="mdClose" aria-label="关闭">✕</button><b>'+(found.items.length>1? "共振×"+found.items.length+" · 同向同点 "+found.items.length+" 个策略":"策略信号")+'</b>'+rows;
+  el.className="open";
+  $("mdClose").onclick=function(){ el.className=""; el.innerHTML=""; };
+}
+function renderSigChips(){
+  var el=$("sigChips"); if(!el) return;
+  el.innerHTML=STRATEGIES.map(function(s){
+    return '<button class="lchip'+(S.sigVisible[s.id]?" on":"")+'" data-sigvis="'+s.id+'"><span class="cdot" style="background:'+s.color+'"></span>'+esc(s.short)+'</button>';
+  }).join("");
+  el.querySelectorAll("[data-sigvis]").forEach(function(b){ b.onclick=function(){
+    var id=b.getAttribute("data-sigvis"); S.sigVisible[id]=!S.sigVisible[id]; b.classList.toggle("on", S.sigVisible[id]); buildMarkers();
+  }; });
+}
+
 /* ---- position lines ---- */
-function clearPosLines(){ S.priceLines.forEach(function(pl){ try{ candleSeries.removePriceLine(pl); }catch(e){} }); S.priceLines=[]; }
+var priceLines=[];
+function clearPosLines(){ priceLines.forEach(function(pl){ try{ candleSeries.removePriceLine(pl); }catch(e){} }); priceLines=[]; }
+function posMatchesChart(p){
+  var sym=String(p.symbol||"");
+  if(/XAU/i.test(sym)) return S.symbol==="XAUUSDT";
+  if(/XAG/i.test(sym)) return S.symbol==="XAGUSDT";
+  if(/BTC/i.test(sym)) return S.symbol==="BTCUSDT";
+  if(/ETH/i.test(sym)) return S.symbol==="ETHUSDT";
+  return /XAU/i.test(sym);
+}
 function refreshPosLines(redraw){
   if(!candleSeries) return;
   if(!S.layers.pos || !S.gw.connected){ if(redraw||!S.layers.pos) clearPosLines(); updatePosLegend(); return; }
   clearPosLines();
-  var gold = S.positions.filter(function(p){ return /XAU/i.test(p.symbol||"XAUUSD"); });
+  var gold = S.positions.filter(posMatchesChart);
   gold.forEach(function(p){
     var dir = (p.type==="buy"||p.type===0)? 1 : -1;
     var cur = S.lastPrice||p.price_current||p.price_open;
     var pnl = p.profit!==undefined&&p.profit!==null? Number(p.profit) : dir*(cur-p.price_open)*Number(p.volume)*100;
-    S.priceLines.push(candleSeries.createPriceLine({ price:+p.price_open, color:"#e8f4ff", lineWidth:1, lineStyle:0,
+    priceLines.push(candleSeries.createPriceLine({ price:+p.price_open, color:"#e8f4ff", lineWidth:1, lineStyle:0,
       title:"开仓 "+fmt(p.price_open)+" · "+(dir>0?"多":"空")+" "+fmt(p.volume)+"手 · "+money(pnl) }));
     if(p.sl) { var risk=Math.abs(p.price_open-p.sl)*Number(p.volume)*100;
-      S.priceLines.push(candleSeries.createPriceLine({ price:+p.sl, color:"#ff2d78", lineWidth:1, lineStyle:2, title:"SL "+fmt(p.sl)+" · 风险 -"+money(risk).slice(0) })); }
+      priceLines.push(candleSeries.createPriceLine({ price:+p.sl, color:"#ff2d78", lineWidth:1, lineStyle:2, title:"SL "+fmt(p.sl)+" · 风险 "+money(-risk) })); }
     if(p.tp) { var gain=Math.abs(p.tp-p.price_open)*Number(p.volume)*100;
-      S.priceLines.push(candleSeries.createPriceLine({ price:+p.tp, color:"#2ee6a8", lineWidth:1, lineStyle:2, title:"TP "+fmt(p.tp)+" · 潜在 +"+money(gain).replace("$","$") })); }
+      priceLines.push(candleSeries.createPriceLine({ price:+p.tp, color:"#2ee6a8", lineWidth:1, lineStyle:2, title:"TP "+fmt(p.tp)+" · 潜在 "+money(gain) })); }
   });
-  if(gold.length>1){
-    var totVol=0, wsum=0;
-    gold.forEach(function(p){ totVol+=Number(p.volume); wsum+=Number(p.volume)*Number(p.price_open); });
-    if(totVol>0) S.priceLines.push(candleSeries.createPriceLine({ price:+(wsum/totVol).toFixed(2), color:"#ffb224", lineWidth:1, lineStyle:1, title:"同品种均价 "+fmt(wsum/totVol) }));
+  if(gold.length){
+    var num=0, den=0, totVol=0, wsum=0;
+    gold.forEach(function(p){ var dir=(p.type==="buy"||p.type===0)?1:-1; var v=Number(p.volume);
+      num+=dir*v*Number(p.price_open); den+=dir*v; totVol+=v; wsum+=v*Number(p.price_open); });
+    if(totVol>0&&gold.length>1) priceLines.push(candleSeries.createPriceLine({ price:+(wsum/totVol).toFixed(2), color:"#ffb224", lineWidth:1, lineStyle:1, title:"同品种均价 "+fmt(wsum/totVol) }));
+    if(Math.abs(den)>1e-9){
+      var be=num/den, tot=S.positions.reduce(function(a,p){ return a+(Number(p.profit)||0); },0);
+      priceLines.push(candleSeries.createPriceLine({ price:+be.toFixed(2), color:"#7dd3fc", lineWidth:1, lineStyle:2, title:"保本 "+fmt(be)+" · 浮盈亏 "+money(tot) }));
+    }
   }
+  /* pending orders: gray dashed lines */
+  S.orders.forEach(function(o){
+    var st=String(o.state||o.status||"");
+    var isPending = /limit|stop|pending|placed/i.test(String(o.type||"")) || /pending|placed|挂/i.test(st);
+    if(isPending && o.price_open && posMatchesChart(o)){
+      priceLines.push(candleSeries.createPriceLine({ price:+o.price_open, color:"rgba(160,175,200,.75)", lineWidth:1, lineStyle:2,
+        title:"挂单 "+esc(o.type||"")+" "+fmt(o.price_open)+" · "+fmt(o.volume)+"手" }));
+    }
+  });
   updatePosLegend();
 }
 function updatePosLegend(){
@@ -628,55 +1112,88 @@ function gwTest(silent){
   setGwState("mid","连接中…");
   return gwFetch("/api/status").then(function(st){
     S.gw.connected=true; S.gw.lastErr="";
-    S.account=st.account||st;
+    applyStatus(st);
     setGwState("on","网关已连接");
-    renderAccount(); renderRisk();
+    renderRisk();
     return gwSync().then(function(){ return true; });
   }).catch(function(e){
     S.gw.connected=false; S.gw.lastErr=e.message;
     setGwState("off","网关未连接");
-    renderRisk(); updatePosLegend();
+    renderRisk(); updatePosLegend(); renderControl(); buildMarkers();
     if(!silent) toast("连接失败", e.message, "err");
     return false;
   });
 }
+function applyStatus(st){
+  if(!st) return;
+  if(st.account) S.account=st.account;
+  else if(st.balance!==undefined||st.login) S.account=st;
+  if(st.control) S.control=st.control;
+  else if(st.robot_state) S.control={ state:st.robot_state, mode:st.robot_mode||"" };
+  if(st.strategies && !Array.isArray(st.strategies)) mergeStratState(st.strategies);
+  renderAccountChip(); renderAccount(); renderControl(); renderLoginState();
+}
+function accountMode(a){
+  if(!a) return "";
+  if(a.trade_mode!==undefined&&a.trade_mode!==null) return Number(a.trade_mode)===2? "实盘":"模拟";
+  return /demo|模拟/i.test(String(a.server||""))? "模拟":"实盘";
+}
+function renderAccountChip(){
+  var a=S.account, el=$("acctChip");
+  if(!a||!S.gw.connected){ el.innerHTML='账户 <b class="mono">—</b>'; return; }
+  el.innerHTML=esc(accountMode(a))+'户 <b class="mono">'+esc(a.login||"—")+'</b><span style="color:var(--dim2)">'+esc(a.server||"")+'</span>';
+}
 function gwSync(){
   if(!S.gw.connected) return Promise.resolve();
+  function grab(path, fn){ return gwFetch(path).then(fn).catch(function(){}); }
   return Promise.all([
-    gwFetch("/api/positions").then(function(d){ S.positions=Array.isArray(d)?d:(d.positions||[]); }).catch(function(){ }),
-    gwFetch("/api/history").then(function(d){ S.history=Array.isArray(d)?d:(d.history||[]); }).catch(function(){ }),
-    gwFetch("/api/equity").then(function(d){ S.equity=Array.isArray(d)?d:(d.equity||[]); }).catch(function(){ }),
-    gwFetch("/api/signals").then(function(d){ S.signals=Array.isArray(d)?d:(d.signals||[]); }).catch(function(){ }),
-    gwFetch("/api/robots").then(function(d){ var r=Array.isArray(d)?d:(d.robots||[]); if(r.length) S.robots=r; }).catch(function(){ })
-  ]).then(function(){ renderPositions(); renderHistory(); renderEquity(); renderSignals(); renderRobots(); refreshPosLines(true); });
+    grab("/api/status", applyStatus),
+    grab("/api/positions", function(d){ S.positions=Array.isArray(d)?d:(d.positions||[]); }),
+    grab("/api/history", function(d){ S.history=Array.isArray(d)?d:(d.history||d.positions||[]); }),
+    grab("/api/orders", function(d){ S.orders=Array.isArray(d)?d:(d.orders||[]); }),
+    grab("/api/deals", function(d){ S.deals=Array.isArray(d)?d:(d.deals||[]); }),
+    grab("/api/equity", function(d){ S.equity=Array.isArray(d)?d:(d.equity||[]); }),
+    grab("/api/signals", function(d){ S.signals=Array.isArray(d)?d:(d.signals||[]); }),
+    grab("/api/signal_log", function(d){ S.signalLog=Array.isArray(d)?d:(d.log||d.signals||[]); }),
+    grab("/api/strategies", function(d){ mergeStratState(Array.isArray(d)?d:(d.strategies||[])); }),
+    grab("/api/council", function(d){ var c=Array.isArray(d)?d:(d.agents||d.council||[]); if(c.length) S.council=c; })
+  ]).then(function(){
+    renderAccount(); renderPositions(); renderHistory(); renderEquity(); renderSignals(); renderSignalLog(); renderStrategies(); renderCouncil(); refreshPosLines(true); buildMarkers();
+  });
 }
 function needGw(){
   if(S.gw.connected) return true;
-  toast("网关未连接","交易指令发不出去：先到设置页填网关地址与令牌并测试连接。行情不受影响。","err");
+  toast("网关未连接","指令发不出去：先到设置页填网关地址与令牌并测试连接。行情不受影响。","err");
   return false;
 }
 
-/* ================= account / positions / history ================= */
+/* ================= account / positions ================= */
 function renderAccount(){
-  var a=S.account; if(!a){ return; }
-  var bal=a.balance, eq=a.equity, mf=a.margin_free!==undefined?a.margin_free:a.free_margin;
+  var a=S.account, el=$("acctBody"); if(!el) return;
+  if(!S.gw.connected||!a){ el.innerHTML='<div class="empty">网关未连接，暂无账户数据。<br/>到<b>设置</b>填网关地址与令牌后点「测试连接」。</div>'; return; }
+  var mf=a.margin_free!==undefined?a.margin_free:a.free_margin;
+  var ml=a.margin_level!==undefined&&a.margin_level!==null? Number(a.margin_level) : (a.margin&&Number(a.margin)>0&&a.equity!==undefined? Number(a.equity)/Number(a.margin)*100 : null);
   var fl=S.positions.reduce(function(x,p){ return x+(Number(p.profit)||0); },0);
-  $("acctBody").innerHTML='<div class="kv">'+
-    '<div class="cell"><div class="k">余额</div><div class="v mono">'+money(bal)+'</div></div>'+
-    '<div class="cell"><div class="k">净值</div><div class="v mono">'+money(eq)+'</div></div>'+
-    '<div class="cell"><div class="k">可用保证金</div><div class="v mono">'+money(mf)+'</div></div>'+
+  el.innerHTML='<div class="kv">'+
+    '<div class="cell"><div class="k">结余 Balance</div><div class="v mono">'+money(a.balance)+'</div></div>'+
+    '<div class="cell"><div class="k">净值 Equity</div><div class="v mono">'+money(a.equity)+'</div></div>'+
+    '<div class="cell"><div class="k">可用预付款 Free Margin</div><div class="v mono">'+money(mf)+'</div></div>'+
+    '<div class="cell"><div class="k">预付款比例 Margin Level</div><div class="v mono">'+(ml===null||isNaN(ml)?"—":fmt(ml,1)+"%")+'</div></div></div>'+
+    '<div class="kv" style="margin-top:9px;grid-template-columns:repeat(2,1fr)">'+
+    '<div class="cell"><div class="k">已用预付款 Margin</div><div class="v mono">'+money(a.margin)+'</div></div>'+
     '<div class="cell"><div class="k">浮动盈亏</div><div class="v mono '+(fl>=0?"up":"down")+'">'+money(fl)+'</div></div></div>'+
-    '<p class="muted" style="margin:9px 0 0">账户 '+(a.login||"959838")+' · '+(a.server||"DOOTECHNOLOGY-DEMO")+' · 数据来自网关实时回传。</p>';
+    '<p class="muted" style="margin:9px 0 0">'+esc(accountMode(a))+'账户 '+(a.login||"—")+' · '+(a.server||"")+' · 数据来自网关实时回传。</p>';
+  $("acctTag").textContent=(a.server||"网关数据");
 }
 function isManual(p){ return !p.magic || Number(p.magic)===0 || /manual|手动/i.test(p.comment||""); }
-function posCard(p, full){
+function posCard(p){
   var dir=(p.type==="buy"||p.type===0)?1:-1;
   var pnl=Number(p.profit)||0;
   var man=isManual(p);
-  var h='<div class="poscard"><div class="poshead">'+
+  return '<div class="poscard"><div class="poshead">'+
     '<span class="side '+(dir>0?"buy":"sell")+'">'+(dir>0?"BUY":"SELL")+'</span>'+
     '<b>'+esc(p.symbol||"XAUUSD.s")+'</b><span class="mono" style="color:var(--dim)">'+fmt(p.volume)+' 手</span>'+
-    (man?'<span class="tag mg">手动单 · 机器人不碰</span>':'<span class="tag cy">App 单</span>')+
+    (man?'<span class="tag mg">手动单 · 机器人不碰</span>':'<span class="tag cy">App 单'+(p.magic?" · "+esc(stratName(p.magic,"")):"")+'</span>')+
     '<span class="profit mono '+(pnl>=0?"up":"down")+'">'+money(pnl)+'</span></div>'+
     '<div class="posgrid mono">'+
     '<div><span class="k">单号</span><span class="v">#'+esc(p.ticket)+'</span></div>'+
@@ -684,7 +1201,7 @@ function posCard(p, full){
     '<div><span class="k">现价</span><span class="v">'+fmt(p.price_current!==undefined?p.price_current:S.lastPrice)+'</span></div>'+
     '<div><span class="k">止损 SL</span><span class="v">'+(p.sl?fmt(p.sl):"未设")+'</span></div>'+
     '<div><span class="k">止盈 TP</span><span class="v">'+(p.tp?fmt(p.tp):"未设")+'</span></div>'+
-    '<div><span class="k">开仓时间</span><span class="v">'+esc(p.time_open||"—")+'</span></div></div>'+
+    '<div><span class="k">开仓时间</span><span class="v">'+timeStr(p.time_open)+'</span></div></div>'+
     '<div class="btnrow" style="margin-top:10px">'+
     '<button class="btn sm" data-mod="'+esc(p.ticket)+'">改止损止盈</button>'+
     '<button class="btn sm danger" data-close="'+esc(p.ticket)+'">平仓</button></div>'+
@@ -692,21 +1209,13 @@ function posCard(p, full){
     '<div><label class="f">新止损 SL</label><input class="in mono" type="number" step="0.01" id="msl-'+esc(p.ticket)+'" value="'+(p.sl||"")+'" inputmode="decimal" /></div>'+
     '<div><label class="f">新止盈 TP</label><input class="in mono" type="number" step="0.01" id="mtp-'+esc(p.ticket)+'" value="'+(p.tp||"")+'" inputmode="decimal" /></div></div>'+
     '<button class="btn cy block" style="margin-top:9px" data-save="'+esc(p.ticket)+'">保存修改（经网关）</button></div></div>';
-  return h;
 }
 function renderPositions(){
-  var t=$("posListTrade"), f=$("posListFull");
-  $("posCountT").textContent=S.positions.length+" 单";
-  if(!S.gw.connected){
-    var e='<div class="empty">网关未连接，持仓数据不可用。</div>';
-    if(t)t.innerHTML=e; if(f)f.innerHTML=e; return;
-  }
-  if(!S.positions.length){
-    var e2='<div class="empty">当前无持仓。</div>';
-    if(t)t.innerHTML=e2; if(f)f.innerHTML=e2; return;
-  }
-  var html=S.positions.map(function(p){ return posCard(p); }).join("");
-  if(t)t.innerHTML=html; if(f)f.innerHTML=html;
+  var t=$("posListTrade"); if(!t) return;
+  $("posCountT").textContent=S.gw.connected? S.positions.length+" 单":"—";
+  if(!S.gw.connected){ t.innerHTML='<div class="empty">网关未连接，持仓数据不可用。</div>'; return; }
+  if(!S.positions.length){ t.innerHTML='<div class="empty">当前无持仓。</div>'; return; }
+  t.innerHTML=S.positions.map(posCard).join("");
   bindPosButtons();
 }
 function bindPosButtons(){
@@ -727,15 +1236,65 @@ function bindPosButtons(){
       .catch(function(e){ toast("改单失败", e.message, "err"); });
   }; });
 }
+
+/* ================= history: positions / orders / deals + summary ================= */
 function renderHistory(){
-  var el=$("histBody"); if(!el) return;
-  if(!S.gw.connected){ el.innerHTML='<div class="empty">网关未连接，暂无历史记录。</div>'; return; }
-  if(!S.history.length){ el.innerHTML='<div class="empty">暂无历史成交。</div>'; return; }
-  var rows=S.history.slice().reverse().map(function(h){
-    var dir=(h.type==="buy"||h.type===0)?"BUY":"SELL"; var pnl=Number(h.profit)||0;
-    return "<tr><td class='mono'>#"+esc(h.ticket)+"</td><td>"+esc(h.symbol||"XAUUSD.s")+"</td><td>"+dir+"</td><td class='mono'>"+fmt(h.volume)+"</td><td class='mono'>"+fmt(h.price_open)+"</td><td class='mono'>"+fmt(h.price_close)+"</td><td class='mono "+(pnl>=0?"up":"down")+"'>"+money(pnl)+"</td><td style='color:var(--dim)'>"+esc(h.time_close||"")+"</td></tr>";
-  }).join("");
-  el.innerHTML='<div class="histwrap"><table class="hist"><thead><tr><th>单号</th><th>品种</th><th>方向</th><th>手数</th><th>开仓</th><th>平仓</th><th>盈亏</th><th>平仓时间</th></tr></thead><tbody>'+rows+"</tbody></table></div>";
+  var el=$("histBody"), sum=$("histSummary"); if(!el) return;
+  document.querySelectorAll("#htabs button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-htab")===S.htab); });
+  if(!S.gw.connected){
+    el.innerHTML='<div class="empty">网关未连接，暂无历史记录。</div>';
+    if(sum) sum.innerHTML='<div class="empty">网关未连接，暂无汇总数据。</div>';
+    return;
+  }
+  if(S.htab==="positions"){
+    if(!S.history.length){ el.innerHTML='<div class="empty">暂无已平仓持仓。</div>'; }
+    else{
+      var rows=S.history.slice().reverse().map(function(h){
+        var dir=(h.type==="buy"||h.type===0)?"BUY":"SELL"; var pnl=Number(h.profit)||0;
+        return "<tr><td class='mono'>#"+esc(h.ticket)+"</td><td>"+esc(h.symbol||"")+"</td><td>"+dir+"</td><td class='mono'>"+fmt(h.volume)+"</td><td class='mono'>"+fmt(h.price_open)+"</td><td class='mono'>"+fmt(h.price_close)+"</td><td class='mono "+(pnl>=0?"up":"down")+"'>"+money(pnl)+"</td><td style='color:var(--dim)'>"+timeStr(h.time_open)+"</td><td style='color:var(--dim)'>"+timeStr(h.time_close)+"</td></tr>";
+      }).join("");
+      el.innerHTML='<div class="histwrap"><table class="hist"><thead><tr><th>单号</th><th>品种</th><th>方向</th><th>手数</th><th>开仓价</th><th>平仓价</th><th>盈亏</th><th>开仓时间</th><th>平仓时间</th></tr></thead><tbody>'+rows+"</tbody></table></div>";
+    }
+  } else if(S.htab==="orders"){
+    if(!S.orders.length){ el.innerHTML='<div class="empty">暂无订单（含挂单与已成交订单）。</div>'; }
+    else{
+      var rows2=S.orders.slice().reverse().map(function(o){
+        return "<tr><td class='mono'>#"+esc(o.ticket)+"</td><td>"+esc(o.symbol||"")+"</td><td>"+esc(o.type||"")+"</td><td class='mono'>"+fmt(o.volume)+"</td><td class='mono'>"+fmt(o.price_open)+"</td><td class='mono'>"+fmt(o.price_current!==undefined?o.price_current:o.price_done)+"</td><td>"+esc(o.state||o.status||"")+"</td><td style='color:var(--dim)'>"+timeStr(o.time_setup||o.time)+"</td></tr>";
+      }).join("");
+      el.innerHTML='<div class="histwrap"><table class="hist"><thead><tr><th>单号</th><th>品种</th><th>类型</th><th>手数</th><th>委托价</th><th>成交/现价</th><th>状态</th><th>时间</th></tr></thead><tbody>'+rows2+"</tbody></table></div>";
+    }
+  } else {
+    if(!S.deals.length){ el.innerHTML='<div class="empty">暂无成交明细（网关未回传 /api/deals）。</div>'; }
+    else{
+      var rows3=S.deals.slice().reverse().map(function(dl){
+        var dir=(dl.type==="buy"||dl.type===0)?"BUY":(dl.type==="sell"||dl.type===1)?"SELL":esc(dl.type||"—");
+        var pnl=Number(dl.profit)||0;
+        return "<tr><td class='mono'>#"+esc(dl.ticket)+"</td><td>"+esc(dl.symbol||"")+"</td><td>"+dir+"</td><td class='mono'>"+fmt(dl.volume)+"</td><td class='mono'>"+fmt(dl.price)+"</td><td class='mono "+(pnl>=0?"up":"down")+"'>"+money(pnl)+"</td><td class='mono'>"+money(dl.swap)+"</td><td class='mono'>"+money(dl.commission)+"</td><td style='color:var(--dim)'>"+timeStr(dl.time)+"</td></tr>";
+      }).join("");
+      el.innerHTML='<div class="histwrap"><table class="hist"><thead><tr><th>单号</th><th>品种</th><th>方向</th><th>手数</th><th>价格</th><th>利润</th><th>库存费</th><th>手续费</th><th>时间</th></tr></thead><tbody>'+rows3+"</tbody></table></div>";
+    }
+  }
+  renderHistSummary();
+}
+function renderHistSummary(){
+  var sum=$("histSummary"); if(!sum) return;
+  var dep=0, wd=0, profit=0, swap=0, comm=0, hasDeals=S.deals.length>0;
+  S.deals.forEach(function(dl){
+    var ty=String(dl.type||"");
+    if(/balance|入金|出金|deposit|withdraw/i.test(ty)||dl.entry==="balance"){
+      var v=Number(dl.profit)||0; if(v>=0) dep+=v; else wd+=v;
+    } else {
+      profit+=Number(dl.profit)||0; swap+=Number(dl.swap)||0; comm+=Number(dl.commission)||0;
+    }
+  });
+  if(!hasDeals){ profit=S.history.reduce(function(a,h){ return a+(Number(h.profit)||0); },0); }
+  var bal=S.account? S.account.balance : null;
+  function cell(k,v,na){ return '<div class="cell"><div class="k">'+k+'</div><div class="v mono">'+(na?"—":money(v))+'</div></div>'; }
+  sum.innerHTML='<div class="kv k6" style="grid-template-columns:repeat(3,1fr)">'+
+    cell("入金", dep, !hasDeals)+cell("出金", wd, !hasDeals)+cell("利润", profit, false)+
+    cell("库存费", swap, !hasDeals)+cell("手续费", comm, !hasDeals)+cell("结余", bal, bal===null)+'</div>'+
+    (hasDeals? '<p class="muted" style="margin:9px 0 0">按网关成交明细（deals）逐笔汇总；结余为账户当前结余。</p>'
+             : '<p class="muted" style="margin:9px 0 0">网关未回传成交明细，入金／出金／库存费／手续费暂缺；利润按已平仓持仓汇总。</p>');
 }
 function renderEquity(){
   var el=$("equityBody"); if(!el) return;
@@ -753,9 +1312,9 @@ function renderEquity(){
     '<div class="muted">起始 '+money(first)+' → 当前 '+money(last)+'（<span class="'+(chg>=0?"up":"down")+'">'+money(chg)+'</span>）· 共 '+pts.length+' 个采样点，数据来自网关。</div>';
 }
 
-/* ================= signals ================= */
+/* ================= semi-auto signal queue ================= */
 function renderSignals(){
-  var el=$("sigList");
+  var el=$("sigList"); if(!el) return;
   var n=S.signals.length;
   $("sigCount").textContent=n+" 待确认";
   var badge=$("sigBadge"); badge.style.display=n? "inline-flex":"none"; badge.textContent=n;
@@ -764,9 +1323,9 @@ function renderSignals(){
   el.innerHTML=S.signals.map(function(s){
     var buy=(s.direction==="buy"||s.direction==="long");
     return '<div class="sig"><div class="poshead"><span class="side '+(buy?"buy":"sell")+'">'+(buy?"BUY":"SELL")+'</span>'+
-      '<b>'+esc(s.symbol||"XAUUSD.s")+'</b><span class="tag">'+esc(s.strategy||"策略信号")+'</span>'+
+      '<b>'+esc(s.symbol||"XAUUSD.s")+'</b><span class="tag">'+esc(stratName(s.strategy_id||s.strategy, s.strategy))+'</span>'+
       (s.strength?'<span class="tag am">强度 '+esc(s.strength)+'</span>':"")+
-      '<span style="margin-left:auto;color:var(--dim);font-size:11.5px">'+esc(s.time||"")+'</span></div>'+
+      '<span style="margin-left:auto;color:var(--dim);font-size:11.5px">'+timeStr(s.time)+'</span></div>'+
       '<div class="posgrid mono"><div><span class="k">建议入场</span><span class="v">'+fmt(s.entry)+'</span></div>'+
       '<div><span class="k">止损</span><span class="v">'+fmt(s.sl)+'</span></div>'+
       '<div><span class="k">止盈</span><span class="v">'+fmt(s.tp)+'</span></div></div>'+
@@ -783,27 +1342,140 @@ function sigAct(id, act){
     .catch(function(e){ toast("操作失败", e.message, "err"); });
 }
 
-/* ================= robots ================= */
-var ROBOT_REGISTRY=[
-  { id:"52001", name:"ULTRA-B", note:"策略备份库移植 · 观察档 · 纸面运行", status:"待命" },
-  { id:"52002", name:"PRO-DYN + G2 因果版", note:"原版 G2 有未来函数禁实盘，只跑因果版 · 纸面", status:"待命" },
-  { id:"52007", name:"纸面策略 52007", note:"H1 收盘评估 · 硬止损 + 日熔断", status:"待命" },
-  { id:"52008", name:"纸面策略 52008", note:"H1 收盘评估 · 硬止损 + 日熔断", status:"待命" },
-  { id:"52009", name:"纸面策略 52009", note:"H1 收盘评估 · 硬止损 + 日熔断", status:"待命" },
-  { id:"52010", name:"纸面策略 52010", note:"H1 收盘评估 · 硬止损 + 日熔断", status:"待命" },
-  { id:"52011", name:"多策略共振", note:"八策略同向 ≥5 强共振才开仓 · $15 日熔断 · 共振消失即平", status:"待命" },
-  { id:"T50", name:"TrendMA50-H1 + Ichimoku 云门", note:"awesome-claude-trading 筛选入选 · 0.01 手", status:"待命" },
-  { id:"TSM", name:"TSMOM-H1-72h + Ichimoku 云门", note:"awesome-claude-trading 筛选入选 · 0.01 手", status:"待命" }
-];
-function renderRobots(){
-  var list = S.robots.length? S.robots : ROBOT_REGISTRY;
-  $("robotTag").textContent = S.robots.length? "网关实时状态":"本地登记状态";
-  $("robotList").innerHTML=list.map(function(r){
-    var st=r.status||"待命";
-    var cls=/运行|run/i.test(st)?"gn":/停|熔断|kill/i.test(st)?"mg":"am";
-    return '<div class="robot"><div class="ric">🤖</div><div><h4>'+esc(r.name)+' <span class="mono" style="color:var(--dim2);font-size:11px">#'+esc(r.id)+'</span></h4><p>'+esc(r.note||"")+'</p></div>'+
-      '<div class="rstat"><span class="tag '+cls+'">'+esc(st)+'</span></div></div>';
+/* ================= signal log ================= */
+function renderSignalLog(){
+  var el=$("sigLogList"); if(!el) return;
+  if(!S.gw.connected){ el.innerHTML='<div class="empty">网关未连接，暂无信号日志。</div>'; return; }
+  if(!S.signalLog.length){ el.innerHTML='<div class="empty">网关暂未回传信号日志。</div>'; return; }
+  el.innerHTML=S.signalLog.slice().reverse().slice(0,60).map(function(s){
+    var buy=(s.direction==="buy"||s.direction==="long"||s.type==="buy"||s.type===0);
+    var rej=/拒|reject|过滤|熔断|不足/i.test(String(s.status||"")+" "+String(s.reason||""));
+    return '<div class="logrow"><span class="lt mono">'+timeStr(s.time)+'</span> '+
+      '<span class="side '+(buy?"buy":"sell")+'">'+(buy?"BUY":"SELL")+'</span> '+
+      '<b>'+esc(stratName(s.strategy_id||s.strategy, s.strategy_name||s.strategy))+'</b> '+
+      '<span style="color:var(--dim)">'+esc(s.symbol||"")+(s.entry?" · 入场 "+fmt(s.entry):"")+'</span> '+
+      (s.status?'<span class="tag '+(rej?"rd":/下单|成交/i.test(s.status)?"gn":"am")+'">'+esc(s.status)+'</span>':"")+
+      (s.reason?'<div class="'+(rej?"rej":"")+'" style="color:var(--dim)">'+(rej?"拒绝原因：":"")+esc(s.reason)+'</div>':"")+'</div>';
   }).join("");
+}
+
+/* ================= strategies ================= */
+function mergeStratState(list){
+  if(Array.isArray(list)){ list.forEach(function(r){ if(r&&(r.id||r.strategy_id)) S.stratState[String(r.id||r.strategy_id)]=r; }); }
+  else if(list&&typeof list==="object"){ Object.keys(list).forEach(function(k){ S.stratState[k]=list[k]; }); }
+}
+function stratMerged(s){
+  var st=S.stratState[s.id]||{};
+  return {
+    enabled: st.enabled!==undefined? !!st.enabled : true,
+    mode: st.mode||s.mode,
+    status: st.status||"",
+    trades: st.trades, wins: st.wins, pnl: st.pnl, today: st.today_pnl!==undefined?st.today_pnl:st.today,
+    halt: !!(st.daily_halt||st.halted), degraded: !!(st.degraded||st.downgraded), streak: st.loss_streak
+  };
+}
+var MODE_LBL={ auto:"全自动", semi:"半自动", watch:"观察" };
+function renderStrategies(){
+  var el=$("stratList"); if(!el) return;
+  var off=!S.gw.connected;
+  el.innerHTML=STRATEGIES.map(function(s){
+    var m=stratMerged(s);
+    var wr=(m.trades&&m.wins!==undefined&&m.wins!==null)? (Number(m.wins)/Number(m.trades)*100) : null;
+    var badges="";
+    if(m.halt) badges+='<span class="tag rd">日熔断已触发</span>';
+    if(m.degraded) badges+='<span class="tag am">连亏降级中'+(m.streak!==undefined&&m.streak!==null?" · 连亏 "+esc(m.streak):"")+'</span>';
+    if(!m.halt&&!m.degraded&&S.gw.connected) badges+='<span class="tag gn">风控正常</span>';
+    if(m.status) badges+='<span class="tag cy">'+esc(m.status)+'</span>';
+    return '<div class="strat"><div class="shead"><span class="sline" style="background:'+s.color+'"></span>'+
+      '<span class="sname">'+esc(s.name)+'</span><span class="mono" style="color:var(--dim2);font-size:11px">#'+s.id+'</span>'+
+      (s.line?'<span class="tag am">信号'+esc(s.line)+'</span>':"")+badges+'</div>'+
+      '<p class="snote">'+esc(s.note)+'</p>'+
+      '<div class="sstats mono">'+
+      '<div><span class="k">累计盈亏（单独记账）</span>'+(off||m.pnl===undefined?'<span style="color:var(--dim)">待回传</span>':'<span class="'+(Number(m.pnl)>=0?"up":"down")+'">'+money(m.pnl)+'</span>')+'</div>'+
+      '<div><span class="k">今日盈亏</span>'+(off||m.today===undefined?'<span style="color:var(--dim)">待回传</span>':'<span class="'+(Number(m.today)>=0?"up":"down")+'">'+money(m.today)+'</span>')+'</div>'+
+      '<div><span class="k">成交笔数</span>'+(off||m.trades===undefined?'<span style="color:var(--dim)">待回传</span>':fmtInt(m.trades))+'</div>'+
+      '<div><span class="k">胜率</span>'+(wr===null?'<span style="color:var(--dim)">待回传</span>':fmt(wr,1)+"%")+'</div></div>'+
+      '<div class="sctrl"><button class="switch'+(m.enabled?" on":"")+'" data-sw="'+s.id+'" '+(off?"disabled":"")+' aria-label="启停 '+esc(s.name)+'"><span class="knob"></span></button>'+
+      '<span class="switchlbl">'+(m.enabled?"已启用":"已停用")+'</span>'+
+      '<div class="modeseg" data-modes="'+s.id+'">'+
+      ["auto","semi","watch"].map(function(md){ return '<button data-mode="'+md+'" class="'+(m.mode===md?"on":"")+'" '+(off?"disabled":"")+'>'+MODE_LBL[md]+'</button>'; }).join("")+
+      '</div></div></div>';
+  }).join("");
+  el.querySelectorAll("[data-sw]").forEach(function(b){ b.onclick=function(){
+    if(!needGw()) return;
+    var id=b.getAttribute("data-sw"), cur=stratMerged(STRAT_BY_ID[id]);
+    stratConfig(id, { enabled: !cur.enabled, mode: cur.mode });
+  }; });
+  el.querySelectorAll("[data-modes]").forEach(function(seg){
+    seg.querySelectorAll("button").forEach(function(b){ b.onclick=function(){
+      if(!needGw()) return;
+      var id=seg.getAttribute("data-modes"), cur=stratMerged(STRAT_BY_ID[id]);
+      stratConfig(id, { enabled: cur.enabled, mode: b.getAttribute("data-mode") });
+    }; });
+  });
+  var ms=$("microStat"), es=$("expStat");
+  if(ms) ms.textContent=S.gw.connected? "已连接 · 见网关回传":"网关未连接";
+  if(es) es.textContent=S.gw.connected? "调度对照运行状态见 52005/52006":"网关未连接";
+}
+function stratConfig(id, cfg){
+  gwFetch("/api/strategies/"+encodeURIComponent(id)+"/config",{ method:"POST", body:JSON.stringify(cfg) })
+    .then(function(){
+      S.stratState[id]=Object.assign({}, S.stratState[id]||{}, cfg);
+      toast("策略设置已下发", STRAT_BY_ID[id].name+" · "+(cfg.enabled?"启用":"停用")+" · "+MODE_LBL[cfg.mode], "ok");
+      renderStrategies(); gwSync();
+    })
+    .catch(function(e){ toast("下发失败", e.message, "err"); });
+}
+function renderCouncil(){
+  var el=$("councilBody"); if(!el) return;
+  if(!S.gw.connected){ el.innerHTML='<div class="empty">网关未连接，议会状态未知。<br/>连接网关后显示各智能体（风控官一票否决等）的实时状态。</div>'; return; }
+  if(!S.council.length){ el.innerHTML='<div class="empty">网关暂未回传议会状态。</div>'; return; }
+  el.innerHTML=S.council.map(function(a){
+    return '<div class="logrow"><b>'+esc(a.name||a.agent||"智能体")+'</b> '+(a.role?'<span style="color:var(--dim)">'+esc(a.role)+'</span> ':"")+
+      '<span class="tag '+( /否决|veto|停/i.test(String(a.status||""))?"rd":"gn")+'">'+esc(a.status||"—")+'</span>'+
+      (a.note?'<div style="color:var(--dim)">'+esc(a.note)+'</div>':"")+'</div>';
+  }).join("");
+}
+
+/* ================= robot control ================= */
+function ctlInfo(){
+  var st=String(S.control.state||"unknown").toLowerCase();
+  if(!S.gw.connected) return { cls:"stop", label:"已停机", meta:"网关未连接，状态未知" };
+  if(/run|运行/.test(st)) return { cls:"run", label:"运行中", meta:"模式 "+(MODE_LBL[S.control.mode]||S.control.mode||"—")+" · 账户 "+(S.account? (S.account.login||"")+" "+(S.account.server||""):"—") };
+  if(/degrad|降级|warn/.test(st)) return { cls:"deg", label:"降级运行", meta:"部分策略被风控降级/熔断，机器人只做减仓与管理 · 账户 "+(S.account? (S.account.login||""):"—") };
+  if(/stop|停/.test(st)) return { cls:"stop", label:"已停机", meta:"机器人未运行 · 账户 "+(S.account? (S.account.login||"")+" "+(S.account.server||""):"—") };
+  return { cls:"stop", label:"状态未知", meta:"网关未回传明确状态："+esc(S.control.state||"") };
+}
+function renderControl(){
+  var info=ctlInfo();
+  [["ctlLight","ctlState","ctlMeta"],["stripLight","stripState","stripMeta"]].forEach(function(ids){
+    var l=$(ids[0]), s=$(ids[1]), m=$(ids[2]); if(!l) return;
+    l.className="biglight "+info.cls; s.textContent=info.label; m.textContent=info.meta;
+  });
+  var off=!S.gw.connected;
+  ["btnStart","btnStop","btnSafeStop","btnStripSafeStop"].forEach(function(id){ var b=$(id); if(b) b.disabled=off; });
+  var a=S.account;
+  $("scAccount").textContent = a? (accountMode(a)+" "+(a.login||"—")+" · "+(a.server||"")+" · 结余 "+money(a.balance)) : "网关未连接";
+}
+function ctlSend(action, extra){
+  if(!needGw()) return;
+  gwFetch("/api/control",{ method:"POST", body:JSON.stringify(Object.assign({ action:action }, extra||{})) })
+    .then(function(r){
+      if(r&&r.control) S.control=r.control;
+      toast(action==="start"?"启动指令已发送":action==="safe_stop"?"安全停机已执行":"停止指令已发送","已回传东京机器人后端，等状态回传刷新。","ok");
+      $("startConfirm").classList.remove("open"); $("safeConfirm").classList.remove("open");
+      gwSync();
+    })
+    .catch(function(e){ toast("指令失败", e.message, "err"); });
+}
+
+/* ================= broker login ================= */
+function renderLoginState(){
+  var el=$("loginState"); if(!el) return;
+  var a=S.account;
+  if(!S.gw.connected){ el.innerHTML='<div class="risk bad"><span class="rdot r"></span><div><b>未登录</b>网关未连接，无法登录交易账户。先在下方连上网关。</div></div>'; return; }
+  if(a&&(a.login||a.server)){ el.innerHTML='<div class="risk"><span class="rdot g"></span><div><b>已登录 · '+esc(accountMode(a))+'账户</b>账号 '+(a.login||"—")+' · 服务器 '+(a.server||"—")+' · 结余 '+money(a.balance)+' · 净值 '+money(a.equity)+'</div></div>'; }
+  else el.innerHTML='<div class="risk warn"><span class="rdot a"></span><div><b>网关已连接，但未回传账户</b>填上方服务器/账号/密码登录，或确认网关端 MT5 已登录。</div></div>';
 }
 
 /* ================= order form ================= */
@@ -811,23 +1483,24 @@ function updateOrdRisk(){
   var sl=parseFloat($("ordSL").value), vol=parseFloat($("ordVol").value)||0.01;
   var el=$("ordRisk");
   if(S.lastPrice===null){ el.textContent="等行情价到位后计算风险。"; return; }
-  if(isNaN(sl)){ el.textContent="现价 "+fmt(S.lastPrice)+" · 填止损价后显示风险金额。0.01 手时价格每波动 1.00，盈亏 $1.00。"; return; }
+  if(isNaN(sl)){ el.textContent="现价 "+fmt(S.lastPrice)+" · 填止损价后显示风险金额。黄金 0.01 手时价格每波动 1.00，盈亏 $1.00。"; return; }
   var risk=Math.abs(S.lastPrice-sl)*vol*100;
-  el.textContent="现价 "+fmt(S.lastPrice)+" · 距止损 "+fmt(Math.abs(S.lastPrice-sl))+" · 本单风险约 "+money(risk)+"（"+fmt(vol,2)+" 手）";
+  el.textContent="现价 "+fmt(S.lastPrice)+" · 距止损 "+fmt(Math.abs(S.lastPrice-sl))+" · 本单风险约 "+money(risk)+"（"+fmt(vol,2)+" 手，按黄金口径估算）";
 }
 ["ordSL","ordVol"].forEach(function(id){ $(id).addEventListener("input", updateOrdRisk); });
 function placeOrder(side){
   if(!needGw()) return;
   var vol=parseFloat($("ordVol").value);
   var sl=parseFloat($("ordSL").value), tp=parseFloat($("ordTP").value);
+  var sym=$("ordSymbol").value;
   if(isNaN(vol)||vol<0.01){ toast("手数不对","最小 0.01 手。","err"); return; }
   if(isNaN(sl)){ toast("缺止损","铁律：不带硬止损不下单。先填止损价。","err"); return; }
-  if(S.lastPrice!==null){
+  if(/XAU/i.test(sym)&&S.lastPrice!==null){
     if(side==="buy"&&sl>=S.lastPrice){ toast("止损方向不对","买单止损必须低于现价 "+fmt(S.lastPrice)+"。","err"); return; }
     if(side==="sell"&&sl<=S.lastPrice){ toast("止损方向不对","卖单止损必须高于现价 "+fmt(S.lastPrice)+"。","err"); return; }
   }
-  gwFetch("/api/order",{ method:"POST", body:JSON.stringify({ symbol:"XAUUSD.s", type:side, volume:vol, sl:sl, tp:isNaN(tp)?0:tp, comment:"manual-web" }) })
-    .then(function(r){ toast("下单指令已发送",(side==="buy"?"买入 ":"卖出 ")+fmt(vol,2)+" 手 · SL "+fmt(sl)+(r&&r.ticket?" · 单号 #"+r.ticket:"")+"，以网关回执为准。","ok"); gwSync(); })
+  gwFetch("/api/order",{ method:"POST", body:JSON.stringify({ symbol:sym, type:side, volume:vol, sl:sl, tp:isNaN(tp)?0:tp, comment:"manual-web" }) })
+    .then(function(r){ toast("下单指令已发送",(side==="buy"?"买入 ":"卖出 ")+sym+" "+fmt(vol,2)+" 手 · SL "+fmt(sl)+(r&&r.ticket?" · 单号 #"+r.ticket:"")+"，以网关回执为准。","ok"); gwSync(); })
     .catch(function(e){ toast("下单失败", e.message, "err"); });
 }
 $("btnBuy").onclick=function(){ placeOrder("buy"); };
@@ -839,7 +1512,7 @@ $("btnCloseAll").onclick=function(){
     .catch(function(e){ toast("平仓失败", e.message, "err"); });
 };
 
-/* ================= settings ================= */
+/* ================= settings: gateway ================= */
 $("gwUrl").value=S.gw.url; $("gwToken").value=S.gw.token;
 function gwOut(html){ $("gwTestOut").innerHTML=html; }
 $("btnGwSave").onclick=function(){
@@ -852,49 +1525,104 @@ $("btnGwTest").onclick=function(){
   S.gw.url=$("gwUrl").value.trim(); S.gw.token=$("gwToken").value.trim();
   gwOut('<span class="muted"><span class="spin"></span> 正在连接 '+esc(S.gw.url||"(未填地址)")+' …</span>');
   gwTest(false).then(function(ok){
-    if(ok){ var a=S.account||{}; gwOut('<div class="risk"><span class="ric2">🟢</span><div><b>连接成功</b>账户 '+(a.login||"959838")+' · '+(a.server||"DOOTECHNOLOGY-DEMO")+' · 余额 '+money(a.balance)+' · 净值 '+money(a.equity)+'</div></div>'); }
-    else gwOut('<div class="risk bad"><span class="ric2">🔴</span><div><b>连接失败</b>'+esc(S.gw.lastErr||"网关无响应")+'。检查地址、令牌与服务器网关服务是否在跑。</div></div>');
+    if(ok){ var a=S.account||{}; gwOut('<div class="risk"><span class="rdot g"></span><div><b>连接成功</b>账户 '+(a.login||"—")+' · '+(a.server||"")+' · 余额 '+money(a.balance)+' · 净值 '+money(a.equity)+'</div></div>'); }
+    else gwOut('<div class="risk bad"><span class="rdot r"></span><div><b>连接失败</b>'+esc(S.gw.lastErr||"网关无响应")+'。检查地址、令牌与服务器网关服务是否在跑。</div></div>');
     renderRisk();
   });
 };
 $("btnGwClear").onclick=function(){
   try{ localStorage.removeItem("mt5gw_url"); localStorage.removeItem("mt5gw_token"); }catch(e){}
-  S.gw.url=""; S.gw.token=""; S.gw.connected=false; $("gwUrl").value=""; $("gwToken").value="";
-  setGwState("off","网关未连接"); gwOut(""); renderRisk(); renderPositions(); renderSignals(); renderHistory(); renderEquity(); updatePosLegend();
+  S.gw.url=""; S.gw.token=""; S.gw.connected=false; S.account=null; $("gwUrl").value=""; $("gwToken").value="";
+  setGwState("off","网关未连接"); gwOut("");
+  renderRisk(); renderAccountChip(); renderAccount(); renderPositions(); renderSignals(); renderSignalLog(); renderStrategies(); renderHistory(); renderEquity(); renderControl(); renderLoginState(); updatePosLegend(); buildMarkers();
   toast("已清除","本机保存的网关配置已删除。","ok");
 };
+
+/* ================= settings: broker login ================= */
+$("btnLogin").onclick=function(){
+  if(!needGw()) return;
+  var server=$("loginServer").value.trim(), login=$("loginAccount").value.trim(), pass=$("loginPass").value;
+  if(!server||!login||!pass){ toast("信息不全","服务器、账号、密码都要填。","err"); return; }
+  $("loginState").innerHTML='<span class="muted"><span class="spin"></span> 正在经网关登录 '+esc(server)+' …</span>';
+  gwFetch("/api/login",{ method:"POST", body:JSON.stringify({ server:server, login:login, password:pass }) })
+    .then(function(r){
+      $("loginPass").value=""; /* password never kept */
+      if(r&&(r.account||r.login)) applyStatus({ account:r.account||r });
+      toast("登录请求已回执","以网关状态为准，正在刷新账户信息。","ok");
+      gwSync();
+    })
+    .catch(function(e){ $("loginPass").value=""; $("loginState").innerHTML='<div class="risk bad"><span class="rdot r"></span><div><b>登录失败</b>'+esc(e.message)+'</div></div>'; });
+};
+$("btnLogout").onclick=function(){
+  if(!needGw()) return;
+  gwFetch("/api/logout",{ method:"POST", body:"{}" })
+    .then(function(){ S.account=null; renderAccountChip(); renderAccount(); renderLoginState(); toast("已退出","网关端 MT5 已登出。","ok"); gwSync(); })
+    .catch(function(e){ toast("退出失败", e.message, "err"); });
+};
+
+/* ================= robot control buttons ================= */
+$("btnStart").onclick=function(){
+  if(!needGw()) return;
+  $("safeConfirm").classList.remove("open");
+  $("startConfirm").classList.add("open");
+  renderControl();
+};
+$("btnStartCancel").onclick=function(){ $("startConfirm").classList.remove("open"); };
+$("btnStartConfirm").onclick=function(){ ctlSend("start", { mode:S.startMode }); };
+document.querySelectorAll("#scModeSeg button").forEach(function(b){ b.onclick=function(){
+  document.querySelectorAll("#scModeSeg button").forEach(function(x){ x.classList.remove("on"); });
+  b.classList.add("on"); S.startMode=b.getAttribute("data-mode");
+  $("scModeTxt").textContent=MODE_LBL[S.startMode];
+}; });
+$("btnStop").onclick=function(){ if(needGw()) ctlSend("stop"); };
+$("btnSafeStop").onclick=function(){
+  if(!needGw()) return;
+  $("startConfirm").classList.remove("open");
+  $("safeConfirm").classList.add("open");
+};
+$("btnSafeCancel").onclick=function(){ $("safeConfirm").classList.remove("open"); };
+$("btnSafeConfirm").onclick=function(){ ctlSend("safe_stop"); };
+$("btnStripSafeStop").onclick=function(){ showView("strategy"); if(needGw()){ $("startConfirm").classList.remove("open"); $("safeConfirm").classList.add("open"); } };
 
 /* ================= navigation ================= */
 function showView(v){
   document.querySelectorAll(".view").forEach(function(s){ s.classList.remove("active"); });
   var el=$("view-"+v); if(el) el.classList.add("active");
-  document.querySelectorAll(".tabs button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-view")===v); });
+  var navFor = v==="strategy"? "trade" : v;
+  document.querySelectorAll(".tabs button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-view")===navFor); });
   window.scrollTo(0,0);
-  if(v==="chart"&&chart){ chart.applyOptions({ width:$("chartMain").clientWidth }); if(subChart) subChart.applyOptions({ width:$("chartSub").clientWidth }); }
+  if(v==="chart"&&chart){ chart.applyOptions({ width:$("chartMain").clientWidth }); if(subChart) subChart.applyOptions({ width:$("chartSub").clientWidth }); requestAnimationFrame(drawStruct); }
 }
 document.querySelectorAll(".tabs button").forEach(function(b){ b.onclick=function(){ showView(b.getAttribute("data-view")); }; });
 $("btnSettings").onclick=function(){ showView("settings"); };
+$("btnGoStrategy").onclick=function(){ showView("strategy"); };
+$("btnGoStrategy2").onclick=function(){ showView("strategy"); };
+document.querySelectorAll("#htabs button").forEach(function(b){ b.onclick=function(){ S.htab=b.getAttribute("data-htab"); renderHistory(); }; });
 document.querySelectorAll("#tfSeg button").forEach(function(b){ b.onclick=function(){
   document.querySelectorAll("#tfSeg button").forEach(function(x){ x.classList.remove("on"); });
   b.classList.add("on"); S.tf=b.getAttribute("data-tf"); loadCandles().catch(function(){ toast("K线拉取失败","Bitget 接口无响应，稍后自动重试。","err"); });
 }; });
-document.querySelectorAll(".lchip").forEach(function(b){ b.onclick=function(){
+document.querySelectorAll(".lchip[data-layer]").forEach(function(b){ b.onclick=function(){
   var k=b.getAttribute("data-layer");
   if(k==="rsi"&&!S.layers.rsi){ S.layers.macd=false; document.querySelector('[data-layer="macd"]').classList.remove("on"); }
   if(k==="macd"&&!S.layers.macd){ S.layers.rsi=false; document.querySelector('[data-layer="rsi"]').classList.remove("on"); }
   S.layers[k]=!S.layers[k]; b.classList.toggle("on", S.layers[k]);
   if(k==="pos") refreshPosLines(true); else drawChart();
 }; });
+document.querySelectorAll("#structSeg button").forEach(function(b){ b.onclick=function(){
+  document.querySelectorAll("#structSeg button").forEach(function(x){ x.classList.remove("on"); });
+  b.classList.add("on"); S.struct=b.getAttribute("data-struct"); drawStruct();
+}; });
 
 /* ================= boot ================= */
-renderRisk(); renderRobots(); renderPositions(); renderSignals();
+renderRisk(); renderAccountChip(); renderAccount(); renderPositions(); renderSignals(); renderSignalLog(); renderStrategies(); renderHistory(); renderControl(); renderLoginState(); renderSigChips();
 initCharts();
 loadCandles().catch(function(){ $("chartMain").innerHTML='<div class="empty" style="margin:14px">K 线拉取失败：Bitget 接口不可达。检查网络后刷新页面。</div>'; });
-pollTicker(); pollSpot();
-setInterval(pollTicker, 2000);
+pollQuotes(); pollSpot();
+setInterval(pollQuotes, 2500);
 setInterval(pollSpot, 15000);
 setInterval(function(){ if(S.gw.connected) gwSync(); }, 6000);
 if(S.gw.url){ gwTest(true); } else { setGwState("off","网关未连接"); }
 </script>
-  </body>
+</body>
 </html>
