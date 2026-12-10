@@ -546,7 +546,7 @@
         </div>
 
         <div class="panel">
-          <h3>策略列表 <span class="tag" id="stratTag">原注册表 52001–52013</span></h3>
+          <h3>策略列表 <span class="tag" id="stratTag">共 14 个 · 全部待命 · 不自动实盘</span></h3>
           <div id="stratList"></div>
           <p class="muted" style="margin:4px 0 0">启停与模式经网关下发到机器人后端；每策略成绩单独记账（$1,000 总池共用、按信号开单）。网关未连接时开关禁用，成绩待回传。</p>
         </div>
@@ -684,6 +684,7 @@ function timeStr(v){
 
 /* ================= strategy registry (原注册表，不另造) ================= */
 var STRATEGIES=[
+  { id:"puretrend-Pullback-short", name:"SMC Pure Trend Hunter [Fixed Pro]", short:"SMC回踩轨", color:"#4ade80", line:"", mode:"semi", note:"旧 MT5 App 模拟盘主力策略 · Pullback 回踩轨（puretrend-Pullback-short）· SMC 结构 + 趋势回踩入场 · 硬止损 · 搬入后待命，信号进半自动队列，不自动实盘", ref:{ trades:192, wins:91, pnl:137.37 }, refNote:"旧模拟盘台账" },
   { id:"52001", name:"ULTRA-B", short:"ULTRA-B", color:"#ff4d5e", line:"红线", mode:"watch", note:"策略备份库移植 · 观察档 · 信号线为红线" },
   { id:"52002", name:"PRO-DYN + G2 因果版", short:"PRO-DYN因果", color:"#ffb224", line:"黄线", mode:"watch", note:"原版 G2 有未来函数禁实盘，只跑因果版 · 信号线为黄线" },
   { id:"52005", name:"AI 调度", short:"AI调度", color:"#8b5cf6", line:"", mode:"semi", note:"成千上百微策略集成调度：认行情→匹配经验库→调打法→复盘回写 · 与固定组合并行对照 · kill switch 生效" },
@@ -694,7 +695,8 @@ var STRATEGIES=[
   { id:"52010", name:"搭配组合", short:"搭配组合", color:"#f472b6", line:"", mode:"semi", note:"多策略搭配组合仓 · 与单策略分开记账" },
   { id:"52011", name:"共振聚合", short:"共振聚合", color:"#ffd166", line:"", mode:"semi", note:"八策略同向计数 ≥5 强共振才开仓 · 硬止损 + $15 日熔断 · 共振消失/反向即平" },
   { id:"52012", name:"NY 动量剥头皮", short:"NY剥头皮", color:"#fb923c", line:"", mode:"watch", note:"纽约时段动量剥头皮 · 观察档 · 含真实点差/手续费/滑点敏感性评估" },
-  { id:"52013", name:"M1 确认剥头皮", short:"M1剥头皮", color:"#a3e635", line:"", mode:"watch", note:"M1 级别确认的快速剥头皮 · 观察档 · 马丁/网格加仓不碰" }
+  { id:"52013", name:"M1 确认剥头皮", short:"M1剥头皮", color:"#a3e635", line:"", mode:"watch", note:"M1 级别确认的快速剥头皮 · 观察档 · 马丁/网格加仓不碰" },
+  { id:"GSAI51", name:"Gold Scalp AI × SuperTrend v51", short:"ScalpAI v51", color:"#a5b4fc", line:"", mode:"watch", note:"自有策略逐个回测唯一过关：M5 · PF 1.71 · 58 笔 · SuperTrend 趋势过滤 + 剥头皮入场 · 观察待命，不自动实盘", ref:{ trades:58 }, refNote:"回测口径" }
 ];
 var STRAT_BY_ID={}; STRATEGIES.forEach(function(s){ STRAT_BY_ID[s.id]=s; });
 function stratName(id, fallback){
@@ -1663,11 +1665,14 @@ function mergeStratState(list){
 }
 function stratMerged(s){
   var st=S.stratState[s.id]||{};
+  var ref=s.ref||{};
+  function pick(a,b){ return a!==undefined? a : b; }
   return {
     enabled: st.enabled!==undefined? !!st.enabled : true,
     mode: st.mode||s.mode,
     status: st.status||"",
-    trades: st.trades, wins: st.wins, pnl: st.pnl, today: st.today_pnl!==undefined?st.today_pnl:st.today,
+    trades: pick(st.trades, ref.trades), wins: pick(st.wins, ref.wins), pnl: pick(st.pnl, ref.pnl), today: st.today_pnl!==undefined?st.today_pnl:st.today,
+    usingRef: (st.trades===undefined&&st.pnl===undefined)&&(ref.trades!==undefined||ref.pnl!==undefined),
     halt: !!(st.daily_halt||st.halted), degraded: !!(st.degraded||st.downgraded), streak: st.loss_streak
   };
 }
@@ -1679,6 +1684,10 @@ function renderStrategies(){
     var m=stratMerged(s);
     var wr=(m.trades&&m.wins!==undefined&&m.wins!==null)? (Number(m.wins)/Number(m.trades)*100) : null;
     var badges="";
+    if(!m.enabled) badges+='<span class="tag">已停用</span>';
+    else if(m.mode==="watch") badges+='<span class="tag am">观察待命</span>';
+    else badges+='<span class="tag gn">待命 · 等信号</span>';
+    if(m.usingRef&&s.refNote) badges+='<span class="tag">'+esc(s.refNote)+'</span>';
     if(m.halt) badges+='<span class="tag rd">日熔断已触发</span>';
     if(m.degraded) badges+='<span class="tag am">连亏降级中'+(m.streak!==undefined&&m.streak!==null?" · 连亏 "+esc(m.streak):"")+'</span>';
     if(!m.halt&&!m.degraded&&S.gw.connected) badges+='<span class="tag gn">风控正常</span>';
@@ -1688,10 +1697,10 @@ function renderStrategies(){
       (s.line?'<span class="tag am">信号'+esc(s.line)+'</span>':"")+badges+'</div>'+
       '<p class="snote">'+esc(s.note)+'</p>'+
       '<div class="sstats mono">'+
-      '<div><span class="k">累计盈亏（单独记账）</span>'+(off||m.pnl===undefined?'<span style="color:var(--dim)">待回传</span>':'<span class="'+(Number(m.pnl)>=0?"up":"down")+'">'+money(m.pnl)+'</span>')+'</div>'+
+      '<div><span class="k">累计盈亏（单独记账）</span>'+(m.pnl===undefined||(off&&!m.usingRef)?'<span style="color:var(--dim)">待回传</span>':'<span class="'+(Number(m.pnl)>=0?"up":"down")+'">'+money(m.pnl)+'</span>')+'</div>'+
       '<div><span class="k">今日盈亏</span>'+(off||m.today===undefined?'<span style="color:var(--dim)">待回传</span>':'<span class="'+(Number(m.today)>=0?"up":"down")+'">'+money(m.today)+'</span>')+'</div>'+
-      '<div><span class="k">成交笔数</span>'+(off||m.trades===undefined?'<span style="color:var(--dim)">待回传</span>':fmtInt(m.trades))+'</div>'+
-      '<div><span class="k">胜率</span>'+(wr===null?'<span style="color:var(--dim)">待回传</span>':fmt(wr,1)+"%")+'</div></div>'+
+      '<div><span class="k">成交笔数</span>'+(m.trades===undefined||(off&&!m.usingRef)?'<span style="color:var(--dim)">待回传</span>':fmtInt(m.trades))+'</div>'+
+      '<div><span class="k">胜率</span>'+(wr===null||(off&&!m.usingRef)?'<span style="color:var(--dim)">待回传</span>':fmt(wr,1)+"%")+'</div></div>'+
       '<div class="sctrl"><button class="switch'+(m.enabled?" on":"")+'" data-sw="'+s.id+'" '+(off?"disabled":"")+' aria-label="启停 '+esc(s.name)+'"><span class="knob"></span></button>'+
       '<span class="switchlbl">'+(m.enabled?"已启用":"已停用")+'</span>'+
       '<div class="modeseg" data-modes="'+s.id+'">'+
