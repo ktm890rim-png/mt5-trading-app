@@ -235,6 +235,13 @@
       .tabs button.on{ color:var(--cyan2); }
       .nbadge{ position:absolute; top:6px; right:calc(50% - 19px); background:var(--mag); color:#fff; font-size:9.5px; min-width:16px; height:16px; border-radius:999px; display:none; align-items:center; justify-content:center; padding:0 4px; font-weight:700; }
 
+      /* ---------- login gate ---------- */
+      #loginGate{ position:fixed; inset:0; z-index:200; background:radial-gradient(120% 90% at 50% 0%, #0a1526 0%, var(--bg) 55%); overflow-y:auto; display:none; padding:20px 14px calc(20px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); }
+      #loginGate.open{ display:block; }
+      .gate-card{ width:100%; max-width:440px; margin:min(6vh,48px) auto 0; background:var(--panel); border:1px solid var(--line2); border-radius:16px; padding:20px 18px; box-shadow:0 18px 50px rgba(0,0,0,.55); }
+      .gate-card h2{ margin:0 0 6px; font-size:20px; letter-spacing:.5px; }
+      .gate-sub{ margin:0 0 16px; color:var(--dim); font-size:12.5px; line-height:1.65; }
+
       /* ---------- toast ---------- */
       #toasts{ position:fixed; left:12px; right:12px; bottom:calc(var(--nav-h) + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 12px); z-index:90; display:flex; flex-direction:column; gap:8px; pointer-events:none; }
       @media(min-width:700px){ #toasts{ left:auto; width:360px; } }
@@ -248,6 +255,33 @@
     </style>
   </head>
   <body>
+    <!-- ============ 登录页（打开 App 先到这里，一页填完；已登录自动跳过） ============ -->
+    <div id="loginGate" role="dialog" aria-label="登录交易账户">
+      <div class="gate-card">
+        <h2 class="disp">登录交易账户</h2>
+        <p class="gate-sub">交易商服务器、账号、密码、网关令牌在这一页填完，点登录直接进交易页。已登录且网关仍在线时，打开自动跳过本页。</p>
+        <div style="display:grid;gap:11px">
+          <div><label class="f" for="gateServer">交易商服务器</label>
+            <select class="in mono" id="gateServer">
+              <option value="DooTechnology-Live">DooTechnology-Live（实盘）</option>
+              <option value="DOOTECHNOLOGY-DEMO">DOOTECHNOLOGY-DEMO（模拟）</option>
+              <option value="DooPrime">DooPrime</option>
+              <option value="DPrimeVU">DPrimeVU</option>
+              <option value="DOOTECHNOLOGY">DOOTECHNOLOGY</option>
+              <option value="__custom">其他服务器（手填）…</option>
+            </select></div>
+          <div id="gateServerCustomWrap" style="display:none"><label class="f" for="gateServerCustom">服务器名称（手填）</label><input class="in mono" id="gateServerCustom" type="text" placeholder="输入交易商服务器名" autocomplete="off" /></div>
+          <div><label class="f" for="gateAccount">账号</label><input class="in mono" id="gateAccount" type="text" inputmode="numeric" placeholder="MT5 账号" autocomplete="username" /></div>
+          <div><label class="f" for="gatePass">密码</label><input class="in mono" id="gatePass" type="password" placeholder="MT5 密码" autocomplete="current-password" /></div>
+          <div><label class="f" for="gateToken">网关令牌</label><input class="in mono" id="gateToken" type="password" placeholder="网关令牌（填一次存本机）" autocomplete="off" /></div>
+          <div><label class="f" for="gateGwUrl">网关地址（已预填东京网关，一般不用改）</label><input class="in mono" id="gateGwUrl" type="url" autocomplete="off" /></div>
+        </div>
+        <div id="gateMsg" style="margin-top:12px"></div>
+        <button class="btn cy block" id="btnGateLogin" style="margin-top:14px;min-height:3.2rem;font-size:16px">登录 → 进交易页</button>
+        <p class="muted" style="margin:12px 0 0">服务器要和账户类型对上：模拟户选 DOOTECHNOLOGY-DEMO，实盘户选 DooTechnology-Live，对不上登不进去。密码只发给你的东京网关登录 MT5，不存本机；服务器、账号、令牌只存这台设备，下次打开自动带出。</p>
+      </div>
+    </div>
+
     <header>
       <div class="hrow">
         <div class="sym">
@@ -552,6 +586,7 @@
             <div><label class="f">交易商服务器（可选预设或手填任意服务器）</label>
               <input class="in mono" id="loginServer" list="serverPresets" placeholder="如 DOOTECHNOLOGY-DEMO" autocomplete="off" />
               <datalist id="serverPresets">
+                <option value="DooTechnology-Live"></option>
                 <option value="DOOTECHNOLOGY-DEMO"></option>
                 <option value="DooPrime"></option>
                 <option value="DPrimeVU"></option>
@@ -1583,6 +1618,7 @@ $("btnGwClear").onclick=function(){
   setGwState("off","网关未连接"); gwOut("");
   renderRisk(); renderAccountChip(); renderAccount(); renderPositions(); renderSignals(); renderSignalLog(); renderStrategies(); renderHistory(); renderEquity(); renderControl(); renderLoginState(); updatePosLegend(); buildMarkers();
   toast("已清除","本机保存的网关配置已删除。","ok");
+  gatePrefill(); showGate("网关配置已清除，在登录页重新填令牌登录。");
 };
 
 /* ================= settings: broker login ================= */
@@ -1603,7 +1639,7 @@ $("btnLogin").onclick=function(){
 $("btnLogout").onclick=function(){
   if(!needGw()) return;
   gwFetch("/api/logout",{ method:"POST", body:"{}" })
-    .then(function(){ S.account=null; renderAccountChip(); renderAccount(); renderLoginState(); toast("已退出","网关端 MT5 已登出。","ok"); gwSync(); })
+    .then(function(){ S.account=null; renderAccountChip(); renderAccount(); renderLoginState(); toast("已退出","网关端 MT5 已登出。","ok"); gwSync(); showGate("已退出登录。重新填密码登录后进交易页。"); })
     .catch(function(e){ toast("退出失败", e.message, "err"); });
 };
 
@@ -1685,6 +1721,76 @@ document.querySelectorAll("#structSeg button").forEach(function(b){ b.onclick=fu
   b.classList.add("on"); S.struct=b.getAttribute("data-struct"); drawStruct();
 }; });
 
+/* ================= login gate ================= */
+function gateServerVal(){
+  var v=$("gateServer").value;
+  return v==="__custom"? $("gateServerCustom").value.trim() : v;
+}
+function gateMsg(html){ $("gateMsg").innerHTML=html; }
+function gateErr(title, body){
+  gateMsg('<div class="risk bad"><span class="rdot r"></span><div><b>'+esc(title)+'</b>'+esc(body)+'</div></div>');
+}
+function showGate(note){
+  $("loginGate").classList.add("open");
+  if(note) gateMsg('<div class="risk warn"><span class="rdot a"></span><div>'+esc(note)+'</div></div>');
+}
+function hideGate(){ $("loginGate").classList.remove("open"); }
+function enterApp(){
+  hideGate();
+  showView("trade");
+  gwSync();
+}
+$("gateServer").addEventListener("change", function(){
+  $("gateServerCustomWrap").style.display = $("gateServer").value==="__custom"? "block":"none";
+});
+function gatePrefill(){
+  $("gateGwUrl").value=S.gw.url||DEFAULT_GW_URL;
+  $("gateToken").value=S.gw.token||"";
+  var sv="", ac="";
+  try{ sv=localStorage.getItem("mt5_login_server")||""; ac=localStorage.getItem("mt5_login_account")||""; }catch(e){}
+  if(sv){
+    var found=false, sel=$("gateServer");
+    for(var i=0;i<sel.options.length;i++){ if(sel.options[i].value===sv){ found=true; break; } }
+    if(found) sel.value=sv;
+    else{ sel.value="__custom"; $("gateServerCustomWrap").style.display="block"; $("gateServerCustom").value=sv; }
+    var si=$("loginServer"); if(si) si.value=sv;
+  }
+  if(ac){ $("gateAccount").value=ac; var ai=$("loginAccount"); if(ai) ai.value=ac; }
+}
+$("btnGateLogin").onclick=function(){
+  var server=gateServerVal(), login=$("gateAccount").value.trim(), pass=$("gatePass").value;
+  var url=$("gateGwUrl").value.trim(), token=$("gateToken").value.trim();
+  if(!server){ gateErr("服务器没填","先选交易商服务器；列表里没有就选「其他服务器（手填）」。"); return; }
+  if(!login||!pass){ gateErr("账号密码不全","账号和密码都要填。"); return; }
+  if(!url){ gateErr("网关地址为空","网关地址已预填东京网关，被清空时填回来再登录。"); return; }
+  if(!token){ gateErr("网关令牌没填","令牌填一次存本机，之后打开自动带出。"); return; }
+  S.gw.url=url; S.gw.token=token;
+  try{
+    localStorage.setItem("mt5gw_url",url); localStorage.setItem("mt5gw_token",token);
+    localStorage.setItem("mt5_login_server",server); localStorage.setItem("mt5_login_account",login);
+  }catch(e){}
+  $("gwUrl").value=url; $("gwToken").value=token;
+  var si=$("loginServer"); if(si) si.value=server;
+  var ai=$("loginAccount"); if(ai) ai.value=login;
+  var btn=$("btnGateLogin"); btn.disabled=true;
+  gateMsg('<span class="muted"><span class="spin"></span> 正在连接网关并登录 '+esc(server)+' …</span>');
+  gwFetch("/api/status").then(function(st){
+    S.gw.connected=true; S.gw.lastErr=""; applyStatus(st); setGwState("on","网关已连接"); renderRisk();
+    return gwFetch("/api/login",{ method:"POST", body:JSON.stringify({ server:server, login:login, password:pass }) });
+  }).then(function(r){
+    $("gatePass").value=""; btn.disabled=false;
+    if(r&&(r.account||r.login)) applyStatus({ account:r.account||r });
+    toast("登录成功","已进入交易页，余额 / 持仓以网关回传为准。","ok");
+    enterApp();
+  }).catch(function(e){
+    $("gatePass").value=""; btn.disabled=false;
+    gateErr("登录失败", e.message+"。检查：服务器与账户类型是否对上（模拟户选 DOOTECHNOLOGY-DEMO、实盘户选 DooTechnology-Live）、账号密码、网关令牌。");
+  });
+};
+["gateAccount","gatePass","gateToken","gateGwUrl","gateServerCustom"].forEach(function(id){
+  $(id).addEventListener("keydown", function(ev){ if(ev.key==="Enter") $("btnGateLogin").click(); });
+});
+
 /* ================= boot ================= */
 renderRisk(); renderAccountChip(); renderAccount(); renderPositions(); renderSignals(); renderSignalLog(); renderStrategies(); renderHistory(); renderControl(); renderLoginState(); renderSigChips();
 initCharts();
@@ -1693,7 +1799,16 @@ pollQuotes(); pollSpot();
 setInterval(pollQuotes, 2500);
 setInterval(pollSpot, 15000);
 setInterval(function(){ if(S.gw.connected) gwSync(); }, 6000);
-if(S.gw.url){ gwTest(true); } else { setGwState("off","网关未连接"); }
+gatePrefill();
+showGate();
+if(S.gw.url && S.gw.token){
+  gateMsg('<span class="muted"><span class="spin"></span> 正在检查上次登录状态…</span>');
+  gwTest(true).then(function(ok){
+    if(ok && S.account && (S.account.login||S.account.server)){ enterApp(); return; }
+    if(ok){ gateMsg('<div class="risk warn"><span class="rdot a"></span><div><b>网关在线，但 MT5 未登录</b>服务器、账号已带出，填密码点登录即可。</div></div>'); }
+    else{ gateMsg('<div class="risk warn"><span class="rdot a"></span><div><b>网关未连接</b>'+esc(S.gw.lastErr||"网关无响应")+'。字段已按上次带出，网关恢复后点登录即可。</div></div>'); }
+  });
+} else { setGwState("off","网关未连接"); }
 </script>
 </body>
 </html>
