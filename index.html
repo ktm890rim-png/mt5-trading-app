@@ -285,8 +285,8 @@
     <header>
       <div class="hrow">
         <div class="sym">
-          <b class="disp" id="symName">XAUUSD.s</b>
-          <span id="symSub">黄金 · Bitget 合约行情</span>
+          <b class="disp" id="symName">XAUUSD.c</b>
+          <span id="symSub">黄金 · 交易商行情 · 网关直连</span>
         </div>
         <div class="acct">
           <span class="chip"><span class="dot off" id="gwDot"></span><span id="gwState">网关未连接</span></span>
@@ -313,9 +313,9 @@
       <!-- ============ 行情 ============ -->
       <section class="view" id="view-quotes">
         <div class="panel">
-          <h3>行情 <span class="tag" id="quoteTag">Bitget 公开行情</span></h3>
-          <div id="quoteList"><div class="empty">正在拉取行情…</div></div>
-          <p class="muted" style="margin:4px 0 0">点任意品种切换图表。Bid/Ask 为 Bitget 合约实时报价；交易商（MT5）报价连网关后以交易页持仓现价为准。</p>
+          <h3>行情 <span class="tag gn" id="quoteTag">交易商行情 · 网关直连</span></h3>
+          <div id="quoteList"><div class="empty">正在拉取交易商行情…</div></div>
+          <p class="muted" style="margin:4px 0 0">主行情为交易商行情：经东京网关 <span class="mono">GET /api/quotes</span> 直取经纪商 XAUUSD.c 的 Bid/Ask，与实盘账户、持仓现价、图表 K 线同源。网关断线时自动切 Bitget 合约行情作备用并明确标注，恢复后自动切回交易商。点黄金行切换图表。</p>
         </div>
       </section>
 
@@ -363,7 +363,7 @@
           <div id="markerDetail"></div>
           <div id="chartMainWrap"><div id="chartMain"></div><canvas id="structCanvas"></canvas></div>
           <div id="chartSub"></div>
-          <div class="srcnote">行情源：Bitget 公开接口（与 CFD 黄金同标的）＋ gold-api 国际现货金价参考，双源并排。持仓线来自 MT5 网关实盘/模拟账户：每单成本线／同品种均价线／止损线（标风险金额）／止盈线（标潜在盈利）／保本线，浮盈亏随现价实时跳动，改 SL/TP 后线立刻跟动；挂单走灰虚线。策略信号三角＋中文名标签来自网关信号日志，同向同点自动合成「共振×N」，点标记看参与策略。结构层（FVG／订单块／IRL·ERL·CRT）由本页按真实 K 线计算，只作结构参考，不是信号源。</div>
+          <div class="srcnote" id="srcNote">行情源：<b style="color:var(--green)">交易商行情（主）</b> — 经网关 <span class="mono">GET /api/candles</span>（M1/M5/M15/H1）＋ <span class="mono">GET /api/quotes</span> 取经纪商 XAUUSD.c K 线与 Bid/Ask，与实盘下单同源；顶部「现货参考」为 gold-api 国际现货金价，仅作对照。网关断线时才切 <b>Bitget 合约行情（备用）</b> 并在此标注，H4/D1 网关暂无此周期时亦走 Bitget 备用并标注。持仓线来自 MT5 网关实盘/模拟账户：每单成本线／同品种均价线／止损线（标风险金额）／止盈线（标潜在盈利）／保本线，浮盈亏随交易商现价实时跳动，改 SL/TP 后线立刻跟动；挂单走灰虚线。策略信号三角＋中文名标签来自网关信号日志，同向同点自动合成「共振×N」，点标记看参与策略。结构层（FVG／订单块／IRL·ERL·CRT）由本页按当前 K 线计算，只作结构参考，不是信号源。</div>
         </div>
 
         <div class="grid2">
@@ -442,6 +442,7 @@
           <div class="frow3">
             <div><label class="f">品种</label>
               <select class="in" id="ordSymbol">
+                <option value="XAUUSD.c">XAUUSD.c 黄金（交易商）</option>
                 <option value="XAUUSD.s">XAUUSD.s 黄金</option>
                 <option value="XAUUSD">XAUUSD 黄金</option>
                 <option value="EURUSD">EURUSD</option>
@@ -617,7 +618,7 @@
             <button class="btn ghost" id="btnGwClear">清除</button>
           </div>
           <div id="gwTestOut" style="margin-top:11px"></div>
-          <p class="muted">网关地址已预填（东京网关隧道），页面每次打开自动连接；令牌出于安全不写进网页，请在这里填一次、只保存在这台设备的浏览器本地，之后打开自动带出。连接不上会如实报错（超时／令牌无效／网关无响应），不会假装已连接。接口约定：GET /api/status、/api/positions、/api/history、/api/orders、/api/deals、/api/equity、/api/signals、/api/signal_log、/api/strategies，POST /api/order、/api/close、/api/close_all、/api/modify、/api/signals/:id/confirm|reject、/api/login、/api/logout、/api/control、/api/strategies/:id/config，均带 Authorization: Bearer 令牌。</p>
+          <p class="muted">网关地址已预填（东京网关隧道），页面每次打开自动连接；令牌出于安全不写进网页，请在这里填一次、只保存在这台设备的浏览器本地，之后打开自动带出。连接不上会如实报错（超时／令牌无效／网关无响应），不会假装已连接。接口约定：GET /api/status、/api/quotes、/api/candles、/api/positions、/api/history、/api/orders、/api/deals、/api/equity、/api/signals、/api/signal_log、/api/strategies，POST /api/order、/api/close、/api/close_all、/api/modify、/api/signals/:id/confirm|reject、/api/login、/api/logout、/api/control、/api/strategies/:id/config，均带 Authorization: Bearer 令牌。图表与行情优先用 /api/quotes + /api/candles 的交易商行情。</p>
         </div>
 
         <div class="panel">
@@ -633,7 +634,7 @@
 
         <div class="panel">
           <h3>关于本页</h3>
-          <p class="muted" style="margin:0">独立网址版 MT5 交易台：行情走 Bitget 公开接口浏览器直连（真行情，不经网关）；账户、持仓、历史、信号、策略与机器人总控全部经你自己的东京 MT5 网关。默认模拟户 959838（DOOTECHNOLOGY-DEMO）；可在上方登录任意交易商账户（模拟／实盘）。实盘手动与半自动由你本人点确认才下单；机器人全自动实盘仍锁三道锁。</p>
+          <p class="muted" style="margin:0">独立网址版 MT5 交易台：图表与行情主源为交易商行情，经你自己的东京 MT5 网关直取（/api/quotes 报价、/api/candles K 线、/api/status 账户）；Bitget 合约行情仅作网关断线时的备用源，启用时会明确标注。账户、持仓、历史、信号、策略与机器人总控全部经网关。可在上方登录任意交易商账户（模拟／实盘）。实盘手动与半自动由你本人点确认才下单；机器人全自动实盘仍锁三道锁。</p>
         </div>
       </section>
     </main>
@@ -703,8 +704,11 @@ function stratName(id, fallback){
 }
 
 /* ================= state ================= */
+var BROKER_SYMBOL="XAUUSD.c";
+var TF_TO_BROKER={ "1m":"M1", "5m":"M5", "15m":"M15", "1H":"H1" };
 var S = {
   symbol:"XAUUSDT", tf:"5m", candles:[], lastPrice:null, bid:null, ask:null, prevLast:null,
+  quoteSource:"broker", brokerQuote:null, brokerOk:false, candleSource:"broker",
   layers:{ pos:true, ema:true, vol:true, rsi:true, macd:false },
   struct:"fvg",
   sigVisible:{}, markerGroups:{},
@@ -747,7 +751,102 @@ function renderRisk(){
 }
 setInterval(renderRisk, 30000);
 
-/* ================= Bitget market data ================= */
+/* ================= market data: broker (gateway) primary, Bitget fallback ================= */
+function acctMoney(n){
+  if(n===null||n===undefined||isNaN(n)) return "—";
+  var cur=S.account&&(S.account.currency||S.account.currency_code);
+  var v=Number(n);
+  if(cur&&String(cur).toUpperCase()==="USC") return v.toFixed(2)+" USC";
+  if(cur&&String(cur).toUpperCase()!=="USD") return v.toFixed(2)+" "+esc(cur);
+  return money(v);
+}
+function updateSourceUI(){
+  var isBrokerQuote=S.quoteSource==="broker";
+  var isBrokerCandle=S.candleSource==="broker";
+  var qt=$("quoteTag");
+  if(qt){
+    if(isBrokerQuote){ qt.textContent="交易商行情 · 网关直连"; qt.className="tag gn"; }
+    else{ qt.textContent="Bitget 备用行情 · 网关断线"; qt.className="tag am"; }
+  }
+  var sn=$("symName"), ss=$("symSub");
+  if(sn&&ss){
+    if(S.symbol==="XAUUSDT"){
+      sn.textContent=isBrokerQuote||isBrokerCandle? BROKER_SYMBOL : "XAUUSD.s";
+      ss.textContent=isBrokerQuote? "黄金 · 交易商行情 · 网关直连" : "黄金 · Bitget 备用行情（网关断线）";
+    }
+  }
+  var note=$("srcNote");
+  if(note){
+    var tfLabel=(TF_TO_BROKER[S.tf]||S.tf.toUpperCase());
+    if(isBrokerCandle&&isBrokerQuote){
+      note.innerHTML='行情源：<b style="color:var(--green)">交易商行情（主）</b> — 当前周期 '+tfLabel+' K 线与报价均来自网关 <span class="mono">/api/candles · /api/quotes</span>（经纪商 '+BROKER_SYMBOL+'），与实盘下单同源；顶部「现货参考」为 gold-api 国际现货金价，仅作对照。持仓线来自 MT5 网关账户，浮盈亏随交易商现价实时跳动。';
+    } else if(!TF_TO_BROKER[S.tf]){
+      note.innerHTML='行情源：当前周期 '+tfLabel+' 网关暂无此周期 K 线，本图暂用 <b style="color:var(--amber)">Bitget 合约行情（备用）</b>；报价仍优先交易商 <span class="mono">/api/quotes</span>。切回 M1/M5/M15/H1 即恢复交易商 K 线。持仓线来自 MT5 网关账户。';
+    } else {
+      note.innerHTML='行情源：<b style="color:var(--amber)">Bitget 合约行情（备用 · 网关断线）</b> — 交易商网关暂不可达，图表与报价已自动切备用源；网关恢复后自动切回交易商行情（<span class="mono">/api/quotes · /api/candles</span>）。持仓线来自 MT5 网关账户（断线时暂停更新）。';
+    }
+  }
+}
+function parseBrokerQuotePayload(d){
+  if(!d) return null;
+  var cand=null;
+  if(Array.isArray(d)) cand=d.find(function(x){ return x&&(x.symbol===BROKER_SYMBOL||/XAU/i.test(String(x.symbol||""))); })||d[0];
+  else if(Array.isArray(d.quotes)) cand=d.quotes.find(function(x){ return x&&(x.symbol===BROKER_SYMBOL||/XAU/i.test(String(x.symbol||""))); })||d.quotes[0];
+  else if(d[BROKER_SYMBOL]) cand=d[BROKER_SYMBOL];
+  else if(d.quote) cand=d.quote;
+  else cand=d;
+  if(!cand) return null;
+  var bid=Number(cand.bid!==undefined?cand.bid:(cand.bidPr!==undefined?cand.bidPr:cand.buy));
+  var ask=Number(cand.ask!==undefined?cand.ask:(cand.askPr!==undefined?cand.askPr:cand.sell));
+  if(isNaN(bid)||isNaN(ask)||bid<=0||ask<=0) return null;
+  return { symbol:cand.symbol||BROKER_SYMBOL, bid:bid, ask:ask, last:(bid+ask)/2, time:cand.time||cand.timestamp||null };
+}
+function parseBrokerCandlesPayload(d){
+  var rows=null;
+  if(Array.isArray(d)) rows=d;
+  else if(d&&Array.isArray(d.candles)) rows=d.candles;
+  else if(d&&Array.isArray(d.data)) rows=d.data;
+  else if(d&&Array.isArray(d.bars)) rows=d.bars;
+  if(!rows||!rows.length) return [];
+  var out=rows.map(function(r){
+    if(Array.isArray(r)) return { time:Math.floor(Number(r[0])>1e12?Number(r[0])/1000:Number(r[0])), open:+r[1], high:+r[2], low:+r[3], close:+r[4], vol:+(r[5]||0) };
+    var t=parseTime(r.time!==undefined?r.time:(r.timestamp!==undefined?r.timestamp:r.t));
+    return { time:t, open:Number(r.open!==undefined?r.open:r.o), high:Number(r.high!==undefined?r.high:r.h), low:Number(r.low!==undefined?r.low:r.l), close:Number(r.close!==undefined?r.close:r.c), vol:Number(r.volume!==undefined?r.volume:(r.vol!==undefined?r.vol:(r.tick_volume||0))) };
+  }).filter(function(c){ return c.time&&!isNaN(c.open)&&!isNaN(c.close)&&c.close>0; });
+  out.sort(function(a,b){ return a.time-b.time; });
+  /* de-dupe by time (keep last) */
+  var dedup=[], seen={};
+  for(var i=out.length-1;i>=0;i--){ if(!seen[out[i].time]){ seen[out[i].time]=1; dedup.push(out[i]); } }
+  return dedup.reverse();
+}
+function fetchBrokerCandles(){
+  var bl=TF_TO_BROKER[S.tf];
+  if(!bl) return Promise.reject(new Error("网关无此周期"));
+  if(!S.gw.connected||!S.gw.url) return Promise.reject(new Error("网关未连接"));
+  var qs="?symbol="+encodeURIComponent(BROKER_SYMBOL)+"&tf="+encodeURIComponent(bl)+"&limit=220";
+  return gwFetch("/api/candles"+qs).then(function(d){
+    var rows=parseBrokerCandlesPayload(d);
+    if(rows.length>=10) return rows;
+    /* retry with timeframe param name */
+    return gwFetch("/api/candles?symbol="+encodeURIComponent(BROKER_SYMBOL)+"&timeframe="+encodeURIComponent(bl)+"&limit=220").then(function(d2){
+      var r2=parseBrokerCandlesPayload(d2);
+      if(r2.length>=10) return r2;
+      throw new Error("网关 K 线为空");
+    });
+  });
+}
+function fetchBrokerQuote(){
+  if(!S.gw.connected||!S.gw.url) return Promise.reject(new Error("网关未连接"));
+  return gwFetch("/api/quotes?symbol="+encodeURIComponent(BROKER_SYMBOL)).then(function(d){
+    var q=parseBrokerQuotePayload(d);
+    if(q) return q;
+    return gwFetch("/api/quotes").then(function(d2){
+      var q2=parseBrokerQuotePayload(d2);
+      if(!q2) throw new Error("网关报价为空");
+      return q2;
+    });
+  });
+}
 var BG="https://api.bitget.com/api/v2";
 var SYMBOLS=[
   { sym:"XAUUSDT", name:"XAUUSD.s", zh:"黄金" },
@@ -764,58 +863,121 @@ function bgFetch(path){
   return fetch(BG+path).then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
     .then(function(j){ if(j.code!=="00000") throw new Error(j.msg||"Bitget 接口错误"); return j.data; });
 }
-function loadCandles(){
+function loadCandlesBitget(){
   return bgFetch("/mix/market/candles?symbol="+S.symbol+"&productType=USDT-FUTURES&granularity="+S.tf+"&limit=220")
   .then(function(rows){
     S.candles = rows.map(function(r){ return { time: Math.floor(Number(r[0])/1000), open:+r[1], high:+r[2], low:+r[3], close:+r[4], vol:+r[5] }; })
       .sort(function(a,b){ return a.time-b.time; });
+    S.candleSource="bitget";
+    updateSourceUI();
     drawChart(); updateOHLC(S.candles[S.candles.length-1]); renderAI();
   });
 }
-function pollQuotes(){
-  bgFetch("/mix/market/tickers?productType=USDT-FUTURES")
+function loadCandles(){
+  /* 交易商优先：网关已连且周期受支持时用 /api/candles，否则/失败时 Bitget 备用 */
+  if(S.gw.connected&&TF_TO_BROKER[S.tf]&&S.symbol==="XAUUSDT"){
+    return fetchBrokerCandles().then(function(rows){
+      S.candles=rows; S.candleSource="broker";
+      updateSourceUI();
+      drawChart(); updateOHLC(S.candles[S.candles.length-1]); renderAI();
+    }).catch(function(){
+      return loadCandlesBitget();
+    });
+  }
+  return loadCandlesBitget();
+}
+function applyTickerPrice(last, bid, ask, chgPct, high, low, sourceLabel){
+  S.prevLast=S.lastPrice;
+  S.lastPrice=last; S.bid=bid; S.ask=ask;
+  $("tkLast").textContent=fmt(S.lastPrice);
+  $("tkLast").className="bigprice mono "+(S.prevLast===null?"":(S.lastPrice>=S.prevLast?"flash-up":"flash-down"));
+  $("tkBid").textContent=fmt(S.bid); $("tkAsk").textContent=fmt(S.ask);
+  $("tkSpread").textContent=fmt((ask-bid)*100,0)+" 点";
+  var ce=$("tkChg");
+  if(chgPct!==null&&chgPct!==undefined&&!isNaN(chgPct)){ ce.textContent=(chgPct>=0?"+":"")+Number(chgPct).toFixed(2)+"%"; ce.className=chgPct>=0?"up":"down"; }
+  else{ ce.textContent="—"; ce.className=""; }
+  if(high!==null&&high!==undefined) $("tkHigh").textContent=fmt(high);
+  if(low!==null&&low!==undefined) $("tkLow").textContent=fmt(low);
+  var nw=new Date();
+  $("tkTime").textContent=sourceLabel+" "+hhmm(nw)+":"+String(nw.getSeconds()).padStart(2,"0");
+  $("refBid").textContent=fmt(S.bid); $("refAsk").textContent=fmt(S.ask);
+  updateLastCandle(); updateOrdRisk(); refreshPosLines();
+}
+function pollQuotesBitget(isFallback){
+  return bgFetch("/mix/market/tickers?productType=USDT-FUTURES")
   .then(function(rows){
     if(!Array.isArray(rows)) return;
     rows.forEach(function(t){ S.quotes[t.symbol]=t; });
-    renderQuotes();
+    S.quoteSource="bitget";
+    updateSourceUI(); renderQuotes();
     var t=S.quotes[S.symbol]; if(!t) return;
-    S.prevLast=S.lastPrice;
-    S.lastPrice=+t.lastPr; S.bid=+t.bidPr; S.ask=+t.askPr;
-    $("tkLast").textContent=fmt(S.lastPrice);
-    $("tkLast").className="bigprice mono "+(S.prevLast===null?"":(S.lastPrice>=S.prevLast?"flash-up":"flash-down"));
-    $("tkBid").textContent=fmt(S.bid); $("tkAsk").textContent=fmt(S.ask);
-    $("tkSpread").textContent=fmt((S.ask-S.bid)*100,0)+" 点";
     var chg=Number(t.change24h)*100;
-    var ce=$("tkChg"); ce.textContent=(chg>=0?"+":"")+chg.toFixed(2)+"%"; ce.className=chg>=0?"up":"down";
-    $("tkHigh").textContent=fmt(+t.high24h); $("tkLow").textContent=fmt(+t.low24h);
-    var nw=new Date();
-    $("tkTime").textContent="Bitget 行情已更新 "+hhmm(nw)+":"+String(nw.getSeconds()).padStart(2,"0");
-    $("refBid").textContent=fmt(S.bid); $("refAsk").textContent=fmt(S.ask);
-    updateLastCandle(); updateOrdRisk(); refreshPosLines();
+    applyTickerPrice(+t.lastPr, +t.bidPr, +t.askPr, chg, +t.high24h, +t.low24h, isFallback? "Bitget 备用行情（网关断线）已更新" : "Bitget 行情已更新");
   })
-  .catch(function(){ $("tkTime").textContent="Bitget 行情拉取失败，自动重试中…"; });
+  .catch(function(){ $("tkTime").textContent="行情拉取失败，自动重试中…"; });
+}
+function pollQuotes(){
+  /* 交易商优先：网关在线时先取 /api/quotes（XAUUSD.c），失败才切 Bitget 备用并标注 */
+  if(S.gw.connected&&S.symbol==="XAUUSDT"){
+    fetchBrokerQuote().then(function(q){
+      S.brokerQuote=q; S.brokerOk=true; S.quoteSource="broker";
+      /* 24h 高低/涨跌：交易商报价接口未提供时用当前 K 线窗口推导，不编造 */
+      var hi=null, lo=null, chg=null;
+      if(S.candles.length){
+        var win=S.candles.slice(-288);
+        hi=Math.max.apply(null, win.map(function(c){ return c.high; }));
+        lo=Math.min.apply(null, win.map(function(c){ return c.low; }));
+        var first=win[0]; if(first&&first.open) chg=(q.last-first.open)/first.open*100;
+      }
+      updateSourceUI(); renderQuotes();
+      applyTickerPrice(q.last, q.bid, q.ask, chg, hi, lo, "交易商行情已更新");
+      /* 后台仍拉一次 Bitget 填充其他品种列表（不覆盖黄金主价） */
+      bgFetch("/mix/market/tickers?productType=USDT-FUTURES").then(function(rows){
+        if(Array.isArray(rows)) rows.forEach(function(t){ if(t.symbol!==S.symbol) S.quotes[t.symbol]=t; });
+        renderQuotes();
+      }).catch(function(){});
+    }).catch(function(){
+      S.brokerOk=false;
+      pollQuotesBitget(true);
+    });
+    return;
+  }
+  pollQuotesBitget(!!S.gw.url);
 }
 function renderQuotes(){
   var el=$("quoteList"); if(!el) return;
   var html="", any=false;
+  /* 交易商黄金行置顶（主行情） */
+  if(S.brokerQuote&&S.quoteSource==="broker"){
+    any=true;
+    var bq=S.brokerQuote, bSpread=(bq.ask-bq.bid)*100;
+    html+='<button class="qrow" data-sym="XAUUSDT" style="border-color:rgba(46,230,168,.5)"><span class="qn"><b>'+esc(BROKER_SYMBOL)+'</b><span>黄金 · 交易商</span></span>'+
+      '<span class="qp mono"><span class="r"><span><span class="lbl">Bid</span>'+fmt(bq.bid)+'</span><span><span class="lbl">Ask</span>'+fmt(bq.ask)+'</span></span>'+
+      '<span class="qc">点差 '+fmt(bSpread,0)+' 点 · <span style="color:var(--green)">交易商行情 · 网关直连</span></span></span></button>';
+  }
   SYMBOLS.forEach(function(m){
-    var t=S.quotes[m.sym]; if(!t) return; any=true;
+    var t=S.quotes[m.sym]; if(!t) return;
+    if(m.sym==="XAUUSDT"&&S.brokerQuote&&S.quoteSource==="broker") return; /* 黄金已由交易商行展示 */
+    any=true;
     var chg=Number(t.change24h)*100, spread=(+t.askPr-+t.bidPr)*100;
+    var srcLbl=(m.sym==="XAUUSDT")? ' · <span style="color:var(--amber)">Bitget 备用</span>' : ' · <span style="color:var(--dim2)">Bitget 参考</span>';
     html+='<button class="qrow" data-sym="'+m.sym+'"><span class="qn"><b>'+esc(m.name)+'</b><span>'+esc(m.zh)+'</span></span>'+
       '<span class="qp mono"><span class="r"><span><span class="lbl">Bid</span>'+fmt(+t.bidPr)+'</span><span><span class="lbl">Ask</span>'+fmt(+t.askPr)+'</span></span>'+
-      '<span class="qc">点差 '+fmt(spread,0)+' 点 · <span class="'+(chg>=0?"up":"down")+'">'+(chg>=0?"+":"")+chg.toFixed(2)+'%</span></span></span></button>';
+      '<span class="qc">点差 '+fmt(spread,0)+' 点 · <span class="'+(chg>=0?"up":"down")+'">'+(chg>=0?"+":"")+chg.toFixed(2)+'%</span>'+srcLbl+'</span></span></button>';
   });
-  el.innerHTML = any? html : '<div class="empty">行情拉取失败或品种不可用，自动重试中…</div>';
+  el.innerHTML = any? html : '<div class="empty">行情拉取中…交易商网关与备用源均无返回时会自动重试。</div>';
   el.querySelectorAll("[data-sym]").forEach(function(b){ b.onclick=function(){ setSymbol(b.getAttribute("data-sym")); showView("chart"); }; });
 }
 function setSymbol(sym){
-  if(S.symbol===sym) return;
+  if(S.symbol===sym){ showView("chart"); return; }
   S.symbol=sym;
   var m=symMeta(sym);
   $("symName").textContent=m.name;
-  $("symSub").textContent=m.zh+" · Bitget 合约行情";
+  $("symSub").textContent=m.zh+(sym==="XAUUSDT"? " · 交易商行情 · 网关直连" : " · Bitget 参考行情");
   S.candles=[]; S.lastPrice=null;
-  loadCandles().catch(function(){ toast("K线拉取失败","Bitget 接口无响应，稍后自动重试。","err"); });
+  updateSourceUI();
+  loadCandles().catch(function(){ toast("K线拉取失败","交易商网关与备用源均无响应，稍后自动重试。","err"); });
+  pollQuotes();
 }
 function pollSpot(){
   fetch("https://api.gold-api.com/price/XAU").then(function(r){ return r.json(); })
@@ -1165,7 +1327,7 @@ function renderAI(){
   $("aiBody").innerHTML =
     '<div class="verdict"><div class="dir '+cls+'">'+dir+' <span style="font-size:12px;color:var(--dim)">评分 '+score+'</span></div>'+
     '<ul class="reasons">'+reasons.map(function(r){ return "<li>"+r+"</li>"; }).join("")+"</ul>"+
-    '<div class="muted" style="margin-top:8px">基于 Bitget '+S.tf+' K 线 '+d.length+' 根 · 更新于 '+hhmm(new Date())+'。仅指标研判，不构成下单指令；半自动模式下仍需你在队列里确认。</div></div>'+
+    '<div class="muted" style="margin-top:8px">基于 '+(S.candleSource==="broker"?"交易商":"Bitget 备用")+' '+S.tf+' K 线 '+d.length+' 根 · 更新于 '+hhmm(new Date())+'。仅指标研判，不构成下单指令；半自动模式下仍需你在队列里确认。</div></div>'+
     '<div class="kv"><div class="cell"><div class="k">EMA20</div><div class="v mono">'+fmt(v20)+'</div></div>'+
     '<div class="cell"><div class="k">EMA50</div><div class="v mono">'+fmt(v50)+'</div></div>'+
     '<div class="cell"><div class="k">RSI(14)</div><div class="v mono">'+rsiV.toFixed(1)+'</div></div>'+
@@ -1243,11 +1405,18 @@ function gwTest(silent){
     applyStatus(st);
     setGwState("on","网关已连接");
     renderRisk();
+    /* 网关一通，图表与行情立即切交易商源 */
+    pollQuotes();
+    loadCandles().catch(function(){});
     return gwSync().then(function(){ return true; });
   }).catch(function(e){
     S.gw.connected=false; S.gw.lastErr=e.message;
+    S.quoteSource="bitget"; S.candleSource="bitget"; S.brokerOk=false;
+    updateSourceUI();
     setGwState("off","网关未连接");
     renderRisk(); updatePosLegend(); renderControl(); buildMarkers();
+    pollQuotes();
+    if(S.candles.length===0) loadCandles().catch(function(){});
     if(!silent) toast("连接失败", e.message, "err");
     return false;
   });
@@ -1303,12 +1472,12 @@ function renderAccount(){
   var ml=a.margin_level!==undefined&&a.margin_level!==null? Number(a.margin_level) : (a.margin&&Number(a.margin)>0&&a.equity!==undefined? Number(a.equity)/Number(a.margin)*100 : null);
   var fl=S.positions.reduce(function(x,p){ return x+(Number(p.profit)||0); },0);
   el.innerHTML='<div class="kv">'+
-    '<div class="cell"><div class="k">结余 Balance</div><div class="v mono">'+money(a.balance)+'</div></div>'+
-    '<div class="cell"><div class="k">净值 Equity</div><div class="v mono">'+money(a.equity)+'</div></div>'+
-    '<div class="cell"><div class="k">可用预付款 Free Margin</div><div class="v mono">'+money(mf)+'</div></div>'+
+    '<div class="cell"><div class="k">结余 Balance</div><div class="v mono">'+acctMoney(a.balance)+'</div></div>'+
+    '<div class="cell"><div class="k">净值 Equity</div><div class="v mono">'+acctMoney(a.equity)+'</div></div>'+
+    '<div class="cell"><div class="k">可用预付款 Free Margin</div><div class="v mono">'+acctMoney(mf)+'</div></div>'+
     '<div class="cell"><div class="k">预付款比例 Margin Level</div><div class="v mono">'+(ml===null||isNaN(ml)?"—":fmt(ml,1)+"%")+'</div></div></div>'+
     '<div class="kv" style="margin-top:9px;grid-template-columns:repeat(2,1fr)">'+
-    '<div class="cell"><div class="k">已用预付款 Margin</div><div class="v mono">'+money(a.margin)+'</div></div>'+
+    '<div class="cell"><div class="k">已用预付款 Margin</div><div class="v mono">'+acctMoney(a.margin)+'</div></div>'+
     '<div class="cell"><div class="k">浮动盈亏</div><div class="v mono '+(fl>=0?"up":"down")+'">'+money(fl)+'</div></div></div>'+
     '<p class="muted" style="margin:9px 0 0">'+esc(accountMode(a))+'账户 '+(a.login||"—")+' · '+(a.server||"")+' · 数据来自网关实时回传。</p>';
   $("acctTag").textContent=(a.server||"网关数据");
@@ -1583,7 +1752,7 @@ function renderControl(){
   var off=!S.gw.connected;
   ["btnStart","btnStop","btnSafeStop","btnTradeStart","btnTradeStop","btnTradeSafeStop"].forEach(function(id){ var b=$(id); if(b) b.disabled=off; });
   var a=S.account;
-  var acctTxt = a? (accountMode(a)+" "+(a.login||"—")+" · "+(a.server||"")+" · 结余 "+money(a.balance)) : "网关未连接";
+  var acctTxt = a? (accountMode(a)+" "+(a.login||"—")+" · "+(a.server||"")+" · 结余 "+acctMoney(a.balance)) : "网关未连接";
   var sc=$("scAccount"); if(sc) sc.textContent=acctTxt;
   var tsc=$("tradeScAccount"); if(tsc) tsc.textContent=acctTxt;
 }
@@ -1604,7 +1773,7 @@ function renderLoginState(){
   var el=$("loginState"); if(!el) return;
   var a=S.account;
   if(!S.gw.connected){ el.innerHTML='<div class="risk bad"><span class="rdot r"></span><div><b>未登录</b>网关未连接，无法登录交易账户。先在下方连上网关。</div></div>'; return; }
-  if(a&&(a.login||a.server)){ el.innerHTML='<div class="risk"><span class="rdot g"></span><div><b>已登录 · '+esc(accountMode(a))+'账户</b>账号 '+(a.login||"—")+' · 服务器 '+(a.server||"—")+' · 结余 '+money(a.balance)+' · 净值 '+money(a.equity)+'</div></div>'; }
+  if(a&&(a.login||a.server)){ el.innerHTML='<div class="risk"><span class="rdot g"></span><div><b>已登录 · '+esc(accountMode(a))+'账户</b>账号 '+(a.login||"—")+' · 服务器 '+(a.server||"—")+' · 结余 '+acctMoney(a.balance)+' · 净值 '+acctMoney(a.equity)+'</div></div>'; }
   else el.innerHTML='<div class="risk warn"><span class="rdot a"></span><div><b>网关已连接，但未回传账户</b>填上方服务器/账号/密码登录，或确认网关端 MT5 已登录。</div></div>';
 }
 
@@ -1655,7 +1824,7 @@ $("btnGwTest").onclick=function(){
   S.gw.url=$("gwUrl").value.trim(); S.gw.token=$("gwToken").value.trim();
   gwOut('<span class="muted"><span class="spin"></span> 正在连接 '+esc(S.gw.url||"(未填地址)")+' …</span>');
   gwTest(false).then(function(ok){
-    if(ok){ var a=S.account||{}; gwOut('<div class="risk"><span class="rdot g"></span><div><b>连接成功</b>账户 '+(a.login||"—")+' · '+(a.server||"")+' · 余额 '+money(a.balance)+' · 净值 '+money(a.equity)+'</div></div>'); }
+    if(ok){ var a=S.account||{}; gwOut('<div class="risk"><span class="rdot g"></span><div><b>连接成功</b>账户 '+(a.login||"—")+' · '+(a.server||"")+' · 余额 '+acctMoney(a.balance)+' · 净值 '+acctMoney(a.equity)+'</div></div>'); }
     else gwOut('<div class="risk bad"><span class="rdot r"></span><div><b>连接失败</b>'+esc(S.gw.lastErr||"网关无响应")+'。检查地址、令牌与服务器网关服务是否在跑。</div></div>');
     renderRisk();
   });
@@ -1755,7 +1924,7 @@ $("btnGoStrategy2").onclick=function(){ showView("strategy"); };
 document.querySelectorAll("#htabs button").forEach(function(b){ b.onclick=function(){ S.htab=b.getAttribute("data-htab"); renderHistory(); }; });
 document.querySelectorAll("#tfSeg button").forEach(function(b){ b.onclick=function(){
   document.querySelectorAll("#tfSeg button").forEach(function(x){ x.classList.remove("on"); });
-  b.classList.add("on"); S.tf=b.getAttribute("data-tf"); loadCandles().catch(function(){ toast("K线拉取失败","Bitget 接口无响应，稍后自动重试。","err"); });
+  b.classList.add("on"); S.tf=b.getAttribute("data-tf"); loadCandles().catch(function(){ toast("K线拉取失败","交易商网关与备用源均无响应，稍后自动重试。","err"); });
 }; });
 document.querySelectorAll(".lchip[data-layer]").forEach(function(b){ b.onclick=function(){
   var k=b.getAttribute("data-layer");
@@ -1842,9 +2011,11 @@ $("btnGateLogin").onclick=function(){
 /* ================= boot ================= */
 renderRisk(); renderAccountChip(); renderAccount(); renderPositions(); renderSignals(); renderSignalLog(); renderStrategies(); renderHistory(); renderControl(); renderLoginState(); renderSigChips();
 initCharts();
-loadCandles().catch(function(){ $("chartMain").innerHTML='<div class="empty" style="margin:14px">K 线拉取失败：Bitget 接口不可达。检查网络后刷新页面。</div>'; });
+loadCandles().catch(function(){ $("chartMain").innerHTML='<div class="empty" style="margin:14px">K 线拉取失败：交易商网关与备用源均不可达。检查网络后刷新页面。</div>'; });
+updateSourceUI();
 pollQuotes(); pollSpot();
 setInterval(pollQuotes, 2500);
+setInterval(function(){ loadCandles().catch(function(){}); }, 30000);
 setInterval(pollSpot, 15000);
 setInterval(function(){ if(S.gw.connected) gwSync(); }, 6000);
 gatePrefill();
