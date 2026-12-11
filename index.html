@@ -204,9 +204,15 @@
       /* ---------- robot control / strategies ---------- */
       .ctl{ display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
       .biglight{ width:20px; height:20px; border-radius:50%; background:var(--dim2); flex:none; }
-      .biglight.run{ background:var(--green); box-shadow:0 0 16px rgba(46,230,168,.85); }
+      .biglight.run{ background:var(--green); box-shadow:0 0 16px rgba(46,230,168,.85); animation:lightpulse 1.6s ease-in-out infinite; }
       .biglight.deg{ background:var(--amber); box-shadow:0 0 14px rgba(255,178,36,.8); }
       .biglight.stop{ background:var(--red); box-shadow:0 0 10px rgba(255,77,94,.55); }
+      .biglight.unknown,.biglight.pending{ background:var(--amber); box-shadow:0 0 14px rgba(255,178,36,.85); animation:lightpulse 1s ease-in-out infinite; }
+      @keyframes lightpulse{ 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.14);} }
+      .btn.start.running{ background:linear-gradient(135deg,#8f1d2c,#c22536 55%,#ff4d5e) !important; border-color:rgba(255,77,94,.75) !important; color:#fff1f2 !important; font-weight:800; box-shadow:0 8px 22px rgba(255,77,94,.25); }
+      .btn.start.unknown{ background:rgba(255,178,36,.13) !important; border-color:rgba(255,178,36,.65) !important; color:var(--amber) !important; font-weight:700; }
+      .robot-hero.is-running{ border-color:rgba(46,230,168,.8); box-shadow:0 0 0 1px rgba(46,230,168,.28),0 0 26px rgba(46,230,168,.13); }
+      .robot-hero.is-unknown{ border-color:rgba(255,178,36,.6); }
       .ctlstate{ font-size:19px; font-weight:700; }
       .ctlbtns{ display:flex; gap:10px; flex-wrap:wrap; margin-top:13px; }
       .btn.start{ background:rgba(46,230,168,.16); border-color:rgba(46,230,168,.65); color:var(--green); font-weight:700; font-size:15px; min-height:3.1rem; padding:0 22px; }
@@ -276,7 +282,9 @@
       .isw:disabled{ opacity:.4; cursor:not-allowed; }
       .bigstart{ width:100%; min-height:62px; border-radius:999px; border:1px solid rgba(46,230,168,.55); background:linear-gradient(135deg,#0b6e63,#0d9488 45%,#14b8a6); color:#eafffb; font-size:19px; font-weight:700; letter-spacing:1px; display:flex; align-items:center; justify-content:center; gap:10px; box-shadow:0 12px 30px rgba(13,148,136,.28); }
       .bigstart:active{ transform:translateY(1px); }
-      .bigstart.running{ background:linear-gradient(135deg,#8f1d2c,#c22536 55%,#ff4d5e); border-color:rgba(255,77,94,.6); box-shadow:0 12px 30px rgba(255,77,94,.22); color:#fff1f2; }
+      .bigstart.running{ background:linear-gradient(135deg,#8f1d2c,#c22536 55%,#ff4d5e); border-color:rgba(255,77,94,.6); box-shadow:0 12px 30px rgba(255,77,94,.28); color:#fff1f2; font-weight:800; }
+      .bigstart.unknown{ background:rgba(255,178,36,.10); border-color:rgba(255,178,36,.65); color:var(--amber); box-shadow:none; }
+      .bigstart.pending{ opacity:.78; box-shadow:none; }
       .bigstart:disabled{ opacity:.45; box-shadow:none; }
 
       /* ---------- bottom nav ---------- */
@@ -373,7 +381,7 @@
       <section class="view active" id="view-home">
         <div class="home-head">
           <h1 class="home-title disp">MT5 交易</h1>
-          <div class="home-sub"><span class="dot off" id="homeDot"></span><span id="homeStateLine">机器人已停机 · 网关未连接</span></div>
+          <div class="home-sub"><span class="dot mid" id="homeDot"></span><span id="homeStateLine">机器人状态未知 · 网关未连接</span></div>
         </div>
 
         <div class="hsec">账户 <span class="tag" id="homeAcctTag">网关数据</span></div>
@@ -565,7 +573,7 @@
               <button class="btn ghost" id="btnTradeSafeCancel">取消</button>
             </div>
           </div>
-          <p class="muted" style="margin:11px 0 0">打开交易页第一眼就是这里：绿灯＝运行中，黄灯＝降级，红灯＝已停机，与策略管理页总控灯实时同步。启动后按策略信号自动开单、管仓、平仓，全程记录在信号日志。</p>
+          <p class="muted" style="margin:11px 0 0">打开交易页第一眼就是这里：绿灯＝运行中（按钮同步变红显示「运行中 · 点我停止」），黄灯＝降级或状态未知，红灯＝已停机，与首页、策略管理页实时同步。状态未知时不算启动成功，点启动钮先刷新网关真实状态。</p>
         </div>
 
         <div class="panel">
@@ -847,7 +855,7 @@ var S = {
   struct:"fvg",
   sigVisible:{}, markerGroups:{},
   gw:{ url:"", token:"", connected:false, lastErr:"" },
-  account:null, loggedIn:false, control:{ state:"unknown", mode:"" },
+  account:null, loggedIn:false, control:{ state:"unknown", mode:"", raw:"unknown" }, controlPending:"",
   positions:[], orders:[], deals:[], history:[], equity:[], signals:[], signalLog:[],
   stratState:{}, council:[], quotes:{}, htab:"positions", startMode:"semi"
 };
@@ -1600,8 +1608,8 @@ function applyStatus(st){
   else if(statusLoggedIn(st)) S.loggedIn=true;
   if(st.account) S.account=st.account;
   else if(st.balance!==undefined||st.login) S.account=st;
-  if(st.control) S.control=st.control;
-  else if(st.robot_state) S.control={ state:st.robot_state, mode:st.robot_mode||"" };
+  var _parsedCtl=extractControl(st);
+  if(_parsedCtl) S.control=_parsedCtl;
   if(st.strategies && !Array.isArray(st.strategies)) mergeStratState(st.strategies);
   renderAccountChip(); renderAccount(); renderControl(); renderLoginState();
 }
@@ -1920,8 +1928,12 @@ function renderCouncil(){
 function renderHome(){
   var dot=$("homeDot"); if(!dot) return;
   var info=ctlInfo();
-  dot.className="dot "+(!S.gw.connected? "off" : info.cls==="run"? "on" : info.cls==="deg"? "mid" : "off");
-  $("homeStateLine").textContent = S.gw.connected? ("机器人"+info.label+" · 网关已连接 · "+(MODE_LBL[S.control.mode]||"")) : "网关未连接";
+  dot.className="dot "+(info.cls==="run"? "on" : (info.cls==="deg"||info.cls==="unknown"||info.cls==="pending")? "mid" : "off");
+  $("homeStateLine").textContent = S.controlPending
+    ? ("机器人"+info.label+" · 等网关确认…")
+    : !S.gw.connected? "机器人状态未知 · 网关未连接"
+    : info.cls==="unknown"? ("机器人状态未知 · 网关已连接 · 回传："+info.raw)
+    : ("机器人"+info.label+" · 网关已连接"+(MODE_LBL[S.control.mode]? " · "+MODE_LBL[S.control.mode] : ""));
   var a=S.account;
   $("homeAcctTag").textContent = a? (a.server||"网关数据") : "网关数据";
   var mt=$("homeModeTag");
@@ -1953,28 +1965,93 @@ function renderHome(){
       '<div class="htx"><b>'+esc(s.name)+'</b><span>'+esc(sub)+'</span></div>'+
       '<button class="isw'+(m.enabled?" on":"")+'" data-hsw="'+s.id+'" '+(off?"disabled":"")+' role="switch" aria-checked="'+(m.enabled?"true":"false")+'" aria-label="开关 '+esc(s.name)+'"><span class="knob"></span></button></div>';
   }).join("");
-  /* 大启动按钮：运行中变停止 */
+  /* 大启动按钮：一眼看出状态 — 运行中变红，状态未知变黄，停机为绿色启动钮 */
   var btn=$("btnHomeStart");
   var running=S.gw.connected&&(info.cls==="run"||info.cls==="deg");
-  btn.disabled=!S.gw.connected;
+  var unknown=S.gw.connected&&info.cls==="unknown";
+  var pending=!!S.controlPending;
+  btn.disabled=!S.gw.connected||pending;
   btn.classList.toggle("running", running);
-  btn.innerHTML = running? "■ 停止机器人" : (a&&accountMode(a)==="实盘"? "▶ 启动实盘自动交易" : "▶ 启动自动交易");
-  $("homeStartNote").textContent = !S.gw.connected
-    ? "网关未连接，启动按钮不可用。网关恢复连接后可直接点启动，全自动在当前账户交易。"
+  btn.classList.toggle("unknown", unknown);
+  btn.classList.toggle("pending", pending);
+  btn.innerHTML = pending? (S.controlPending==="start"?"启动中 · 等网关确认…":"停止中 · 等网关确认…")
+    : running? "运行中 · 点我停止"
+    : !S.gw.connected? "网关未连接 · 无法启动"
+    : unknown? "状态未知 · 点我刷新状态"
+    : (a&&accountMode(a)==="实盘"? "▶ 启动实盘自动交易" : "▶ 启动自动交易");
+  $("homeStartNote").textContent = pending
+    ? "指令已发出，正在等网关回传真实状态：回传 running 后按钮才会变红显示「运行中 · 点我停止」，回传其他状态不会显示启动成功。"
+    : !S.gw.connected
+    ? "网关未连接，机器人状态未知，启动按钮不可用。网关恢复连接后先显示真实状态，再决定是否启动。"
     : running
-    ? "运行中：机器人按已开启策略自动交易。点上方按钮停止＝只停新单，已有持仓继续按止损止盈管理；彻底停机用下方「安全停机」。"
-    : "点启动直接下发全自动启动指令，不再弹确认：机器人按上方已开启的策略信号在当前账户自动开单、管仓、平仓。硬止损必填、日熔断、特殊时段（06:01–07:00）不开新单等风控照常生效，手动单不碰。";
-  var ss=$("btnHomeSafeStop"); if(ss) ss.disabled=!S.gw.connected;
+    ? "运行中（网关已确认）：机器人按已开启策略自动交易，状态灯为绿灯。点上方红色按钮停止＝只停新单，已有持仓继续按止损止盈管理；彻底停机用下方「安全停机」。"
+    : unknown
+    ? "网关已连接，但没有回传明确的运行状态（回传："+info.raw+"），所以不显示已启动。点上方按钮刷新一次状态；机器人后端回传 running 后，按钮会自动变红、状态灯变绿。"
+    : "已停机（网关已确认）。点启动直接下发全自动启动指令，不再弹确认：机器人按上方已开启的策略信号在当前账户自动开单、管仓、平仓。硬止损必填、日熔断、特殊时段（06:01–07:00）不开新单等风控照常生效，手动单不碰。";
+  var ss=$("btnHomeSafeStop"); if(ss) ss.disabled=!S.gw.connected||pending;
 }
 
-/* ================= robot control ================= */
+/* ================= robot control =================
+   状态口径（铁律）：只有网关回传明确 running 才显示「运行中」；
+   回传 unknown / 无状态字段 / 网关断线，一律显示「状态未知」（黄灯），
+   不显示启动成功、不当已停机。解析兼容网关多种字段名。 */
+function normalizeStateValue(v){
+  if(v===true||v===1) return "running";
+  if(v===false||v===0) return "stopped";
+  var s=String(v===null||v===undefined?"":v).trim().toLowerCase();
+  if(!s) return "unknown";
+  if(/degrad|降级|partial|limited/.test(s)) return "degraded";
+  if(/^(run|running|started|start|active|on|enabled|live|armed|online|working|auto|true|1)$/.test(s)||/running|运行中|已启动|武装|正在运行/.test(s)) return "running";
+  if(/^(stop|stopped|idle|off|disabled|halt|halted|safe_stop|safe stop|paused|pause|inactive|false|0)$/.test(s)||/stopped|已停机|已停止|未运行|安全停机/.test(s)) return "stopped";
+  if(/停止|停机/.test(s)&&!/未/.test(s)) return "stopped";
+  return "unknown";
+}
+function controlFromObject(obj, robotOnly){
+  if(!obj||typeof obj!=="object") return null;
+  var raw=null, mode="";
+  if(typeof obj==="string") raw=obj;
+  var strKeys= robotOnly? ["robot_state","robot_status","run_state"] : ["state","status","robot_state","robot_status","run_state","phase","current_state"];
+  for(var i=0;i<strKeys.length;i++){ if(obj[strKeys[i]]!==undefined&&obj[strKeys[i]]!==null&&obj[strKeys[i]]!==""){ raw=obj[strKeys[i]]; break; } }
+  var boolKeys= robotOnly? ["robot_running","is_running","running"] : ["running","is_running","robot_running","isRunning","robotRunning","active","is_active","live","started"];
+  var boolVal=null;
+  for(var j=0;j<boolKeys.length;j++){ if(typeof obj[boolKeys[j]]==="boolean"){ boolVal=obj[boolKeys[j]]; raw=boolKeys[j]+"="+boolVal; break; } }
+  if(raw===null&&boolVal===null) return null;
+  var norm= boolVal!==null? (boolVal?"running":"stopped") : normalizeStateValue(raw);
+  mode= obj.mode||obj.robot_mode||obj.trading_mode||obj.run_mode||"";
+  if(typeof mode!=="string") mode=String(mode||"");
+  return { state:norm, mode:mode, raw:String(raw) };
+}
+function extractControl(st){
+  if(!st||typeof st!=="object") return null;
+  var nested=["control","robot","bot","engine","auto_trading","autotrading","robot_control"];
+  for(var i=0;i<nested.length;i++){
+    var c=st[nested[i]];
+    if(typeof c==="string"){ return { state:normalizeStateValue(c), mode:st.robot_mode||st.mode||"", raw:c }; }
+    if(c&&typeof c==="object"){ var r=controlFromObject(c,false); if(r) return r; }
+    if(typeof c==="boolean"){ return { state:c?"running":"stopped", mode:st.robot_mode||st.mode||"", raw:nested[i]+"="+c }; }
+  }
+  var top=controlFromObject(st,true);
+  if(top) return top;
+  if(typeof st.running==="boolean") return { state:st.running?"running":"stopped", mode:st.mode||"", raw:"running="+st.running };
+  return null;
+}
 function ctlInfo(){
-  var st=String(S.control.state||"unknown").toLowerCase();
-  if(!S.gw.connected) return { cls:"stop", label:"已停机", meta:"网关未连接，状态未知" };
-  if(/run|运行/.test(st)) return { cls:"run", label:"运行中", meta:"模式 "+(MODE_LBL[S.control.mode]||S.control.mode||"—")+" · 账户 "+(S.account? (S.account.login||"")+" "+(S.account.server||""):"—") };
-  if(/degrad|降级|warn/.test(st)) return { cls:"deg", label:"降级运行", meta:"部分策略被风控降级/熔断，机器人只做减仓与管理 · 账户 "+(S.account? (S.account.login||""):"—") };
-  if(/stop|停/.test(st)) return { cls:"stop", label:"已停机", meta:"机器人未运行 · 账户 "+(S.account? (S.account.login||"")+" "+(S.account.server||""):"—") };
-  return { cls:"stop", label:"状态未知", meta:"网关未回传明确状态："+esc(S.control.state||"") };
+  var raw=(S.control&&S.control.raw!==undefined&&S.control.raw!=="")? String(S.control.raw) : String((S.control&&S.control.state)||"unknown");
+  var norm=normalizeStateValue(S.control? S.control.state : "unknown");
+  var acct=S.account? ((S.account.login||"")+" "+(S.account.server||"")) : "—";
+  var modeLbl=(typeof MODE_LBL!=="undefined"&&MODE_LBL[S.control&&S.control.mode])||(S.control&&S.control.mode)||"—";
+  if(S.controlPending) return { cls:"pending", label:S.controlPending==="start"?"启动中":"停止中", norm:"pending", raw:raw,
+    meta:(S.controlPending==="start"?"启动":"停止")+"指令已发出，正在等网关回传真实状态 — 未确认前不算"+(S.controlPending==="start"?"已启动":"已停止") };
+  if(!S.gw.connected) return { cls:"unknown", label:"状态未知", norm:"unknown", raw:"网关未连接",
+    meta:"网关未连接，查不到机器人真实状态（不是已停机，是状态未知）" };
+  if(norm==="running") return { cls:"run", label:"运行中", norm:norm, raw:raw,
+    meta:"机器人运行中 · 模式 "+modeLbl+" · 账户 "+acct+" · 网关回传："+raw };
+  if(norm==="degraded") return { cls:"deg", label:"降级运行", norm:norm, raw:raw,
+    meta:"机器人降级运行（部分策略被风控降级/熔断） · 账户 "+acct+" · 网关回传："+raw };
+  if(norm==="stopped") return { cls:"stop", label:"已停机", norm:norm, raw:raw,
+    meta:"机器人已停机 · 账户 "+acct+" · 网关回传："+raw };
+  return { cls:"unknown", label:"状态未知", norm:"unknown", raw:raw,
+    meta:"网关已连接，但未回传明确的运行状态（回传："+raw+"） — 未确认为运行中，不显示启动成功" };
 }
 function renderControl(){
   var info=ctlInfo();
@@ -1982,24 +2059,70 @@ function renderControl(){
     var l=$(ids[0]), s=$(ids[1]), m=$(ids[2]); if(!l) return;
     l.className="biglight "+info.cls; s.textContent=info.label; m.textContent=info.meta;
   });
-  var off=!S.gw.connected;
-  ["btnStart","btnStop","btnSafeStop","btnTradeStart","btnTradeStop","btnTradeSafeStop"].forEach(function(id){ var b=$(id); if(b) b.disabled=off; });
+  var panel=$("tradeRobotPanel");
+  if(panel){ panel.classList.toggle("is-running", info.cls==="run"||info.cls==="deg"); panel.classList.toggle("is-unknown", info.cls==="unknown"||info.cls==="pending"); }
+  var off=!S.gw.connected, pending=!!S.controlPending;
+  var running=info.cls==="run"||info.cls==="deg", unknown=info.cls==="unknown";
+  /* 交易页 + 策略页的启动钮与首页大按钮同步变样 */
+  ["btnStart","btnTradeStart"].forEach(function(id){
+    var b=$(id); if(!b) return;
+    b.disabled=off||pending;
+    b.classList.toggle("running", running);
+    b.classList.toggle("unknown", unknown&&!off);
+    if(pending) b.innerHTML=(S.controlPending==="start"?"启动中 · 等网关确认…":"停止中 · 等网关确认…");
+    else if(running) b.innerHTML="运行中 · 点我停止";
+    else if(off) b.innerHTML="▶ 启动机器人";
+    else if(unknown) b.innerHTML="状态未知 · 点我刷新状态";
+    else b.innerHTML="▶ 启动机器人";
+  });
+  ["btnStop","btnSafeStop","btnTradeStop","btnTradeSafeStop"].forEach(function(id){ var b=$(id); if(b) b.disabled=off||pending; });
   var a=S.account;
   var acctTxt = a? (accountMode(a)+" "+(a.login||"—")+" · "+(a.server||"")+" · 结余 "+acctMoney(a.balance)) : "网关未连接";
   var sc=$("scAccount"); if(sc) sc.textContent=acctTxt;
   var tsc=$("tradeScAccount"); if(tsc) tsc.textContent=acctTxt;
   renderHome();
 }
+function refreshRobotStatus(){
+  if(!S.gw.url){ toast("状态未知","未配置网关地址，查不到机器人状态。","err"); return Promise.resolve(false); }
+  return gwTest(true).then(function(ok){
+    var info=ctlInfo(); renderControl();
+    if(!ok) toast("状态未知","网关未连接，无法确认机器人状态。","err");
+    else if(info.cls==="run"||info.cls==="deg") toast("机器人运行中","网关回传："+info.raw+"，按钮已变红显示「运行中 · 点我停止」。","ok");
+    else if(info.cls==="stop") toast("机器人已停机","网关回传："+info.raw,"");
+    else toast("状态仍未知","网关已连接，但回传状态是「"+info.raw+"」，未确认为运行中。","err");
+    return ok;
+  });
+}
 function ctlSend(action, extra){
   if(!needGw()) return;
+  if(S.controlPending) return;
+  S.controlPending= action==="start"? "start" : "stop";
+  renderControl();
   gwFetch("/api/control",{ method:"POST", body:JSON.stringify(Object.assign({ action:action }, extra||{})) })
     .then(function(r){
-      if(r&&r.control) S.control=r.control;
-      toast(action==="start"?"启动指令已发送":action==="safe_stop"?"安全停机已执行":"停止指令已发送","已回传东京机器人后端，等状态回传刷新。","ok");
+      var parsed=r? extractControl(r):null;
+      if(parsed) S.control=parsed;
       ["startConfirm","safeConfirm","tradeStartConfirm","tradeSafeConfirm"].forEach(function(id){ var el=$(id); if(el) el.classList.remove("open"); });
-      gwSync();
+      /* 不凭指令回执算成功：重新查网关真实状态，以回传为准 */
+      return gwFetch("/api/status").then(function(st){ applyStatus(st); }).catch(function(){})
+        .then(function(){ return gwSync(); })
+        .then(function(){
+          S.controlPending=""; renderControl();
+          var info=ctlInfo();
+          if(action==="start"){
+            if(info.cls==="run"||info.cls==="deg") toast("机器人已启动 · 运行中","网关回传："+info.raw+"。首页与交易页按钮已变红，状态灯已变绿。","ok");
+            else toast("启动未确认","指令已发到网关，但网关回传状态是「"+info.label+"」（"+info.raw+"），不算启动成功 — 先查机器人后端为何没回 running。","err");
+          } else if(action==="safe_stop"){
+            if(info.cls==="stop") toast("已安全停机","网关回传："+info.raw,"ok");
+            else toast("停机未确认","指令已发，但网关回传状态是「"+info.label+"」（"+info.raw+"）。","err");
+          } else {
+            if(info.cls==="stop") toast("机器人已停止","已停新单，网关回传："+info.raw,"ok");
+            else if(info.cls==="run"||info.cls==="deg") toast("停止未确认","指令已发，但网关仍回传运行中（"+info.raw+"）。","err");
+            else toast("停止结果未知","指令已发，网关回传状态是「"+info.label+"」（"+info.raw+"）。","err");
+          }
+        });
     })
-    .catch(function(e){ toast("指令失败", e.message, "err"); });
+    .catch(function(e){ S.controlPending=""; renderControl(); toast("指令失败", e.message, "err"); });
 }
 
 /* ================= broker login ================= */
@@ -2095,7 +2218,10 @@ $("btnLogout").onclick=function(){
 
 /* ================= robot control buttons ================= */
 $("btnStart").onclick=function(){
-  if(!needGw()) return;
+  if(!needGw()||S.controlPending) return;
+  var info=ctlInfo();
+  if(info.cls==="run"||info.cls==="deg"){ ctlSend("stop"); return; }
+  if(info.cls==="unknown"){ refreshRobotStatus(); return; }
   $("safeConfirm").classList.remove("open");
   $("startConfirm").classList.add("open");
   renderControl();
@@ -2124,7 +2250,10 @@ function syncModeSegs(){
 document.querySelectorAll("#tradeScModeSeg button").forEach(function(b){ b.onclick=function(){ S.startMode=b.getAttribute("data-mode"); syncModeSegs(); }; });
 document.querySelectorAll("#scModeSeg button").forEach(function(b){ var old=b.onclick; b.onclick=function(){ if(old) old(); syncModeSegs(); }; });
 $("btnTradeStart").onclick=function(){
-  if(!needGw()) return;
+  if(!needGw()||S.controlPending) return;
+  var info=ctlInfo();
+  if(info.cls==="run"||info.cls==="deg"){ ctlSend("stop"); return; }
+  if(info.cls==="unknown"){ refreshRobotStatus(); return; }
   $("tradeSafeConfirm").classList.remove("open");
   syncModeSegs(); renderControl();
   $("tradeStartConfirm").classList.add("open");
@@ -2142,9 +2271,10 @@ $("btnTradeSafeCancel").onclick=function(){ $("tradeSafeConfirm").classList.remo
 $("btnTradeSafeConfirm").onclick=function(){ ctlSend("safe_stop"); };
 /* home controls: big start button = direct start/stop, no confirmation box */
 $("btnHomeStart").onclick=function(){
-  if(!needGw()) return;
+  if(!needGw()||S.controlPending) return;
   var info=ctlInfo();
   if(info.cls==="run"||info.cls==="deg") ctlSend("stop");
+  else if(info.cls==="unknown") refreshRobotStatus();
   else ctlSend("start", { mode:"auto" });
 };
 $("btnHomeSafeStop").onclick=function(){ if(needGw()) ctlSend("safe_stop"); };
