@@ -611,7 +611,7 @@
         <div class="panel">
           <h3>MT5 网关连接</h3>
           <div style="display:grid;gap:10px">
-            <div><label class="f">网关地址（已预填东京网关隧道地址，打开自动连接）</label><input class="in mono" id="gwUrl" type="url" placeholder="https://你的网关地址:端口" autocomplete="off" /></div>
+            <div><label class="f">网关地址（已预填东京网关 HTTPS 隧道地址，打开自动连接）</label><input class="in mono" id="gwUrl" type="url" placeholder="https://你的网关隧道地址" autocomplete="off" /></div>
             <div><label class="f">访问令牌（只存这台设备，填一次即可）</label><input class="in mono" id="gwToken" type="password" placeholder="网关令牌" autocomplete="off" /></div>
           </div>
           <div class="btnrow" style="margin-top:12px">
@@ -620,7 +620,7 @@
             <button class="btn ghost" id="btnGwClear">清除</button>
           </div>
           <div id="gwTestOut" style="margin-top:11px"></div>
-          <p class="muted">网关地址已预填（东京网关隧道），页面每次打开自动连接；令牌出于安全不写进网页，请在这里填一次、只保存在这台设备的浏览器本地，之后打开自动带出。连接不上会如实报错（超时／令牌无效／网关无响应），不会假装已连接。接口约定：GET /api/status、/api/quotes、/api/candles、/api/positions、/api/history、/api/orders、/api/deals、/api/equity、/api/signals、/api/signal_log、/api/strategies，POST /api/order、/api/close、/api/close_all、/api/modify、/api/signals/:id/confirm|reject、/api/login、/api/logout、/api/control、/api/strategies/:id/config，均带 Authorization: Bearer 令牌。图表与行情优先用 /api/quotes + /api/candles 的交易商行情。</p>
+          <p class="muted">网关地址已预填（东京网关 HTTPS 隧道），页面每次打开自动连接。注意：服务器直连地址 http://150.109.205.218:8787 是 HTTP，本页是 HTTPS，浏览器会按混合内容直接拦截、连不上，所以默认走 HTTPS 隧道；若把地址改成 http:// 开头，页面会自动切回隧道地址并弹提示。令牌出于安全不写进网页，请在这里填一次、只保存在这台设备的浏览器本地，之后打开自动带出。连接不上会如实报错（超时／令牌无效／网关无响应），不会假装已连接。接口约定：GET /api/status、/api/quotes、/api/candles、/api/positions、/api/history、/api/orders、/api/deals、/api/equity、/api/signals、/api/signal_log、/api/strategies，POST /api/order、/api/close、/api/close_all、/api/modify、/api/signals/:id/confirm|reject、/api/login、/api/logout、/api/control、/api/strategies/:id/config，均带 Authorization: Bearer 令牌。图表与行情优先用 /api/quotes + /api/candles 的交易商行情。</p>
         </div>
 
         <div class="panel">
@@ -723,12 +723,17 @@ var S = {
 };
 STRATEGIES.forEach(function(s){ S.sigVisible[s.id]=true; });
 var DEFAULT_GW_URL="https://wed-beverages-legacy-lucky.trycloudflare.com";
+var DIRECT_GW_URL="http://150.109.205.218:8787";
 try{
   var _storedUrl = localStorage.getItem("mt5gw_url")||"";
   /* trycloudflare 快速隧道地址每次重启都会变：本机存的隧道地址若与当前预填不一致，
      必是旧版预填的失效地址——丢弃并跟随当前预填，否则改了预填也永远连旧地址 */
   var _staleTunnel = !!_storedUrl && /\.trycloudflare\.com/i.test(_storedUrl) && _storedUrl.replace(/\/+$/,"")!==DEFAULT_GW_URL;
-  S.gw.url = (_storedUrl && !_staleTunnel)? _storedUrl : DEFAULT_GW_URL;
+  /* 本页是 HTTPS：直连地址 http://150.109.205.218:8787 是 HTTP，浏览器按混合内容直接拦截、根本发不出请求。
+     本机若存着这个直连地址，一律丢弃、自动切回 HTTPS 隧道地址（进页后会弹中文提示说明） */
+  var _httpBlocked = location.protocol==="https:" && /^http:\/\//i.test(_storedUrl);
+  S.gw.url = (_storedUrl && !_staleTunnel && !_httpBlocked)? _storedUrl : DEFAULT_GW_URL;
+  if(_httpBlocked) S._fellBackFromHttp=true;
   S.gw.token = localStorage.getItem("mt5gw_token")||"";
   if(localStorage.getItem("mt5gw_url")!==S.gw.url) localStorage.setItem("mt5gw_url", S.gw.url);
 }catch(e){ S.gw.url=DEFAULT_GW_URL; S.gw.token=""; }
@@ -1343,7 +1348,22 @@ function renderAI(){
 }
 
 /* ================= gateway ================= */
+/* 混合内容守卫：本页 HTTPS 时，网关地址若是 http:// 开头（含直连 http://150.109.205.218:8787），
+   浏览器会在请求发出前直接拦截。命中就自动切回 HTTPS 隧道地址、存本机、同步输入框，并弹中文提示（每次打开只提示一次） */
+function gwMixedContentGuard(){
+  if(location.protocol!=="https:") return;
+  if(!/^http:\/\//i.test(S.gw.url||"")) return;
+  S.gw.url=DEFAULT_GW_URL;
+  try{ localStorage.setItem("mt5gw_url",S.gw.url); }catch(e){}
+  var gu=$("gwUrl"); if(gu) gu.value=S.gw.url;
+  var gg=$("gateGwUrl"); if(gg) gg.value=S.gw.url;
+  if(!S._mcToastShown){
+    S._mcToastShown=true;
+    toast("已自动切换网关地址","直连地址是 HTTP，本页是 HTTPS，浏览器会拦截这种连接（混合内容），已自动切回 HTTPS 隧道地址。","err");
+  }
+}
 function gwFetch(path, opts){
+  gwMixedContentGuard();
   opts=opts||{};
   var timeout=opts.timeout||9000;
   var ctrl=new AbortController(); var to=setTimeout(function(){ ctrl.abort(); }, timeout);
@@ -1360,7 +1380,7 @@ function gwFetch(path, opts){
         return data;
       });
     })
-    .catch(function(e){ clearTimeout(to); if(e.name==="AbortError") throw new Error("连接超时（"+Math.round(timeout/1000)+" 秒无响应）"); if(e.message&&e.message.indexOf("网关返回 HTTP")===0) throw e; var raw=(e&&e.message)||String(e); if(/load failed|failed to fetch|networkerror|network request failed/i.test(raw)) raw="网络连不上网关（"+raw+"）：多为隧道掉线或手机网络切换，页面会在后台自动重连"; throw new Error("网关无响应："+raw); });
+    .catch(function(e){ clearTimeout(to); if(e.name==="AbortError") throw new Error("连接超时（"+Math.round(timeout/1000)+" 秒无响应）"); if(e.message&&e.message.indexOf("网关返回 HTTP")===0) throw e; var raw=(e&&e.message)||String(e); if(/load failed|failed to fetch|networkerror|network request failed/i.test(raw)) raw="网络连不上网关（"+raw+"）：多为网关服务未就绪或手机网络切换，页面会在后台自动重连"; throw new Error("网关无响应："+raw); });
 }
 /* ---- 交易商登录：请求超时 60 秒；网关回 202（已受理、登录中）时轮询 /api/status 直到成功或失败 ---- */
 function sleepMs(ms){ return new Promise(function(res){ setTimeout(res, ms); }); }
@@ -2021,7 +2041,7 @@ $("btnGateLogin").onclick=function(){
   var btn=$("btnGateLogin"); btn.disabled=true; btn.textContent="检查登录状态…";
   gateMsg('<span class="muted"><span class="spin"></span> 正在查网关登录状态…</span>');
   /* 先查 /api/status：网关（EA 桥）已登录就直接进交易页，不再要求填密码；
-     一次网络失败（Load failed 多为隧道/网络瞬断）先自动重试一次再报错 */
+     一次网络失败（Load failed 多为网关/网络瞬断）先自动重试一次再报错 */
   gwFetch("/api/status",{ timeout:20000 }).catch(function(){
     gateMsg('<span class="muted"><span class="spin"></span> 网关没回应，3 秒后自动重试一次…</span>');
     return sleepMs(3000).then(function(){ return gwFetch("/api/status",{ timeout:20000 }); });
@@ -2085,6 +2105,10 @@ setInterval(function(){ loadCandles().catch(function(){}); }, 30000);
 setInterval(pollSpot, 15000);
 setInterval(function(){ if(S.gw.connected) gwSync(); }, 6000);
 gatePrefill();
+if(S._fellBackFromHttp && !S._mcToastShown){
+  S._mcToastShown=true;
+  toast("已自动切换网关地址","上次保存的直连地址是 HTTP（http://150.109.205.218:8787），本页是 HTTPS，浏览器会拦截这种连接（混合内容），已自动切回 HTTPS 隧道地址。","err");
+}
 /* 后台自动重连：网关掉线时每 15 秒重试一次，恢复后自动同步，不用刷新页面、不用重登 */
 setInterval(function(){ if(!S.gw.connected && S.gw.url && S.gw.token) gwTest(true); }, 15000);
 /* 后台核对网关登录态（用户已在交易页时调用）：失败自动重试，连上后按结果处理 */
