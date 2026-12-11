@@ -450,7 +450,7 @@
                 <button data-tf="1D">D1</button>
               </div>
               <div class="layers">
-                <button class="lchip on" data-layer="pos">持仓线</button>
+                <button class="lchip on" data-layer="pos">均价·保本线</button>
                 <button class="lchip on" data-layer="ema">EMA</button>
                 <button class="lchip on" data-layer="vol">成交量</button>
                 <button class="lchip on" data-layer="rsi">RSI</button>
@@ -480,7 +480,7 @@
           <div id="markerDetail"></div>
           <div id="chartMainWrap"><div id="chartMain"></div><canvas id="structCanvas"></canvas></div>
           <div id="chartSub"></div>
-          <div class="srcnote" id="srcNote">行情源：<b style="color:var(--green)">交易商行情（主）</b> — 经网关 <span class="mono">GET /api/candles</span>（M1/M5/M15/H1）＋ <span class="mono">GET /api/quotes</span> 取经纪商 XAUUSD.c K 线与 Bid/Ask，与实盘下单同源；顶部「现货参考」为 gold-api 国际现货金价，仅作对照。网关断线时才切 <b>Bitget 合约行情（备用）</b> 并在此标注，H4/D1 网关暂无此周期时亦走 Bitget 备用并标注。持仓线来自 MT5 网关实盘/模拟账户：每单成本线／同品种均价线／止损线（标风险金额）／止盈线（标潜在盈利）／保本线，浮盈亏随交易商现价实时跳动，改 SL/TP 后线立刻跟动；挂单走灰虚线。策略信号三角＋中文名标签来自网关信号日志，同向同点自动合成「共振×N」，点标记看参与策略。结构层（FVG／订单块／IRL·ERL·CRT）由本页按当前 K 线计算，只作结构参考，不是信号源。</div>
+          <div class="srcnote" id="srcNote">行情源：<b style="color:var(--green)">交易商行情（主）</b> — 经网关 <span class="mono">GET /api/candles</span>（M1/M5/M15/H1）＋ <span class="mono">GET /api/quotes</span> 取经纪商 XAUUSD.c K 线与 Bid/Ask，与实盘下单同源；顶部「现货参考」为 gold-api 国际现货金价，仅作对照。网关断线时才切 <b>Bitget 合约行情（备用）</b> 并在此标注，H4/D1 网关暂无此周期时亦走 Bitget 备用并标注。图上不逐单画线：只保留两条汇总线——同品种均价线（黄）＋保本线（蓝），均价与保本重合时合并成一条；逐单开仓价／止损／止盈／挂单都不画到图上。持仓明细汇总在图表顶部一行：浮动盈亏 · 单数 · 总手数 · 净方向 · 均价 · 保本，随现价实时跳动；逐单明细在交易页「当前持仓」看。图上只显示行情 K 线与策略信号标记：信号三角＋中文名标签来自网关信号日志，同向同点自动合成「共振×N」，点标记看参与策略。结构层（FVG／订单块／IRL·ERL·CRT）由本页按当前 K 线计算，只作结构参考，不是信号源。</div>
           <button id="aiFab" aria-label="打开 AI 图表助手"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/><path d="M19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z"/></svg>AI 助手</button>
         </div>
         <div id="aiPanel" role="dialog" aria-label="AI 图表助手">
@@ -949,11 +949,11 @@ function updateSourceUI(){
   if(note){
     var tfLabel=(TF_TO_BROKER[S.tf]||S.tf.toUpperCase());
     if(isBrokerCandle&&isBrokerQuote){
-      note.innerHTML='行情源：<b style="color:var(--green)">交易商行情（主）</b> — 当前周期 '+tfLabel+' K 线与报价均来自网关 <span class="mono">/api/candles · /api/quotes</span>（经纪商 '+BROKER_SYMBOL+'），与实盘下单同源；顶部「现货参考」为 gold-api 国际现货金价，仅作对照。持仓线来自 MT5 网关账户，浮盈亏随交易商现价实时跳动。';
+      note.innerHTML='行情源：<b style="color:var(--green)">交易商行情（主）</b> — 当前周期 '+tfLabel+' K 线与报价均来自网关 <span class="mono">/api/candles · /api/quotes</span>（经纪商 '+BROKER_SYMBOL+'），与实盘下单同源；顶部「现货参考」为 gold-api 国际现货金价，仅作对照。图上只画均价线＋保本线两条汇总线，持仓明细在图表顶部一行，浮盈亏随现价实时跳动。';
     } else if(!TF_TO_BROKER[S.tf]){
-      note.innerHTML='行情源：当前周期 '+tfLabel+' 网关暂无此周期 K 线，本图暂用 <b style="color:var(--amber)">Bitget 合约行情（备用）</b>；报价仍优先交易商 <span class="mono">/api/quotes</span>。切回 M1/M5/M15/H1 即恢复交易商 K 线。持仓线来自 MT5 网关账户。';
+      note.innerHTML='行情源：当前周期 '+tfLabel+' 网关暂无此周期 K 线，本图暂用 <b style="color:var(--amber)">Bitget 合约行情（备用）</b>；报价仍优先交易商 <span class="mono">/api/quotes</span>。切回 M1/M5/M15/H1 即恢复交易商 K 线。图上只画均价线＋保本线两条汇总线。';
     } else {
-      note.innerHTML='行情源：<b style="color:var(--amber)">Bitget 合约行情（备用 · 网关断线）</b> — 交易商网关暂不可达，图表与报价已自动切备用源；网关恢复后自动切回交易商行情（<span class="mono">/api/quotes · /api/candles</span>）。持仓线来自 MT5 网关账户（断线时暂停更新）。';
+      note.innerHTML='行情源：<b style="color:var(--amber)">Bitget 合约行情（备用 · 网关断线）</b> — 交易商网关暂不可达，图表与报价已自动切备用源；网关恢复后自动切回交易商行情（<span class="mono">/api/quotes · /api/candles</span>）。均价／保本线来自 MT5 网关账户（断线时暂停更新）。';
     }
   }
 }
@@ -1339,7 +1339,7 @@ function drawStruct(){
   drawAiArt(ctx,W,H);
 }
 
-/* ---- markers: strategy signals (resonance-merged) + open/close ---- */
+/* ---- markers: strategy signals only (resonance-merged) ---- */
 function bucketTime(t){
   var bt=null;
   for(var i=0;i<S.candles.length;i++){ if(S.candles[i].time<=t) bt=S.candles[i].time; else break; }
@@ -1377,14 +1377,7 @@ function buildMarkers(){
         color:hexA(col==="#ffd166"?"#ffd166":col, alpha),
         text: multi? "共振×"+g.items.length : g.items[0].name });
     });
-    /* open / close markers from closed positions */
-    S.history.forEach(function(h){
-      var buy=(h.type==="buy"||h.type===0);
-      var to=parseTime(h.time_open), tc=parseTime(h.time_close);
-      if(to!==null){ var bto=bucketTime(to); if(bto!==null) markers.push({ time:bto, position:buy?"belowBar":"aboveBar", shape:"circle", color:"rgba(219,231,245,.75)", text:"开仓" }); }
-      if(tc!==null){ var btc=bucketTime(tc); if(btc!==null){ var pnl=Number(h.profit)||0;
-        markers.push({ time:btc, position:buy?"aboveBar":"belowBar", shape:"circle", color:pnl>=0?"rgba(46,230,168,.9)":"rgba(255,77,94,.9)", text:"平仓 "+money(pnl) }); } }
-    });
+    /* 图上只留策略信号标记：不开仓/平仓圆点标记，历史成交在历史页看，图面保持干净 */
   }
   S.markerGroups=groups;
   markers.sort(function(a,b){ return a.time-b.time; });
@@ -1428,48 +1421,62 @@ function posMatchesChart(p){
   if(/ETH/i.test(sym)) return S.symbol==="ETHUSDT";
   return /XAU/i.test(sym);
 }
+/* 当前品种持仓汇总：图上只用均价 + 保本两个数，明细只进顶部一行 */
+function chartPosSummary(){
+  var gold=S.positions.filter(posMatchesChart);
+  var totVol=0, wsum=0, num=0, den=0, tot=0, anyPnl=false;
+  gold.forEach(function(p){
+    var dir=(p.type==="buy"||p.type===0)?1:-1;
+    var v=Number(p.volume)||0, open=Number(p.price_open);
+    if(isNaN(open)) return;
+    totVol+=v; wsum+=v*open; num+=dir*v*open; den+=dir*v;
+    var lp=(typeof liveProfit==="function")? liveProfit(p) : null;
+    var pv=(lp!==null&&lp!==undefined)? lp : (p.profit!==undefined&&p.profit!==null&&!isNaN(Number(p.profit))? Number(p.profit) : null);
+    if(pv!==null){ tot+=pv; anyPnl=true; }
+  });
+  return { list:gold, count:gold.length, totVol:totVol, net:den,
+    avg: totVol>0? wsum/totVol : null,
+    be: Math.abs(den)>1e-9? num/den : null,
+    tot: anyPnl? tot : null };
+}
 function refreshPosLines(redraw){
   if(!candleSeries) return;
   if(!S.layers.pos || !S.gw.connected){ if(redraw||!S.layers.pos) clearPosLines(); updatePosLegend(); return; }
   clearPosLines();
-  var gold = S.positions.filter(posMatchesChart);
-  gold.forEach(function(p){
-    var dir = (p.type==="buy"||p.type===0)? 1 : -1;
-    var cur = S.lastPrice||p.price_current||p.price_open;
-    var pnl = p.profit!==undefined&&p.profit!==null? Number(p.profit) : dir*(cur-p.price_open)*Number(p.volume)*100;
-    priceLines.push(candleSeries.createPriceLine({ price:+p.price_open, color:"#e8f4ff", lineWidth:1, lineStyle:0,
-      title:"开仓 "+fmt(p.price_open)+" · "+(dir>0?"多":"空")+" "+fmt(p.volume)+"手 · "+money(pnl) }));
-    if(p.sl) { var risk=Math.abs(p.price_open-p.sl)*Number(p.volume)*100;
-      priceLines.push(candleSeries.createPriceLine({ price:+p.sl, color:"#ff2d78", lineWidth:1, lineStyle:2, title:"SL "+fmt(p.sl)+" · 风险 "+money(-risk) })); }
-    if(p.tp) { var gain=Math.abs(p.tp-p.price_open)*Number(p.volume)*100;
-      priceLines.push(candleSeries.createPriceLine({ price:+p.tp, color:"#2ee6a8", lineWidth:1, lineStyle:2, title:"TP "+fmt(p.tp)+" · 潜在 "+money(gain) })); }
-  });
-  if(gold.length){
-    var num=0, den=0, totVol=0, wsum=0;
-    gold.forEach(function(p){ var dir=(p.type==="buy"||p.type===0)?1:-1; var v=Number(p.volume);
-      num+=dir*v*Number(p.price_open); den+=dir*v; totVol+=v; wsum+=v*Number(p.price_open); });
-    if(totVol>0&&gold.length>1) priceLines.push(candleSeries.createPriceLine({ price:+(wsum/totVol).toFixed(2), color:"#ffb224", lineWidth:1, lineStyle:1, title:"同品种均价 "+fmt(wsum/totVol) }));
-    if(Math.abs(den)>1e-9){
-      var be=num/den, tot=S.positions.reduce(function(a,p){ return a+(Number(p.profit)||0); },0);
-      priceLines.push(candleSeries.createPriceLine({ price:+be.toFixed(2), color:"#7dd3fc", lineWidth:1, lineStyle:2, title:"保本 "+fmt(be)+" · 浮盈亏 "+money(tot) }));
+  /* 只画两条汇总线：同品种均价线 + 保本线。不逐单画开仓 / SL / TP，也不画挂单线，图面保持干净。
+     均价与保本重合（同向持仓常见）时合并成一条，避免两条线叠在一起互相遮挡。 */
+  var s=chartPosSummary();
+  if(s.count && s.avg!==null){
+    var avgR=+s.avg.toFixed(2);
+    var beR=(s.be!==null)? +s.be.toFixed(2) : null;
+    if(beR!==null && Math.abs(beR-avgR)<0.005){
+      priceLines.push(candleSeries.createPriceLine({ price:avgR, color:"#ffb224", lineWidth:1, lineStyle:1, title:"均价·保本 "+fmt(avgR) }));
+    } else {
+      priceLines.push(candleSeries.createPriceLine({ price:avgR, color:"#ffb224", lineWidth:1, lineStyle:1, title:"均价 "+fmt(avgR) }));
+      if(beR!==null) priceLines.push(candleSeries.createPriceLine({ price:beR, color:"#7dd3fc", lineWidth:1, lineStyle:2, title:"保本 "+fmt(beR) }));
     }
   }
-  /* pending orders: gray dashed lines */
-  S.orders.forEach(function(o){
-    var st=String(o.state||o.status||"");
-    var isPending = /limit|stop|pending|placed/i.test(String(o.type||"")) || /pending|placed|挂/i.test(st);
-    if(isPending && o.price_open && posMatchesChart(o)){
-      priceLines.push(candleSeries.createPriceLine({ price:+o.price_open, color:"rgba(160,175,200,.75)", lineWidth:1, lineStyle:2,
-        title:"挂单 "+esc(o.type||"")+" "+fmt(o.price_open)+" · "+fmt(o.volume)+"手" }));
-    }
-  });
   updatePosLegend();
 }
 function updatePosLegend(){
-  var el=$("posPnlLegend");
-  if(!S.gw.connected){ el.textContent="持仓线：网关未连接"; return; }
-  var tot=S.positions.reduce(function(a,p){ return a+(Number(p.profit)||0); },0);
-  el.innerHTML='浮动盈亏 <b class="'+(tot>=0?"up":"down")+'">'+money(tot)+"</b> · "+S.positions.length+" 单";
+  var el=$("posPnlLegend"); if(!el) return;
+  if(!S.gw.connected){ el.textContent="网关未连接 · 无持仓汇总"; return; }
+  var s=chartPosSummary();
+  if(!s.count){
+    var all=(typeof liveFloatingTotal==="function")? liveFloatingTotal() : null;
+    if(S.positions.length && all!==null){
+      el.innerHTML='浮动盈亏 <b class="'+(all>=0?"up":"down")+'">'+money(all)+"</b> · "+S.positions.length+" 单（非当前品种）";
+    } else {
+      el.textContent="当前品种无持仓";
+    }
+    return;
+  }
+  /* 持仓明细只收进这一行：浮动盈亏 · 单数 · 总手数 · 净方向 · 均价 · 保本 */
+  var tot=s.tot;
+  var netTxt = Math.abs(s.net)>1e-9 ? " · 净"+(s.net>0?"多":"空")+" "+fmt(Math.abs(s.net),2)+"手" : " · 多空对锁";
+  el.innerHTML='浮动盈亏 <b class="'+(tot!==null&&tot<0?"down":"up")+'">'+(tot===null?"—":money(tot))+"</b> · "+s.count+" 单 · 共 "+fmt(s.totVol,2)+"手"+netTxt+
+    (s.avg!==null? " · 均价 "+fmt(s.avg):"")+
+    (s.be!==null? " · 保本 "+fmt(s.be):"");
 }
 
 /* ================= AI local analysis ================= */
@@ -1734,7 +1741,7 @@ function bindPosButtons(){
     var tk=b.getAttribute("data-save");
     var sl=parseFloat($("msl-"+tk).value), tp=parseFloat($("mtp-"+tk).value);
     gwFetch("/api/modify",{ method:"POST", body:JSON.stringify({ ticket:tk, sl:isNaN(sl)?0:sl, tp:isNaN(tp)?0:tp }) })
-      .then(function(){ toast("改单指令已发送","单号 #"+tk+" 止损/止盈已提交网关，图表持仓线随回执更新。","ok"); gwSync(); })
+      .then(function(){ toast("改单指令已发送","单号 #"+tk+" 止损/止盈已提交网关，图表顶部持仓汇总随回执更新。","ok"); gwSync(); })
       .catch(function(e){ toast("改单失败", e.message, "err"); });
   }; });
 }
@@ -2702,7 +2709,7 @@ function aiExecOrder(o){
   if(g.block){ aiSay("<b>已拦截，没下单。</b>"+esc(g.block)); return; }
   var run=function(){
     gwFetch("/api/order",{ method:"POST", body:JSON.stringify({ symbol:o.symbol, type:o.side, volume:o.volume, sl:o.sl, tp:o.tp||0, comment:"ai-assistant" }) })
-      .then(function(r){ aiSay("<b>已下单</b>："+(o.side==="buy"?"买入":"卖出")+" "+esc(o.symbol)+" "+fmt(o.volume,2)+" 手 · SL "+fmt(o.sl)+(o.tp?" · TP "+fmt(o.tp):"")+(r&&r.ticket?" · 单号 #"+esc(r.ticket):"")+"。以网关回执为准，持仓线已随回执刷新。"); gwSync(); })
+      .then(function(r){ aiSay("<b>已下单</b>："+(o.side==="buy"?"买入":"卖出")+" "+esc(o.symbol)+" "+fmt(o.volume,2)+" 手 · SL "+fmt(o.sl)+(o.tp?" · TP "+fmt(o.tp):"")+(r&&r.ticket?" · 单号 #"+esc(r.ticket):"")+"。以网关回执为准，图表顶部持仓汇总已随回执刷新。"); gwSync(); })
       .catch(function(e){ aiSay("<b>下单失败</b>："+esc(e.message)); });
   };
   if(g.confirm){ aiConfirm("<b>需要确认</b>："+esc(g.confirm)+"。<br/>订单："+(o.side==="buy"?"买入":"卖出")+" "+esc(o.symbol)+" "+fmt(o.volume,2)+" 手 · 入场约 "+fmt(o.entry||S.lastPrice)+" · SL "+fmt(o.sl)+(o.tp?" · TP "+fmt(o.tp):""), run); return; }
@@ -2724,7 +2731,7 @@ function aiModifyPos(p, sl, tp){
   if(aiSpecialPeriod()){ aiSay("<b>已拦截</b>：特殊时段（06:01–07:00）按铁律不改止损，等 7:00 后再改。"); return; }
   var run=function(){
     gwFetch("/api/modify",{ method:"POST", body:JSON.stringify({ ticket:p.ticket, sl:sl||0, tp:tp||0 }) })
-      .then(function(){ aiSay("<b>已改单</b> #"+esc(p.ticket)+"：SL "+(sl?fmt(sl):"未设")+" · TP "+(tp?fmt(tp):"未设")+"，图表上的止损/止盈线随回执立刻跟动。"); gwSync(); })
+      .then(function(){ aiSay("<b>已改单</b> #"+esc(p.ticket)+"：SL "+(sl?fmt(sl):"未设")+" · TP "+(tp?fmt(tp):"未设")+"，图表顶部持仓汇总与均价／保本线随回执更新。"); gwSync(); })
       .catch(function(e){ aiSay("<b>改单失败</b>："+esc(e.message)); });
   };
   if(isManual(p)){ aiConfirm("<b>这是手动单</b>（"+esc(aiPosDesc(p))+"）。机器人默认不碰手动单，改它的止损止盈需要你确认。<br/>新 SL "+(sl?fmt(sl):"—")+" · 新 TP "+(tp?fmt(tp):"—"), run); return; }
@@ -2921,7 +2928,7 @@ function aiHandle(raw){
   aiUserSay(t);
   var up=t.toUpperCase();
   /* 清除画线 */
-  if(/清除|删掉|去掉画线|清空画线/.test(t)){ S.aiDrawings=[]; aiRedraw(); aiSay("图上的 AI 画线（趋势线 / 支撑阻力 / 区域 / 标记）已全部清除。结构层和持仓线不受影响。"); return; }
+  if(/清除|删掉|去掉画线|清空画线/.test(t)){ S.aiDrawings=[]; aiRedraw(); aiSay("图上的 AI 画线（趋势线 / 支撑阻力 / 区域 / 标记）已全部清除。结构层和均价／保本线不受影响。"); return; }
   /* 写指标 */
   if(/指标|pine|mql|脚本|代码/i.test(t)&&/写|生成|帮我|来个|做个|ema|rsi|macd|布林|突破|唐奇安/i.test(t)){ aiWriteIndicator(t); return; }
   /* 多周期分析 */
@@ -2983,7 +2990,7 @@ function aiHandle(raw){
   var tfHit=aiFindTF(t);
   if(tfHit&&/切|换|跳|到/.test(t)){ aiSetTF(tfHit); return; }
   /* 图层开关 */
-  var layerMap=[["成交量","vol"],["RSI","rsi"],["MACD","macd"],["EMA","ema"],["均线","ema"],["持仓线","pos"]];
+  var layerMap=[["成交量","vol"],["RSI","rsi"],["MACD","macd"],["EMA","ema"],["均线","ema"],["持仓线","pos"],["均价线","pos"],["保本线","pos"]];
   var layerHit=null; layerMap.forEach(function(m){ if(t.indexOf(m[0])>=0) layerHit=m; });
   if(layerHit&&/开|关|显示|隐藏/.test(t)){
     var on=/开|显示/.test(t)&&!/关/.test(t);
@@ -3055,7 +3062,7 @@ function aiHandle(raw){
     if(!S.positions.length){ aiSay("当前<b>无持仓</b>。账户 "+(S.account? esc(S.account.login||"")+" · 结余 "+acctMoney(S.account.balance)+" · 净值 "+acctMoney(S.account.equity) : "—")+"。"); return; }
     var tot=S.positions.reduce(function(a2,p3){ return a2+(Number(p3.profit)||0); },0);
     aiSay("<b>当前持仓 "+S.positions.length+" 单</b> · 合计浮盈亏 <b class='"+(tot>=0?"up":"down")+"'>"+money(tot)+"</b>：<ul>"+
-      S.positions.map(function(p3){ return "<li>"+esc(aiPosDesc(p3))+" · SL "+(p3.sl?fmt(p3.sl):"未设")+" · TP "+(p3.tp?fmt(p3.tp):"未设")+(isManual(p3)?" · 手动单":" · App 单")+"</li>"; }).join("")+"</ul>持仓线都在图上，浮盈亏随现价实时跳。");
+      S.positions.map(function(p3){ return "<li>"+esc(aiPosDesc(p3))+" · SL "+(p3.sl?fmt(p3.sl):"未设")+" · TP "+(p3.tp?fmt(p3.tp):"未设")+(isManual(p3)?" · 手动单":" · App 单")+"</li>"; }).join("")+"</ul>图上只画均价线＋保本线，逐单明细在这里和交易页看；顶部浮盈亏随现价实时跳。");
     return;
   }
   /* 账户 */
