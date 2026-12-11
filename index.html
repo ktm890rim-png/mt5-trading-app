@@ -416,7 +416,7 @@
 
         <div class="hsec">策略开关 <button class="pillbtn" id="btnHomeStrat">管理</button></div>
         <div class="hcard" id="homeStratList"></div>
-        <p class="muted" style="margin:9px 4px 0">每个策略独立开关，切换即经网关下发到机器人后端、实时生效；模式（全自动／半自动／观察）与单独记账在策略管理页。</p>
+        <p class="muted" style="margin:9px 4px 0">每个策略独立开关，默认全自动：有信号自己开单，不用等确认。切换即经网关下发到机器人后端、实时生效；要改观察／半自动，去策略管理页手动切，单独记账也在那里。</p>
 
         <div class="hsec">自动交易</div>
         <button class="bigstart" id="btnHomeStart" disabled>▶ 启动实盘自动交易</button>
@@ -546,15 +546,15 @@
             <h4>启动前确认</h4>
             <ul>
               <li>账户：<b id="tradeScAccount">—</b></li>
-              <li>运行模式：<b id="tradeScModeTxt">半自动</b>（半自动＝信号进确认队列，你点了才下单；全自动＝过风控门直接下单）</li>
+              <li>运行模式：<b id="tradeScModeTxt">全自动</b>（全自动＝有信号过风控门直接下单，不用确认；半自动＝信号进确认队列，你点了才下单，仅手动切换时用）</li>
               <li>风控：<b>硬止损必填 · 日熔断生效 · 连亏自动降级 · 特殊时段（06:01–07:00）不开新单不改止损</b></li>
               <li>实盘：<b>机器人全自动实盘须三道锁全开（网关实盘开关＋总开关＋本人确认），缺一锁网关拒单</b></li>
             </ul>
             <div class="frow" style="margin-bottom:10px">
               <div><label class="f">本次启动模式</label>
                 <div class="modeseg" id="tradeScModeSeg">
-                  <button data-mode="semi" class="on">半自动</button>
-                  <button data-mode="auto">全自动</button>
+                  <button data-mode="auto" class="on">全自动</button>
+                  <button data-mode="semi">半自动</button>
                 </div></div>
             </div>
             <div class="btnrow">
@@ -603,8 +603,8 @@
         </div>
 
         <div class="panel">
-          <h3>半自动信号确认队列 <span class="tag cy" id="sigCount">0 待确认</span></h3>
-          <div id="sigList"><div class="empty">暂无待确认信号。<br/>策略机器人产生信号后会出现在这里，你确认了才下单；网关未连接时队列为空。</div></div>
+          <h3>信号确认队列 · 仅手动切半自动时用 <span class="tag cy" id="sigCount">0 待确认</span></h3>
+          <div id="sigList"><div class="empty">暂无待确认信号。<br/>策略默认全自动，有信号自己开单，不进这里；只有你手动把某个策略切到半自动，它的信号才会进这里等你确认。网关未连接时队列为空。</div></div>
         </div>
 
         <div class="panel">
@@ -654,15 +654,15 @@
             <h4>启动前确认</h4>
             <ul>
               <li>账户：<b id="scAccount">—</b></li>
-              <li>运行模式：<b id="scModeTxt">半自动</b>（半自动＝信号进确认队列，你点了才下单；全自动＝过风控门直接下单）</li>
+              <li>运行模式：<b id="scModeTxt">全自动</b>（全自动＝有信号过风控门直接下单，不用确认；半自动＝信号进确认队列，你点了才下单，仅手动切换时用）</li>
               <li>风控：<b>硬止损必填 · 日熔断生效 · 连亏自动降级 · 特殊时段（06:01–07:00）不开新单不改止损</b></li>
               <li>实盘：<b>机器人全自动实盘须三道锁全开（网关实盘开关＋总开关＋本人确认），缺一锁网关拒单</b></li>
             </ul>
             <div class="frow" style="margin-bottom:10px">
               <div><label class="f">本次启动模式</label>
                 <div class="modeseg" id="scModeSeg">
-                  <button data-mode="semi" class="on">半自动</button>
-                  <button data-mode="auto">全自动</button>
+                  <button data-mode="auto" class="on">全自动</button>
+                  <button data-mode="semi">半自动</button>
                 </div></div>
             </div>
             <div class="btnrow">
@@ -685,9 +685,9 @@
         </div>
 
         <div class="panel">
-          <h3>策略列表 <span class="tag" id="stratTag">共 14 个 · 全部待命 · 不自动实盘</span></h3>
+          <h3>策略列表 <span class="tag" id="stratTag">共 14 个 · 默认全自动 · 有信号自动开单</span></h3>
           <div id="stratList"></div>
-          <p class="muted" style="margin:4px 0 0">启停与模式经网关下发到机器人后端；每策略成绩单独记账（$1,000 总池共用、按信号开单）。网关未连接时开关禁用，成绩待回传。</p>
+          <p class="muted" style="margin:4px 0 0">全部策略默认全自动：有信号过风控就自己开单，不用半自动确认。观察／半自动只在你手动切换后才生效。启停与模式经网关下发到机器人后端；每策略成绩单独记账（$1,000 总池共用、按信号开单）。网关未连接时开关禁用，成绩待回传。</p>
         </div>
 
         <div class="panel">
@@ -762,7 +762,7 @@
 
         <div class="panel">
           <h3>策略管理</h3>
-          <p class="muted" style="margin-top:0">策略启停、模式（全自动／半自动／观察）、单独记账、信号日志与机器人总控在策略管理页。</p>
+          <p class="muted" style="margin-top:0">策略启停、模式（默认全自动，可手动切半自动／观察）、单独记账、信号日志与机器人总控在策略管理页。</p>
           <button class="btn cy block" id="btnGoStrategy2">打开策略管理</button>
         </div>
 
@@ -773,7 +773,7 @@
 
         <div class="panel">
           <h3>关于本页</h3>
-          <p class="muted" style="margin:0">独立网址版 MT5 交易台：图表与行情主源为交易商行情，经你自己的东京 MT5 网关直取（/api/quotes 报价、/api/candles K 线、/api/status 账户）；Bitget 合约行情仅作网关断线时的备用源，启用时会明确标注。账户、持仓、历史、信号、策略与机器人总控全部经网关。可在上方登录任意交易商账户（模拟／实盘）。实盘手动与半自动由你本人点确认才下单；机器人全自动实盘仍锁三道锁。</p>
+          <p class="muted" style="margin:0">独立网址版 MT5 交易台：图表与行情主源为交易商行情，经你自己的东京 MT5 网关直取（/api/quotes 报价、/api/candles K 线、/api/status 账户）；Bitget 合约行情仅作网关断线时的备用源，启用时会明确标注。账户、持仓、历史、信号、策略与机器人总控全部经网关。可在上方登录任意交易商账户（模拟／实盘）。策略默认全自动，有信号过风控直接开单；手动单仍由你本人点确认，观察／半自动只在你手动切换后才生效。</p>
         </div>
       </section>
     </main>
@@ -843,19 +843,19 @@ function timeStr(v){
 
 /* ================= strategy registry (原注册表，不另造) ================= */
 var STRATEGIES=[
-  { id:"puretrend-Pullback-short", name:"SMC Pure Trend Hunter [Fixed Pro]", short:"SMC回踩轨", color:"#4ade80", line:"", mode:"semi", note:"旧 MT5 App 模拟盘主力策略 · Pullback 回踩轨（puretrend-Pullback-short）· SMC 结构 + 趋势回踩入场 · 硬止损 · 搬入后待命，信号进半自动队列，不自动实盘", ref:{ trades:192, wins:91, pnl:137.37 }, refNote:"旧模拟盘台账" },
-  { id:"52001", name:"ULTRA-B", short:"ULTRA-B", color:"#ff4d5e", line:"红线", mode:"watch", note:"策略备份库移植 · 观察档 · 信号线为红线" },
-  { id:"52002", name:"PRO-DYN + G2 因果版", short:"PRO-DYN因果", color:"#ffb224", line:"黄线", mode:"watch", note:"原版 G2 有未来函数禁实盘，只跑因果版 · 信号线为黄线" },
-  { id:"52005", name:"AI 调度", short:"AI调度", color:"#8b5cf6", line:"", mode:"semi", note:"成千上百微策略集成调度：认行情→匹配经验库→调打法→复盘回写 · 与固定组合并行对照 · kill switch 生效" },
-  { id:"52006", name:"固定组合", short:"固定组合", color:"#22d3ee", line:"", mode:"semi", note:"调度对照基线：固定策略组合，与 52005 并行跑、逐段比成绩" },
-  { id:"52007", name:"TrendMA50 + 云门", short:"趋势云门", color:"#17d8b2", line:"", mode:"semi", note:"TrendMA50-H1 + Ichimoku 云门（9/26/52）· 0.01 手 · 硬止损" },
-  { id:"52008", name:"TSMOM + 云门", short:"动量云门", color:"#2ee6a8", line:"", mode:"semi", note:"TSMOM-H1-72h + Ichimoku 云门（9/26/52）· 0.01 手 · 硬止损" },
-  { id:"52009", name:"Brooks 突破回踩 + 云门", short:"Brooks云门", color:"#5ea8ff", line:"", mode:"semi", note:"Brooks 价格行为突破回踩 + Ichimoku 云门过滤 · 硬止损" },
-  { id:"52010", name:"搭配组合", short:"搭配组合", color:"#f472b6", line:"", mode:"semi", note:"多策略搭配组合仓 · 与单策略分开记账" },
-  { id:"52011", name:"共振聚合", short:"共振聚合", color:"#ffd166", line:"", mode:"semi", note:"八策略同向计数 ≥5 强共振才开仓 · 硬止损 + $15 日熔断 · 共振消失/反向即平" },
-  { id:"52012", name:"NY 动量剥头皮", short:"NY剥头皮", color:"#fb923c", line:"", mode:"watch", note:"纽约时段动量剥头皮 · 观察档 · 含真实点差/手续费/滑点敏感性评估" },
-  { id:"52013", name:"M1 确认剥头皮", short:"M1剥头皮", color:"#a3e635", line:"", mode:"watch", note:"M1 级别确认的快速剥头皮 · 观察档 · 马丁/网格加仓不碰" },
-  { id:"GSAI51", name:"Gold Scalp AI × SuperTrend v51", short:"ScalpAI v51", color:"#a5b4fc", line:"", mode:"watch", note:"自有策略逐个回测唯一过关：M5 · PF 1.71 · 58 笔 · SuperTrend 趋势过滤 + 剥头皮入场 · 观察待命，不自动实盘", ref:{ trades:58 }, refNote:"回测口径" }
+  { id:"puretrend-Pullback-short", name:"SMC Pure Trend Hunter [Fixed Pro]", short:"SMC回踩轨", color:"#4ade80", line:"", mode:"auto", note:"旧 MT5 App 模拟盘主力策略 · Pullback 回踩轨（puretrend-Pullback-short）· SMC 结构 + 趋势回踩入场 · 硬止损 · 默认全自动，有信号过风控直接开单", ref:{ trades:192, wins:91, pnl:137.37 }, refNote:"旧模拟盘台账" },
+  { id:"52001", name:"ULTRA-B", short:"ULTRA-B", color:"#ff4d5e", line:"红线", mode:"auto", note:"策略备份库移植 · 默认全自动 · 信号线为红线" },
+  { id:"52002", name:"PRO-DYN + G2 因果版", short:"PRO-DYN因果", color:"#ffb224", line:"黄线", mode:"auto", note:"原版 G2 有未来函数禁实盘，只跑因果版 · 默认全自动 · 信号线为黄线" },
+  { id:"52005", name:"AI 调度", short:"AI调度", color:"#8b5cf6", line:"", mode:"auto", note:"成千上百微策略集成调度：认行情→匹配经验库→调打法→复盘回写 · 与固定组合并行对照 · kill switch 生效 · 默认全自动" },
+  { id:"52006", name:"固定组合", short:"固定组合", color:"#22d3ee", line:"", mode:"auto", note:"调度对照基线：固定策略组合，与 52005 并行跑、逐段比成绩 · 默认全自动" },
+  { id:"52007", name:"TrendMA50 + 云门", short:"趋势云门", color:"#17d8b2", line:"", mode:"auto", note:"TrendMA50-H1 + Ichimoku 云门（9/26/52）· 0.01 手 · 硬止损 · 默认全自动" },
+  { id:"52008", name:"TSMOM + 云门", short:"动量云门", color:"#2ee6a8", line:"", mode:"auto", note:"TSMOM-H1-72h + Ichimoku 云门（9/26/52）· 0.01 手 · 硬止损 · 默认全自动" },
+  { id:"52009", name:"Brooks 突破回踩 + 云门", short:"Brooks云门", color:"#5ea8ff", line:"", mode:"auto", note:"Brooks 价格行为突破回踩 + Ichimoku 云门过滤 · 硬止损 · 默认全自动" },
+  { id:"52010", name:"搭配组合", short:"搭配组合", color:"#f472b6", line:"", mode:"auto", note:"多策略搭配组合仓 · 与单策略分开记账 · 默认全自动" },
+  { id:"52011", name:"共振聚合", short:"共振聚合", color:"#ffd166", line:"", mode:"auto", note:"八策略同向计数 ≥5 强共振才开仓 · 硬止损 + $15 日熔断 · 共振消失/反向即平 · 默认全自动" },
+  { id:"52012", name:"NY 动量剥头皮", short:"NY剥头皮", color:"#fb923c", line:"", mode:"auto", note:"纽约时段动量剥头皮 · 默认全自动 · 含真实点差/手续费/滑点敏感性评估" },
+  { id:"52013", name:"M1 确认剥头皮", short:"M1剥头皮", color:"#a3e635", line:"", mode:"auto", note:"M1 级别确认的快速剥头皮 · 默认全自动 · 马丁/网格加仓不碰" },
+  { id:"GSAI51", name:"Gold Scalp AI × SuperTrend v51", short:"ScalpAI v51", color:"#a5b4fc", line:"", mode:"auto", note:"自有策略逐个回测唯一过关：M5 · PF 1.71 · 58 笔 · SuperTrend 趋势过滤 + 剥头皮入场 · 默认全自动，有信号自动开单", ref:{ trades:58 }, refNote:"回测口径" }
 ];
 var STRAT_BY_ID={}; STRATEGIES.forEach(function(s){ STRAT_BY_ID[s.id]=s; });
 function stratName(id, fallback){
@@ -876,7 +876,7 @@ var S = {
   gw:{ url:"", token:"", connected:false, lastErr:"" },
   account:null, loggedIn:false, control:{ state:"unknown", mode:"", raw:"unknown" }, controlPending:"",
   positions:[], orders:[], deals:[], history:[], equity:[], signals:[], signalLog:[],
-  stratState:{}, council:[], quotes:{}, htab:"positions", startMode:"semi"
+  stratState:{}, council:[], quotes:{}, htab:"positions", startMode:"auto"
 };
 STRATEGIES.forEach(function(s){ S.sigVisible[s.id]=true; });
 var DEFAULT_GW_URL="https://sentences-depends-apparent-soap.trycloudflare.com";
@@ -906,7 +906,7 @@ function riskItems(){
   items.push({ dot:"c", cls:"", t:"硬止损铁律", d:"任何单子不带硬止损绝不下单——下单表单止损必填，网关侧二次校验；手数代码级上限校验。" });
   items.push({ dot:"v", cls:"", t:"手动单保护", d:"手动单（magic 0）机器人不碰：机器人不改、不平手动仓位；一键平仓只平 App 单。" });
   items.push({ dot:"a", cls:"warn", t:"调度 kill switch", d:"连续两个 30 段窗口各落后固定组合 ≥$300，或回撤 >$50：触发锁定 30 段、人工复核才重置。" });
-  items.push({ dot:"a", cls:"warn", t:"实盘三道锁", d:"登录实盘账户后，手动与半自动（你点确认）可下单；机器人全自动实盘须网关实盘开关＋总开关＋本人确认三道锁全开，缺一锁网关拒单。" });
+  items.push({ dot:"a", cls:"warn", t:"实盘三道锁", d:"登录实盘账户后，策略默认全自动、有信号过风控直接开单；手动单由你点确认。机器人全自动实盘须网关实盘开关＋总开关＋本人确认三道锁全开，缺一锁网关拒单。" });
   items.push({ dot: S.gw.connected?"g":"r", cls: S.gw.connected?"":"bad",
     t: S.gw.connected?"网关已连接":"网关未连接",
     d: S.gw.connected?"交易通道通畅，指令直达当前登录账户。":"交易、持仓、历史、信号与策略数据全部暂停，页面只显示行情；到设置页测试连接。" });
@@ -1506,7 +1506,7 @@ function renderAI(){
   $("aiBody").innerHTML =
     '<div class="verdict"><div class="dir '+cls+'">'+dir+' <span style="font-size:12px;color:var(--dim)">评分 '+score+'</span></div>'+
     '<ul class="reasons">'+reasons.map(function(r){ return "<li>"+r+"</li>"; }).join("")+"</ul>"+
-    '<div class="muted" style="margin-top:8px">基于 '+(S.candleSource==="broker"?"交易商":"Bitget 备用")+' '+S.tf+' K 线 '+d.length+' 根 · 更新于 '+hhmm(new Date())+'。仅指标研判，不构成下单指令；半自动模式下仍需你在队列里确认。</div></div>'+
+    '<div class="muted" style="margin-top:8px">基于 '+(S.candleSource==="broker"?"交易商":"Bitget 备用")+' '+S.tf+' K 线 '+d.length+' 根 · 更新于 '+hhmm(new Date())+'。仅指标研判，不构成下单指令；策略默认全自动，有信号自动开单。</div></div>'+
     '<div class="kv"><div class="cell"><div class="k">EMA20</div><div class="v mono">'+fmt(v20)+'</div></div>'+
     '<div class="cell"><div class="k">EMA50</div><div class="v mono">'+fmt(v50)+'</div></div>'+
     '<div class="cell"><div class="k">RSI(14)</div><div class="v mono">'+rsiV.toFixed(1)+'</div></div>'+
@@ -1968,7 +1968,7 @@ function renderSignals(){
   $("sigCount").textContent=n+" 待确认";
   var badge=$("sigBadge"); badge.style.display=n? "inline-flex":"none"; badge.textContent=n;
   if(!S.gw.connected){ el.innerHTML='<div class="empty">网关未连接，信号队列不可用。<br/>机器人信号经网关推送，连接后在这里确认。</div>'; return; }
-  if(!n){ el.innerHTML='<div class="empty">暂无待确认信号。策略机器人产生信号后会出现在这里，你确认了才下单。</div>'; return; }
+  if(!n){ el.innerHTML='<div class="empty">暂无待确认信号。策略默认全自动，有信号自己开单，不进这里；只有手动切到半自动的策略，信号才会进这里等你确认。</div>'; return; }
   el.innerHTML=S.signals.map(function(s){
     var buy=(s.direction==="buy"||s.direction==="long");
     return '<div class="sig"><div class="poshead"><span class="side '+(buy?"buy":"sell")+'">'+(buy?"BUY":"SELL")+'</span>'+
@@ -2036,7 +2036,8 @@ function renderStrategies(){
     var badges="";
     if(!m.enabled) badges+='<span class="tag">已停用</span>';
     else if(m.mode==="watch") badges+='<span class="tag am">观察待命</span>';
-    else badges+='<span class="tag gn">待命 · 等信号</span>';
+    else if(m.mode==="semi") badges+='<span class="tag am">半自动 · 等确认</span>';
+    else badges+='<span class="tag gn">全自动 · 等信号</span>';
     if(m.usingRef&&s.refNote) badges+='<span class="tag">'+esc(s.refNote)+'</span>';
     if(m.halt) badges+='<span class="tag rd">日熔断已触发</span>';
     if(m.degraded) badges+='<span class="tag am">连亏降级中'+(m.streak!==undefined&&m.streak!==null?" · 连亏 "+esc(m.streak):"")+'</span>';
@@ -3075,7 +3076,7 @@ function aiHandle(raw){
   /* 信号 */
   if(/信号/.test(t)){
     if(!S.gw.connected){ aiSay("<b>网关未连接</b>，信号日志不可用。"); return; }
-    if(!S.signalLog.length){ aiSay("网关暂未回传信号日志，目前没有策略信号记录。半自动队列里有 "+S.signals.length+" 条待确认。"); return; }
+    if(!S.signalLog.length){ aiSay("网关暂未回传信号日志，目前没有策略信号记录。确认队列里有 "+S.signals.length+" 条待确认（仅手动切半自动的策略）。"); return; }
     aiSay("<b>最近策略信号</b>（网关信号日志）：<ul>"+
       S.signalLog.slice().reverse().slice(0,5).map(function(s){ var buy=(s.direction==="buy"||s.direction==="long"||s.type==="buy"||s.type===0);
         return "<li>"+timeStr(s.time)+" · <b>"+esc(stratName(s.strategy_id||s.strategy, s.strategy_name||s.strategy))+"</b> "+(buy?"BUY":"SELL")+(s.entry?" · 入场 "+fmt(s.entry):"")+(s.status?" · "+esc(s.status):"")+"</li>"; }).join("")+"</ul>图上的三角标记就是这些信号，点标记看参与策略。");
