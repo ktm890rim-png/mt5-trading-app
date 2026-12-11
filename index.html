@@ -799,10 +799,29 @@ function fmtInt(n){ if(n===null||n===undefined||isNaN(n)) return "—"; return N
 function money(n){ if(n===null||n===undefined||isNaN(n)) return "—"; var v=Number(n); return (v<0?"-$":"$")+Math.abs(v).toFixed(2); }
 function esc(s){ return String(s===null||s===undefined?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 function toast(title, body, kind){
+  var box=$("toasts");
+  var key=String(title)+"\n"+String(body||"");
+  /* 同一条提示已在屏上就不重复堆叠，只延长它的停留时间 */
+  for(var i=0;i<box.children.length;i++){
+    var old=box.children[i];
+    if(old.getAttribute("data-k")===key){
+      if(old._tm) clearTimeout(old._tm);
+      old._tm=setTimeout(function(){ dismissToast(old); }, 5200);
+      return;
+    }
+  }
+  /* 屏幕上最多同时留两条，新提示顶掉最旧的一条 */
+  while(box.children.length>=2) box.removeChild(box.firstChild);
   var t=document.createElement("div"); t.className="toast "+(kind||"");
+  t.setAttribute("data-k", key);
   t.innerHTML="<b>"+esc(title)+"</b>"+esc(body||"");
-  $("toasts").appendChild(t);
-  setTimeout(function(){ t.style.opacity="0"; t.style.transition="opacity .4s"; setTimeout(function(){ t.remove(); },420); }, 5200);
+  box.appendChild(t);
+  t._tm=setTimeout(function(){ dismissToast(t); }, 5200);
+}
+function dismissToast(t){
+  if(!t||!t.parentNode) return;
+  t.style.opacity="0"; t.style.transition="opacity .4s";
+  setTimeout(function(){ if(t.parentNode) t.remove(); },420);
 }
 function beijingNow(){
   try{ return new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Shanghai"})); }catch(e){ return new Date(); }
@@ -2055,6 +2074,9 @@ function ctlInfo(){
 }
 function renderControl(){
   var info=ctlInfo();
+  /* 状态签名一变，旧状态的「已提示过」标记作废：新状态可以再提示一次，同一状态不重复弹 */
+  var sig=info.cls+"|"+info.raw;
+  if(S._ctlSig!==sig){ S._ctlSig=sig; S._statusToastKey=""; }
   [["ctlLight","ctlState","ctlMeta"],["stripLight","stripState","stripMeta"]].forEach(function(ids){
     var l=$(ids[0]), s=$(ids[1]), m=$(ids[2]); if(!l) return;
     l.className="biglight "+info.cls; s.textContent=info.label; m.textContent=info.meta;
@@ -2082,14 +2104,24 @@ function renderControl(){
   var tsc=$("tradeScAccount"); if(tsc) tsc.textContent=acctTxt;
   renderHome();
 }
+/* 状态提示只弹一次：同一状态签名（类别＋回传原文）只提示一次，
+   状态没变时连点刷新也只更新状态行，不再追加提示框 */
+function statusToastOnce(info, title, body, kind){
+  var key=info.cls+"|"+info.raw;
+  if(S._statusToastKey===key) return;
+  S._statusToastKey=key;
+  toast(title, body, kind);
+}
 function refreshRobotStatus(){
-  if(!S.gw.url){ toast("状态未知","未配置网关地址，查不到机器人状态。","err"); return Promise.resolve(false); }
+  /* 启动中／停止中：只显示状态行那一行（启动中 · 等网关确认…），不弹任何提示框 */
+  if(S.controlPending){ renderControl(); return Promise.resolve(false); }
+  if(!S.gw.url){ statusToastOnce({ cls:"unknown", raw:"未配置网关地址" },"状态未知","未配置网关地址，查不到机器人状态。","err"); return Promise.resolve(false); }
   return gwTest(true).then(function(ok){
     var info=ctlInfo(); renderControl();
-    if(!ok) toast("状态未知","网关未连接，无法确认机器人状态。","err");
-    else if(info.cls==="run"||info.cls==="deg") toast("机器人运行中","网关回传："+info.raw+"，按钮已变红显示「运行中 · 点我停止」。","ok");
-    else if(info.cls==="stop") toast("机器人已停机","网关回传："+info.raw,"");
-    else toast("状态仍未知","网关已连接，但回传状态是「"+info.raw+"」，未确认为运行中。","err");
+    if(!ok) statusToastOnce(info,"状态未知","网关未连接，无法确认机器人状态。","err");
+    else if(info.cls==="run"||info.cls==="deg") statusToastOnce(info,"机器人运行中","网关回传："+info.raw+"，按钮已变红显示「运行中 · 点我停止」。","ok");
+    else if(info.cls==="stop") statusToastOnce(info,"机器人已停机","网关回传："+info.raw,"");
+    else statusToastOnce(info,"状态仍未知","网关已连接，但回传状态是「"+info.raw+"」，未确认为运行中。","err");
     return ok;
   });
 }
@@ -2111,14 +2143,14 @@ function ctlSend(action, extra){
           var info=ctlInfo();
           if(action==="start"){
             if(info.cls==="run"||info.cls==="deg") toast("机器人已启动 · 运行中","网关回传："+info.raw+"。首页与交易页按钮已变红，状态灯已变绿。","ok");
-            else toast("启动未确认","指令已发到网关，但网关回传状态是「"+info.label+"」（"+info.raw+"），不算启动成功 — 先查机器人后端为何没回 running。","err");
+            else statusToastOnce(info,"启动未确认","指令已发到网关，但网关回传状态是「"+info.label+"」（"+info.raw+"），不算启动成功 — 先查机器人后端为何没回 running。","err");
           } else if(action==="safe_stop"){
             if(info.cls==="stop") toast("已安全停机","网关回传："+info.raw,"ok");
-            else toast("停机未确认","指令已发，但网关回传状态是「"+info.label+"」（"+info.raw+"）。","err");
+            else statusToastOnce(info,"停机未确认","指令已发，但网关回传状态是「"+info.label+"」（"+info.raw+"）。","err");
           } else {
             if(info.cls==="stop") toast("机器人已停止","已停新单，网关回传："+info.raw,"ok");
             else if(info.cls==="run"||info.cls==="deg") toast("停止未确认","指令已发，但网关仍回传运行中（"+info.raw+"）。","err");
-            else toast("停止结果未知","指令已发，网关回传状态是「"+info.label+"」（"+info.raw+"）。","err");
+            else statusToastOnce(info,"停止结果未知","指令已发，网关回传状态是「"+info.label+"」（"+info.raw+"）。","err");
           }
         });
     })
