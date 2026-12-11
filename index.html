@@ -603,7 +603,7 @@
             <button class="btn ghost" id="btnLogout">退出登录</button>
           </div>
           <div id="loginState" style="margin-top:11px"></div>
-          <p class="muted">登录请求只发到你自己的东京网关，由网关在服务器上登录 MT5：可切模拟／实盘／不同交易商。密码只在本次请求里传输，页面不保存、不落本地存储；登录成功后面版清空密码框。登录状态以网关 /api/status 回传为准。</p>
+          <p class="muted">登录请求只发到你自己的东京网关，由网关在服务器上登录 MT5：可切模拟／实盘／不同交易商。密码只在本次请求里传输，页面不保存、不落本地存储；登录成败都不自动清空已填的账号与密码框。登录状态以网关 /api/status 回传为准。</p>
         </div>
 
         <div class="panel">
@@ -715,7 +715,7 @@ var S = {
   struct:"fvg",
   sigVisible:{}, markerGroups:{},
   gw:{ url:"", token:"", connected:false, lastErr:"" },
-  account:null, control:{ state:"unknown", mode:"" },
+  account:null, loggedIn:false, control:{ state:"unknown", mode:"" },
   positions:[], orders:[], deals:[], history:[], equity:[], signals:[], signalLog:[],
   stratState:{}, council:[], quotes:{}, htab:"positions", startMode:"semi"
 };
@@ -1423,8 +1423,18 @@ function gwTest(silent){
     return false;
   });
 }
+/* 网关 /api/status 的登录判定：以 EA 桥回传的 logged_in 为准；
+   status 顶层平铺 login/balance（无 account 子对象）时也认已登录 */
+function statusLoggedIn(st){
+  if(!st) return false;
+  if(st.logged_in===true) return true;
+  var a=st.account||((st.login!==undefined||st.balance!==undefined)? st : null);
+  return !!(a && (a.login!==undefined && a.login!==null && a.login!==""));
+}
 function applyStatus(st){
   if(!st) return;
+  if(typeof st.logged_in==="boolean") S.loggedIn=st.logged_in;
+  else if(statusLoggedIn(st)) S.loggedIn=true;
   if(st.account) S.account=st.account;
   else if(st.balance!==undefined||st.login) S.account=st;
   if(st.control) S.control=st.control;
@@ -1855,12 +1865,11 @@ $("btnLogin").onclick=function(){
   $("loginState").innerHTML='<span class="muted"><span class="spin"></span> 登录中…正在经网关登录 '+esc(server)+'（约需 20–40 秒）</span>';
   loginViaGateway(server, login, pass, function(msg){ $("loginState").innerHTML='<span class="muted"><span class="spin"></span> '+esc(msg)+'</span>'; })
     .then(function(r){
-      $("loginPass").value=""; /* password never kept */
       if(r&&(r.account||r.login)) applyStatus({ account:r.account||r });
       toast("登录请求已回执","以网关状态为准，正在刷新账户信息。","ok");
       gwSync();
     })
-    .catch(function(e){ $("loginPass").value=""; $("loginState").innerHTML='<div class="risk bad"><span class="rdot r"></span><div><b>登录失败</b>'+esc(e.message)+'</div></div>'; });
+    .catch(function(e){ $("loginState").innerHTML='<div class="risk bad"><span class="rdot r"></span><div><b>登录失败</b>'+esc(e.message)+'</div></div>'; });
 };
 $("btnLogout").onclick=function(){
   if(!needGw()) return;
@@ -1987,29 +1996,41 @@ $("btnGateLogin").onclick=function(){
   var server=gateServerVal(), login=$("gateAccount").value.trim(), pass=$("gatePass").value;
   var url=$("gateGwUrl").value.trim(), token=$("gateToken").value.trim();
   if(!server){ gateErr("服务器没填","先选交易商服务器；列表里没有就选「其他服务器（手填）」。"); return; }
-  if(!login||!pass){ gateErr("账号密码不全","账号和密码都要填。"); return; }
   if(!url){ gateErr("网关地址为空","网关地址已预填东京网关，被清空时填回来再登录。"); return; }
   if(!token){ gateErr("网关令牌没填","令牌填一次存本机，之后打开自动带出。"); return; }
   S.gw.url=url; S.gw.token=token;
   try{
     localStorage.setItem("mt5gw_url",url); localStorage.setItem("mt5gw_token",token);
-    localStorage.setItem("mt5_login_server",server); localStorage.setItem("mt5_login_account",login);
+    localStorage.setItem("mt5_login_server",server); if(login) localStorage.setItem("mt5_login_account",login);
   }catch(e){}
   $("gwUrl").value=url; $("gwToken").value=token;
   var si=$("loginServer"); if(si) si.value=server;
-  var ai=$("loginAccount"); if(ai) ai.value=login;
-  var btn=$("btnGateLogin"); btn.disabled=true; btn.textContent="登录中…";
-  gateMsg('<span class="muted"><span class="spin"></span> 登录中…正在连接网关并登录 '+esc(server)+'（约需 20–40 秒）</span>');
+  var ai=$("loginAccount"); if(ai&&login) ai.value=login;
+  var btn=$("btnGateLogin"); btn.disabled=true; btn.textContent="检查登录状态…";
+  gateMsg('<span class="muted"><span class="spin"></span> 正在查网关登录状态…</span>');
+  /* 先查 /api/status：网关（EA 桥）已登录就直接进交易页，不再要求填密码 */
   gwFetch("/api/status").then(function(st){
     S.gw.connected=true; S.gw.lastErr=""; applyStatus(st); setGwState("on","网关已连接"); renderRisk();
+    var a=st.account||((st.login!==undefined||st.balance!==undefined)? st : null);
+    if(statusLoggedIn(st) && (!login || !a || a.login===undefined || String(a.login)===String(login))){
+      btn.disabled=false; btn.textContent="登录 → 进交易页";
+      toast("网关已登录","账户 "+(a&&a.login?a.login:"")+" 已在网关登录，直接进入交易页。","ok");
+      enterApp();
+      return null;
+    }
+    if(!login||!pass) throw new Error("网关未登录：账号和密码都要填。");
+    btn.textContent="登录中…";
+    gateMsg('<span class="muted"><span class="spin"></span> 登录中…正在连接网关并登录 '+esc(server)+'（约需 20–40 秒）</span>');
     return loginViaGateway(server, login, pass, function(msg){ gateMsg('<span class="muted"><span class="spin"></span> '+esc(msg)+'</span>'); });
   }).then(function(r){
-    $("gatePass").value=""; btn.disabled=false; btn.textContent="登录 → 进交易页";
+    if(r===null) return; /* 已登录直进，已在上一步处理 */
+    btn.disabled=false; btn.textContent="登录 → 进交易页";
     if(r&&(r.account||r.login)) applyStatus({ account:r.account||r });
     toast("登录成功","已进入交易页，余额 / 持仓以网关回传为准。","ok");
     enterApp();
   }).catch(function(e){
-    $("gatePass").value=""; btn.disabled=false; btn.textContent="登录 → 进交易页";
+    /* 失败只报错：密码框与已保存账号都不清空，改完直接重试 */
+    btn.disabled=false; btn.textContent="登录 → 进交易页";
     gateErr("登录失败", e.message+"。检查：服务器与账户类型是否对上（模拟户选 DOOTECHNOLOGY-DEMO、实盘户选 DooTechnology-Live）、账号密码、网关令牌。");
   });
 };
@@ -2028,15 +2049,16 @@ setInterval(function(){ loadCandles().catch(function(){}); }, 30000);
 setInterval(pollSpot, 15000);
 setInterval(function(){ if(S.gw.connected) gwSync(); }, 6000);
 gatePrefill();
-showGate();
+/* 打开先查网关 /api/status：EA 桥已登录（logged_in=true）直接进交易页，不弹登录页；
+   只有确认未登录（或网关连不上、令牌未填）才显示登录页 */
 if(S.gw.url && S.gw.token){
-  gateMsg('<span class="muted"><span class="spin"></span> 正在检查上次登录状态…</span>');
+  setGwState("mid","检查登录状态…");
   gwTest(true).then(function(ok){
-    if(ok && S.account && (S.account.login||S.account.server)){ enterApp(); return; }
-    if(ok){ gateMsg('<div class="risk warn"><span class="rdot a"></span><div><b>网关在线，但 MT5 未登录</b>服务器、账号已带出，填密码点登录即可。</div></div>'); }
-    else{ gateMsg('<div class="risk warn"><span class="rdot a"></span><div><b>网关未连接</b>'+esc(S.gw.lastErr||"网关无响应")+'。字段已按上次带出，网关恢复后点登录即可。</div></div>'); }
+    if(ok && (S.loggedIn || statusLoggedIn({ account:S.account }))){ enterApp(); return; }
+    if(ok){ showGate(); gateMsg('<div class="risk warn"><span class="rdot a"></span><div><b>网关在线，但 MT5 未登录</b>服务器、账号已带出，填密码点登录即可。</div></div>'); }
+    else{ showGate(); gateMsg('<div class="risk warn"><span class="rdot a"></span><div><b>网关未连接</b>'+esc(S.gw.lastErr||"网关无响应")+'。字段已按上次带出，网关恢复后点登录即可。</div></div>'); }
   });
-} else { setGwState("off","网关未连接"); }
+} else { setGwState("off","网关未连接"); showGate(); }
 </script>
 </body>
 </html>
