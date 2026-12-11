@@ -259,7 +259,7 @@
     <div id="loginGate" role="dialog" aria-label="登录交易账户">
       <div class="gate-card">
         <h2 class="disp">登录交易账户</h2>
-        <p class="gate-sub">交易商服务器、账号、密码、网关令牌在这一页填完，点登录直接进交易页。已登录且网关仍在线时，打开自动跳过本页。</p>
+        <p class="gate-sub">交易商服务器、账号、密码、网关令牌在这一页填完，点登录直接进交易页。已在本机登录过的，打开直接进交易页，网关状态在后台核对，网关一时连不上不会再把你拦在这一页。</p>
         <div style="display:grid;gap:11px">
           <div><label class="f" for="gateServer">交易商服务器</label>
             <select class="in mono" id="gateServer">
@@ -278,6 +278,8 @@
         </div>
         <div id="gateMsg" style="margin-top:12px"></div>
         <button class="btn cy block" id="btnGateLogin" style="margin-top:14px;min-height:3.2rem;font-size:16px">登录 → 进交易页</button>
+        <button class="btn block" id="btnGateEnter" style="margin-top:10px">EA 桥已登录 → 直接进交易页</button>
+        <p class="muted" style="margin:10px 0 0">登录状态保存在东京服务器的 EA 桥里，不在这张网页里：那边已登录时，就算这里一时连不上网关（Load failed），点上面这颗钮先进交易页，页面会在后台自动重连，连上后自动同步余额 / 持仓 / 历史。</p>
         <p class="muted" style="margin:12px 0 0">服务器要和账户类型对上：模拟户选 DOOTECHNOLOGY-DEMO，实盘户选 DooTechnology-Live，对不上登不进去。密码只发给你的东京网关登录 MT5，不存本机；服务器、账号、令牌只存这台设备，下次打开自动带出。</p>
       </div>
     </div>
@@ -722,9 +724,13 @@ var S = {
 STRATEGIES.forEach(function(s){ S.sigVisible[s.id]=true; });
 var DEFAULT_GW_URL="https://wed-beverages-legacy-lucky.trycloudflare.com";
 try{
-  S.gw.url = localStorage.getItem("mt5gw_url")||DEFAULT_GW_URL;
+  var _storedUrl = localStorage.getItem("mt5gw_url")||"";
+  /* trycloudflare 快速隧道地址每次重启都会变：本机存的隧道地址若与当前预填不一致，
+     必是旧版预填的失效地址——丢弃并跟随当前预填，否则改了预填也永远连旧地址 */
+  var _staleTunnel = !!_storedUrl && /\.trycloudflare\.com/i.test(_storedUrl) && _storedUrl.replace(/\/+$/,"")!==DEFAULT_GW_URL;
+  S.gw.url = (_storedUrl && !_staleTunnel)? _storedUrl : DEFAULT_GW_URL;
   S.gw.token = localStorage.getItem("mt5gw_token")||"";
-  if(!localStorage.getItem("mt5gw_url")) localStorage.setItem("mt5gw_url", S.gw.url);
+  if(localStorage.getItem("mt5gw_url")!==S.gw.url) localStorage.setItem("mt5gw_url", S.gw.url);
 }catch(e){ S.gw.url=DEFAULT_GW_URL; S.gw.token=""; }
 
 /* ================= risk panel ================= */
@@ -1354,7 +1360,7 @@ function gwFetch(path, opts){
         return data;
       });
     })
-    .catch(function(e){ clearTimeout(to); if(e.name==="AbortError") throw new Error("连接超时（"+Math.round(timeout/1000)+" 秒无响应）"); if(e.message&&e.message.indexOf("网关返回 HTTP")===0) throw e; throw new Error("网关无响应："+e.message); });
+    .catch(function(e){ clearTimeout(to); if(e.name==="AbortError") throw new Error("连接超时（"+Math.round(timeout/1000)+" 秒无响应）"); if(e.message&&e.message.indexOf("网关返回 HTTP")===0) throw e; var raw=(e&&e.message)||String(e); if(/load failed|failed to fetch|networkerror|network request failed/i.test(raw)) raw="网络连不上网关（"+raw+"）：多为隧道掉线或手机网络切换，页面会在后台自动重连"; throw new Error("网关无响应："+raw); });
 }
 /* ---- 交易商登录：请求超时 60 秒；网关回 202（已受理、登录中）时轮询 /api/status 直到成功或失败 ---- */
 function sleepMs(ms){ return new Promise(function(res){ setTimeout(res, ms); }); }
@@ -1402,11 +1408,17 @@ function setGwState(state, msg){
 function gwTest(silent){
   if(!S.gw.url){ S.gw.lastErr="未填网关地址"; if(!silent){ setGwState("off","网关未配置"); toast("未填网关地址","先在设置页填网关地址再测试连接。","err"); } return Promise.resolve(false); }
   setGwState("mid","连接中…");
-  return gwFetch("/api/status").then(function(st){
+  return gwFetch("/api/status",{ timeout:20000 }).then(function(st){
     S.gw.connected=true; S.gw.lastErr="";
     applyStatus(st);
     setGwState("on","网关已连接");
     renderRisk();
+    /* 登录页还开着且 EA 桥已登录：直接进交易页，不再让用户填密码 */
+    if($("loginGate").classList.contains("open") && statusLoggedIn(st)){
+      toast("网关已登录","账户已在网关（EA 桥）登录，直接进入交易页。","ok");
+      enterApp();
+      return true;
+    }
     /* 网关一通，图表与行情立即切交易商源 */
     pollQuotes();
     loadCandles().catch(function(){});
@@ -2008,8 +2020,12 @@ $("btnGateLogin").onclick=function(){
   var ai=$("loginAccount"); if(ai&&login) ai.value=login;
   var btn=$("btnGateLogin"); btn.disabled=true; btn.textContent="检查登录状态…";
   gateMsg('<span class="muted"><span class="spin"></span> 正在查网关登录状态…</span>');
-  /* 先查 /api/status：网关（EA 桥）已登录就直接进交易页，不再要求填密码 */
-  gwFetch("/api/status").then(function(st){
+  /* 先查 /api/status：网关（EA 桥）已登录就直接进交易页，不再要求填密码；
+     一次网络失败（Load failed 多为隧道/网络瞬断）先自动重试一次再报错 */
+  gwFetch("/api/status",{ timeout:20000 }).catch(function(){
+    gateMsg('<span class="muted"><span class="spin"></span> 网关没回应，3 秒后自动重试一次…</span>');
+    return sleepMs(3000).then(function(){ return gwFetch("/api/status",{ timeout:20000 }); });
+  }).then(function(st){
     S.gw.connected=true; S.gw.lastErr=""; applyStatus(st); setGwState("on","网关已连接"); renderRisk();
     var a=st.account||((st.login!==undefined||st.balance!==undefined)? st : null);
     if(statusLoggedIn(st) && (!login || !a || a.login===undefined || String(a.login)===String(login))){
@@ -2031,8 +2047,28 @@ $("btnGateLogin").onclick=function(){
   }).catch(function(e){
     /* 失败只报错：密码框与已保存账号都不清空，改完直接重试 */
     btn.disabled=false; btn.textContent="登录 → 进交易页";
-    gateErr("登录失败", e.message+"。检查：服务器与账户类型是否对上（模拟户选 DOOTECHNOLOGY-DEMO、实盘户选 DooTechnology-Live）、账号密码、网关令牌。");
+    var hint=/无响应|超时/.test(e.message)? "若 EA 桥那边其实已经登录，点下方「直接进交易页」先进去，页面会在后台自动重连并同步。" : "";
+    gateErr("登录失败", e.message+"。检查：服务器与账户类型是否对上（模拟户选 DOOTECHNOLOGY-DEMO、实盘户选 DooTechnology-Live）、账号密码、网关令牌。"+hint);
   });
+};
+$("btnGateEnter").onclick=function(){
+  /* 直进交易页：EA 桥登录态在服务器上，本页连不上网关不等于没登录。
+     先把当前字段存本机，进 App 后后台自动重连，连上且已登录自动同步 */
+  var server=gateServerVal(), login=$("gateAccount").value.trim();
+  var url=$("gateGwUrl").value.trim(), token=$("gateToken").value.trim();
+  if(url) S.gw.url=url;
+  if(token) S.gw.token=token;
+  try{
+    if(url) localStorage.setItem("mt5gw_url",url);
+    if(token) localStorage.setItem("mt5gw_token",token);
+    if(server) localStorage.setItem("mt5_login_server",server);
+    if(login) localStorage.setItem("mt5_login_account",login);
+  }catch(e){}
+  if(url) $("gwUrl").value=url;
+  if(token) $("gwToken").value=token;
+  toast("已进交易页","网关在后台自动重连；连上且 EA 桥已登录会自动同步余额、持仓与历史。","ok");
+  enterApp();
+  if(S.gw.url&&S.gw.token){ setGwState("mid","连接中…"); bootGwCheck(0); }
 };
 ["gateAccount","gatePass","gateToken","gateGwUrl","gateServerCustom"].forEach(function(id){
   $(id).addEventListener("keydown", function(ev){ if(ev.key==="Enter") $("btnGateLogin").click(); });
@@ -2049,14 +2085,39 @@ setInterval(function(){ loadCandles().catch(function(){}); }, 30000);
 setInterval(pollSpot, 15000);
 setInterval(function(){ if(S.gw.connected) gwSync(); }, 6000);
 gatePrefill();
-/* 打开先查网关 /api/status：EA 桥已登录（logged_in=true）直接进交易页，不弹登录页；
-   只有确认未登录（或网关连不上、令牌未填）才显示登录页 */
-if(S.gw.url && S.gw.token){
+/* 后台自动重连：网关掉线时每 15 秒重试一次，恢复后自动同步，不用刷新页面、不用重登 */
+setInterval(function(){ if(!S.gw.connected && S.gw.url && S.gw.token) gwTest(true); }, 15000);
+/* 后台核对网关登录态（用户已在交易页时调用）：失败自动重试，连上后按结果处理 */
+function bootGwCheck(tries){
+  gwTest(true).then(function(ok){
+    if(ok){
+      if(S.loggedIn || statusLoggedIn({ account:S.account })){
+        toast("网关已连接","EA 桥已登录，余额 / 持仓 / 历史已同步。","ok");
+      } else if(!$("loginGate").classList.contains("open")){
+        /* 网关在线但 MT5 确实没登录：这时才需要登录页 */
+        showGate();
+        gateMsg('<div class="risk warn"><span class="rdot a"></span><div><b>网关在线，但 MT5 未登录</b>服务器、账号已带出，填密码点登录即可；也可以点「直接进交易页」先看行情。</div></div>');
+      }
+      return;
+    }
+    if(tries<2) setTimeout(function(){ bootGwCheck(tries+1); }, 5000);
+  });
+}
+var hasSavedLogin=false;
+try{ hasSavedLogin=!!(localStorage.getItem("mt5_login_account") && localStorage.getItem("mt5_login_server")); }catch(e){}
+if(hasSavedLogin){
+  /* 本机登录过：EA 桥登录态保存在服务器上，不在这张网页里——
+     直接进交易页，网关状态后台核对；网关一时连不上（Load failed）不再拦人 */
+  enterApp();
+  if(S.gw.url && S.gw.token){ setGwState("mid","连接中…"); bootGwCheck(0); }
+  else setGwState("off","网关未连接");
+} else if(S.gw.url && S.gw.token){
+  /* 首次使用：先查网关 /api/status，EA 桥已登录直接进交易页；确认未登录才显示登录页 */
   setGwState("mid","检查登录状态…");
   gwTest(true).then(function(ok){
     if(ok && (S.loggedIn || statusLoggedIn({ account:S.account }))){ enterApp(); return; }
     if(ok){ showGate(); gateMsg('<div class="risk warn"><span class="rdot a"></span><div><b>网关在线，但 MT5 未登录</b>服务器、账号已带出，填密码点登录即可。</div></div>'); }
-    else{ showGate(); gateMsg('<div class="risk warn"><span class="rdot a"></span><div><b>网关未连接</b>'+esc(S.gw.lastErr||"网关无响应")+'。字段已按上次带出，网关恢复后点登录即可。</div></div>'); }
+    else{ showGate(); gateMsg('<div class="risk warn"><span class="rdot a"></span><div><b>网关未连接</b>'+esc(S.gw.lastErr||"网关无响应")+'。字段已按上次带出，网关恢复后点登录即可；EA 桥已登录的也可以点「直接进交易页」先进去等自动重连。</div></div>'); }
   });
 } else { setGwState("off","网关未连接"); showGate(); }
 </script>
