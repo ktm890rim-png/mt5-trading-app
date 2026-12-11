@@ -108,7 +108,7 @@
       #structCanvas{ position:absolute; inset:0; pointer-events:none; z-index:3; }
       #chartSub{ width:100%; height:118px; border-top:1px solid var(--line); }
       @media(min-width:900px){ #chartMain{ height:430px; } }
-      .chartwrap{ background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; margin-bottom:12px; }
+      .chartwrap{ background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; margin-bottom:12px; position:relative; }
       .charttools{ padding:10px 12px; border-bottom:1px solid var(--line); display:flex; flex-direction:column; gap:8px; }
       .ohlc{ display:flex; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--dim); padding:8px 12px; border-bottom:1px solid var(--line); background:var(--bg2); }
       .ohlc b{ color:var(--txt); font-weight:500; }
@@ -118,6 +118,33 @@
       #markerDetail b{ font-size:13px; }
       #markerDetail .mdrow{ display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; }
       #markerDetail .x{ float:right; background:transparent; border:0; color:var(--dim); font-size:15px; min-height:1.6rem; }
+
+      /* ---------- AI chart assistant ---------- */
+      #aiFab{ position:absolute; right:12px; bottom:12px; z-index:6; display:inline-flex; align-items:center; gap:6px; background:rgba(34,211,238,.16); border:1px solid rgba(34,211,238,.6); color:var(--cyan2); border-radius:999px; padding:0 14px; min-height:2.5rem; font-weight:700; font-size:13px; box-shadow:0 8px 22px rgba(0,0,0,.45); }
+      #aiFab svg{ width:16px; height:16px; flex:none; }
+      #aiPanel{ position:fixed; right:12px; bottom:calc(var(--nav-h) + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 12px); z-index:80; width:min(410px, calc(100vw - 24px)); max-height:min(74vh, 660px); display:none; flex-direction:column; background:#0a1322; border:1px solid var(--line2); border-radius:16px; box-shadow:0 18px 50px rgba(0,0,0,.6); overflow:hidden; }
+      #aiPanel.open{ display:flex; }
+      .aihead{ display:flex; align-items:center; gap:10px; padding:11px 13px; border-bottom:1px solid var(--line); background:var(--panel2); }
+      .aihead b{ font-size:14.5px; display:block; }
+      .aihead span{ font-size:11px; color:var(--dim); }
+      .aihead .iconbtn{ margin-left:auto; width:34px; height:34px; min-height:34px; flex:none; }
+      .aiquick{ display:flex; gap:6px; flex-wrap:wrap; padding:9px 12px 3px; }
+      .aiquick button{ background:var(--bg2); border:1px solid var(--line2); color:var(--dim); border-radius:999px; padding:0 10px; font-size:12px; min-height:1.9rem; }
+      .aiquick button:active{ color:var(--cyan2); border-color:rgba(34,211,238,.5); }
+      #aiMsgs{ overflow-y:auto; padding:10px 12px; display:flex; flex-direction:column; gap:9px; }
+      .aimsg{ border-radius:12px; padding:9px 11px; font-size:13px; line-height:1.65; word-break:break-word; }
+      .aimsg.user{ align-self:flex-end; max-width:92%; background:rgba(34,211,238,.13); border:1px solid rgba(34,211,238,.35); }
+      .aimsg.ai{ align-self:flex-start; width:100%; background:var(--panel2); border:1px solid var(--line); }
+      .aimsg ul{ margin:5px 0 0; padding-left:17px; color:var(--dim); }
+      .aimsg ul b, .aimsg b{ color:var(--txt); font-weight:600; }
+      .aimsg .arow{ display:flex; gap:8px; margin-top:9px; flex-wrap:wrap; }
+      .aimsg .arow .btn{ flex:1; }
+      .aicode{ background:#050a13; border:1px solid var(--line); border-radius:9px; padding:9px; font-size:11px; line-height:1.55; overflow:auto; white-space:pre; color:#bfe3ff; margin:8px 0 0; max-height:260px; font-family:"IBM Plex Mono",ui-monospace,monospace; }
+      .aiconfirm{ border:1px solid rgba(255,178,36,.55); background:rgba(255,178,36,.06); border-radius:10px; padding:9px 10px; margin-top:8px; font-size:12.5px; }
+      .aiinput{ display:flex; gap:8px; padding:10px 12px; border-top:1px solid var(--line); }
+      .aiinput .in{ flex:1; min-width:0; }
+      .aiinput .btn{ flex:none; }
+      .ainote{ margin:0; padding:0 12px 10px; font-size:11px; color:var(--dim2); line-height:1.6; }
 
       /* ---------- forms & buttons ---------- */
       label.f{ display:block; font-size:12px; color:var(--dim); margin:0 0 5px; }
@@ -366,6 +393,28 @@
           <div id="chartMainWrap"><div id="chartMain"></div><canvas id="structCanvas"></canvas></div>
           <div id="chartSub"></div>
           <div class="srcnote" id="srcNote">行情源：<b style="color:var(--green)">交易商行情（主）</b> — 经网关 <span class="mono">GET /api/candles</span>（M1/M5/M15/H1）＋ <span class="mono">GET /api/quotes</span> 取经纪商 XAUUSD.c K 线与 Bid/Ask，与实盘下单同源；顶部「现货参考」为 gold-api 国际现货金价，仅作对照。网关断线时才切 <b>Bitget 合约行情（备用）</b> 并在此标注，H4/D1 网关暂无此周期时亦走 Bitget 备用并标注。持仓线来自 MT5 网关实盘/模拟账户：每单成本线／同品种均价线／止损线（标风险金额）／止盈线（标潜在盈利）／保本线，浮盈亏随交易商现价实时跳动，改 SL/TP 后线立刻跟动；挂单走灰虚线。策略信号三角＋中文名标签来自网关信号日志，同向同点自动合成「共振×N」，点标记看参与策略。结构层（FVG／订单块／IRL·ERL·CRT）由本页按当前 K 线计算，只作结构参考，不是信号源。</div>
+          <button id="aiFab" aria-label="打开 AI 图表助手"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/><path d="M19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z"/></svg>AI 助手</button>
+        </div>
+        <div id="aiPanel" role="dialog" aria-label="AI 图表助手">
+          <div class="aihead">
+            <div><b>AI 图表助手</b><span>本地引擎 · 读真实 K 线与持仓计算，不编数</span></div>
+            <button class="iconbtn" id="aiClose" aria-label="关闭助手">✕</button>
+          </div>
+          <div class="aiquick" id="aiQuick">
+            <button data-q="多周期分析">多周期分析</button>
+            <button data-q="给我一个交易计划">交易计划</button>
+            <button data-q="画支撑阻力">画支撑阻力</button>
+            <button data-q="画趋势线">趋势线</button>
+            <button data-q="标出FVG和订单块">FVG·订单块</button>
+            <button data-q="写一个EMA金叉死叉指标">写指标</button>
+            <button data-q="看我的持仓">我的持仓</button>
+          </div>
+          <div id="aiMsgs"></div>
+          <div class="aiinput">
+            <input class="in" id="aiText" type="text" placeholder="问行情、画线，或直接说：切到H1 / 买入0.01手 / 平掉多单" autocomplete="off" />
+            <button class="btn cy" id="aiSend">发送</button>
+          </div>
+          <p class="ainote">画线、切周期、开关图层、分析直接执行；下单 / 平仓在风控范围内（0.01–0.03 手、必带硬止损、日熔断、特殊时段不开新单）自动执行，不逐单问你。只有改手动单、超出手数 / 风险范围才弹确认。</p>
         </div>
 
         <div class="grid2">
@@ -1150,7 +1199,7 @@ function drawStruct(){
   var dpr=window.devicePixelRatio||1;
   if(cv.width!==W*dpr||cv.height!==H*dpr){ cv.width=W*dpr; cv.height=H*dpr; cv.style.width=W+"px"; cv.style.height=H+"px"; }
   var ctx=cv.getContext("2d"); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
-  if(S.struct==="off") return;
+  if(S.struct==="off"){ drawAiArt(ctx,W,H); return; }
   var ts=chart.timeScale();
   function X(t){ var x=ts.timeToCoordinate(t); return x===null? null:x; }
   function Y(p){ var y=candleSeries.priceToCoordinate(p); return y===null? null:y; }
@@ -1178,6 +1227,7 @@ function drawStruct(){
     r.irl.forEach(function(s){ hline(s.price, s.t0, "rgba(125,144,173,.8)", s.kind); });
     if(r.crt){ hline(r.crt.hi, r.crt.t0, "rgba(255,209,102,.8)", "CRT 高"); hline(r.crt.lo, r.crt.t0, "rgba(255,209,102,.8)", "CRT 低"); }
   }
+  drawAiArt(ctx,W,H);
 }
 
 /* ---- markers: strategy signals (resonance-merged) + open/close ---- */
@@ -1987,6 +2037,638 @@ document.querySelectorAll("#structSeg button").forEach(function(b){ b.onclick=fu
   document.querySelectorAll("#structSeg button").forEach(function(x){ x.classList.remove("on"); });
   b.classList.add("on"); S.struct=b.getAttribute("data-struct"); drawStruct();
 }; });
+
+/* ================= AI chart assistant =================
+   本地引擎：所有数字来自当前真实 K 线（S.candles / 按周期现拉）与网关真实持仓，不编造。
+   执行口径（用户定）：画线/切周期/开关图层/分析直接做；下单平仓在风控范围内
+   （0.01–0.03 手、必带硬止损、日熔断、特殊时段不开新单）自动执行；
+   只有改/平手动单、手数或单笔风险超范围才在对话里弹确认。 */
+S.aiDrawings=[];
+var aiWelcomed=false, aiPendingConfirm=null, aiLastCode="", aiLastCodeName="indicator.pine", aiLastPlan=null;
+function tfLabel(tf){ return {"1m":"M1","5m":"M5","15m":"M15","1H":"H1","4H":"H4","1D":"D1"}[tf]||tf; }
+function chartSymbol(){ return S.symbol==="XAUUSDT"? BROKER_SYMBOL : symMeta(S.symbol).name; }
+function aiSrcLbl(){ return S.candleSource==="broker"? "交易商" : "Bitget 备用"; }
+function aiScroll(){ var m=$("aiMsgs"); m.scrollTop=m.scrollHeight; }
+function aiSay(html){
+  var d=document.createElement("div"); d.className="aimsg ai"; d.innerHTML=html;
+  $("aiMsgs").appendChild(d); aiScroll(); return d;
+}
+function aiUserSay(t){
+  var d=document.createElement("div"); d.className="aimsg user"; d.textContent=t;
+  $("aiMsgs").appendChild(d); aiScroll();
+}
+function aiConfirm(html, run){
+  aiPendingConfirm=run;
+  aiSay(html+'<div class="aiconfirm">这一步超出自动执行范围，需要你确认后才动。<div class="arow"><button class="btn cy sm" data-ai-act="cf-yes">确认执行</button><button class="btn ghost sm" data-ai-act="cf-no">取消</button></div></div>');
+}
+/* ---- indicator math on arbitrary candle arrays (reuses ema/rsiCalc/macdCalc) ---- */
+function aiAnalyze(d){
+  var last=d[d.length-1];
+  var e20=ema(d,20), e50=ema(d,50);
+  var v20=e20[e20.length-1].value, v50=e50[e50.length-1].value;
+  var rA=rsiCalc(d), rsiV=rA.length? rA[rA.length-1].value : 50;
+  var m=macdCalc(d), mh=m.hist.length? m.hist[m.hist.length-1].value : 0;
+  var trs=[]; for(var i=Math.max(1,d.length-14);i<d.length;i++){ trs.push(Math.max(d[i].high-d[i].low, Math.abs(d[i].high-d[i-1].close), Math.abs(d[i].low-d[i-1].close))); }
+  var atr=trs.length? trs.reduce(function(a,b){ return a+b; },0)/trs.length : 0;
+  var win=d.slice(-60), hi=Math.max.apply(null, win.map(function(c){ return c.high; })), lo=Math.min.apply(null, win.map(function(c){ return c.low; }));
+  var score=0, reasons=[];
+  if(last.close>v20&&v20>v50){ score+=2; reasons.push("价格在 EMA20/50 上方、均线多头排列，<b>趋势偏多</b>"); }
+  else if(last.close<v20&&v20<v50){ score-=2; reasons.push("价格在 EMA20/50 下方、均线空头排列，<b>趋势偏空</b>"); }
+  else reasons.push("均线缠绕，<b>趋势未定型</b>");
+  if(rsiV>70){ score-=1; reasons.push("RSI "+rsiV.toFixed(0)+" 超买，<b>追多风险高</b>"); }
+  else if(rsiV<30){ score+=1; reasons.push("RSI "+rsiV.toFixed(0)+" 超卖，<b>有反弹动能</b>"); }
+  else reasons.push("RSI "+rsiV.toFixed(0)+" 中性区");
+  if(mh>0){ score+=1; reasons.push("MACD 柱为正，<b>短线动量向上</b>"); } else { score-=1; reasons.push("MACD 柱为负，<b>短线动量向下</b>"); }
+  reasons.push("ATR(14) <b>"+fmt(atr)+"</b>；近 60 根压力 <b>"+fmt(hi)+"</b> / 支撑 <b>"+fmt(lo)+"</b>");
+  var dir= score>=2? "偏多" : score<=-2? "偏空" : "震荡观望";
+  return { score:score, dir:dir, reasons:reasons, e20:v20, e50:v50, rsi:rsiV, macdH:mh, atr:atr, hi:hi, lo:lo, last:last };
+}
+function aiAnalysisHtml(tf, a, n, extraBtn){
+  var cls= a.score>=2? "up" : a.score<=-2? "down" : "";
+  return '<b>'+tfLabel(tf)+' · <span class="'+cls+'">'+a.dir+'</span></b> <span style="color:var(--dim)">评分 '+a.score+' · '+n+' 根 K 线</span>'+
+    '<ul>'+a.reasons.map(function(r){ return "<li>"+r+"</li>"; }).join("")+"</ul>"+
+    '<div style="color:var(--dim);margin-top:5px">现价 <b style="color:var(--txt)">'+fmt(a.last.close)+'</b> · EMA20 '+fmt(a.e20)+' · EMA50 '+fmt(a.e50)+' · RSI '+a.rsi.toFixed(1)+'</div>'+(extraBtn||"");
+}
+function mapBgCandles(rows){
+  return rows.map(function(r){ return { time:Math.floor(Number(r[0])/1000), open:+r[1], high:+r[2], low:+r[3], close:+r[4], vol:+r[5] }; })
+    .sort(function(a,b){ return a.time-b.time; });
+}
+function fetchCandlesFor(tf){
+  var bl=TF_TO_BROKER[tf];
+  if(S.gw.connected&&bl&&S.symbol==="XAUUSDT"){
+    return gwFetch("/api/candles?symbol="+encodeURIComponent(BROKER_SYMBOL)+"&tf="+encodeURIComponent(bl)+"&limit=220")
+      .then(function(d){ var rows=parseBrokerCandlesPayload(d); if(rows.length>=10) return rows; throw new Error("网关 K 线为空"); })
+      .catch(function(){ return bgFetch("/mix/market/candles?symbol="+S.symbol+"&productType=USDT-FUTURES&granularity="+tf+"&limit=220").then(mapBgCandles); });
+  }
+  return bgFetch("/mix/market/candles?symbol="+S.symbol+"&productType=USDT-FUTURES&granularity="+tf+"&limit=220").then(mapBgCandles);
+}
+/* ---- swings / support-resistance from real candles ---- */
+function aiSwings(d, win){
+  var w=d.slice(-(win||120)), highs=[], lows=[];
+  for(var i=2;i<w.length-2;i++){
+    if(w[i].high>w[i-1].high&&w[i].high>w[i-2].high&&w[i].high>=w[i+1].high&&w[i].high>=w[i+2].high) highs.push({ time:w[i].time, price:w[i].high });
+    if(w[i].low<w[i-1].low&&w[i].low<w[i-2].low&&w[i].low<=w[i+1].low&&w[i].low<=w[i+2].low) lows.push({ time:w[i].time, price:w[i].low });
+  }
+  return { highs:highs, lows:lows };
+}
+function aiSR(){
+  var a=aiAnalyze(S.candles);
+  var price=S.lastPrice||a.last.close;
+  var sw=aiSwings(S.candles,120);
+  var res=sw.highs.filter(function(s){ return s.price>price; }).sort(function(x,y){ return x.price-y.price; })[0];
+  var sup=sw.lows.filter(function(s){ return s.price<price; }).sort(function(x,y){ return y.price-x.price; })[0];
+  if(!res) res={ price:a.hi, time:null };
+  if(!sup) sup={ price:a.lo, time:null };
+  return { res:res, sup:sup, price:price, atr:a.atr };
+}
+/* ---- drawings on the chart overlay canvas ---- */
+function drawAiArt(ctx,W,H){
+  var list=S.aiDrawings||[]; if(!list.length||!chart||!candleSeries) return;
+  var ts=chart.timeScale();
+  function X(t){ if(t===null||t===undefined) return 0; var x=ts.timeToCoordinate(t); return x===null? null:x; }
+  function Y(p){ var y=candleSeries.priceToCoordinate(p); return y===null? null:y; }
+  list.forEach(function(dr){
+    if(dr.type==="hline"){
+      var y=Y(dr.price); if(y===null) return;
+      ctx.strokeStyle=dr.color; ctx.setLineDash([8,4]); ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle=dr.color; ctx.font="bold 10.5px sans-serif"; ctx.fillText(dr.label+" "+fmt(dr.price), 6, y-5);
+    } else if(dr.type==="zone"){
+      var x0=X(dr.t0); if(x0===null) x0=0;
+      var yT=Y(dr.top), yB=Y(dr.bot); if(yT===null||yB===null) return;
+      ctx.fillStyle=dr.fill; ctx.fillRect(Math.max(0,x0), Math.min(yT,yB), W-Math.max(0,x0), Math.max(2,Math.abs(yB-yT)));
+      ctx.fillStyle=dr.color; ctx.font="bold 10.5px sans-serif";
+      ctx.fillText(dr.label+" "+fmt(dr.bot)+"–"+fmt(dr.top), Math.max(0,x0)+5, Math.min(yT,yB)+12);
+    } else if(dr.type==="trend"){
+      var x1=X(dr.t1), x2=X(dr.t2), y1=Y(dr.p1), y2=Y(dr.p2);
+      if(x1===null||y1===null||y2===null) return;
+      if(x2===null) x2=W;
+      var ye= x2!==x1? y1+(y2-y1)*(W-x1)/(x2-x1) : y2;
+      ctx.strokeStyle=dr.color; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(W,ye); ctx.stroke(); ctx.lineWidth=1;
+      ctx.fillStyle=dr.color; ctx.beginPath(); ctx.arc(x1,y1,3,0,7); ctx.arc(x2,y2,3,0,7); ctx.fill();
+      ctx.font="bold 10.5px sans-serif"; ctx.fillText(dr.label, Math.max(2,Math.min(x2+6, W-76)), y2-6);
+    } else if(dr.type==="marker"){
+      var xm=X(dr.time), ym=Y(dr.price); if(xm===null||ym===null) return;
+      ctx.fillStyle=dr.color; ctx.beginPath();
+      if(dr.buy){ ctx.moveTo(xm, ym+14); ctx.lineTo(xm-6, ym+25); ctx.lineTo(xm+6, ym+25); }
+      else{ ctx.moveTo(xm, ym-14); ctx.lineTo(xm-6, ym-25); ctx.lineTo(xm+6, ym-25); }
+      ctx.closePath(); ctx.fill();
+      ctx.font="bold 10.5px sans-serif"; var tw=ctx.measureText(dr.label).width;
+      ctx.fillText(dr.label, Math.max(2, Math.min(W-tw-2, xm-tw/2)), dr.buy? ym+38 : ym-29);
+    }
+  });
+}
+function aiRedraw(){ requestAnimationFrame(drawStruct); }
+function aiDrawSR(){
+  var sr=aiSR();
+  S.aiDrawings=S.aiDrawings.filter(function(d){ return d.kind!=="sr"; });
+  S.aiDrawings.push({ kind:"sr", type:"hline", price:sr.res.price, color:"#ff5c93", label:"阻力 R" });
+  S.aiDrawings.push({ kind:"sr", type:"hline", price:sr.sup.price, color:"#22d3ee", label:"支撑 S" });
+  aiRedraw(); return sr;
+}
+function aiDrawTrend(){
+  var sw=aiSwings(S.candles,120), out=[];
+  S.aiDrawings=S.aiDrawings.filter(function(d){ return d.kind!=="trend"; });
+  if(sw.lows.length>=2){ var a=sw.lows[sw.lows.length-2], b=sw.lows[sw.lows.length-1];
+    S.aiDrawings.push({ kind:"trend", type:"trend", t1:a.time, p1:a.price, t2:b.time, p2:b.price, color:"#2ee6a8", label:"上升趋势线" });
+    out.push("上升趋势线：摆动低点 <b>"+fmt(a.price)+"</b> → <b>"+fmt(b.price)+"</b>"+(b.price>a.price?"（低点抬高）":"（低点降低）")); }
+  if(sw.highs.length>=2){ var c=sw.highs[sw.highs.length-2], e=sw.highs[sw.highs.length-1];
+    S.aiDrawings.push({ kind:"trend", type:"trend", t1:c.time, p1:c.price, t2:e.time, p2:e.price, color:"#ff8291", label:"下降趋势线" });
+    out.push("下降趋势线：摆动高点 <b>"+fmt(c.price)+"</b> → <b>"+fmt(e.price)+"</b>"+(e.price<c.price?"（高点降低）":"（高点抬高）")); }
+  aiRedraw(); return out;
+}
+function aiDrawStructZones(){
+  var f=computeFVG(S.candles).slice(-4), o=computeOB(S.candles).slice(-3);
+  S.aiDrawings=S.aiDrawings.filter(function(d){ return d.kind!=="zone"; });
+  f.forEach(function(z){ S.aiDrawings.push({ kind:"zone", type:"zone", t0:z.t0, top:z.top, bot:z.bot, fill:z.bull?"rgba(23,216,178,.13)":"rgba(255,45,120,.13)", color:z.bull?"#17d8b2":"#ff5c93", label:"FVG" }); });
+  o.forEach(function(z){ S.aiDrawings.push({ kind:"zone", type:"zone", t0:z.t0, top:z.top, bot:z.bot, fill:z.bull?"rgba(139,92,246,.16)":"rgba(255,178,36,.15)", color:z.bull?"#c4b0fa":"#ffb224", label:"订单块" }); });
+  aiRedraw(); return { fvg:f, ob:o };
+}
+function aiDrawSignalMarker(){
+  var a=aiAnalyze(S.candles), last=S.candles[S.candles.length-1];
+  S.aiDrawings=S.aiDrawings.filter(function(d){ return d.kind!=="sig"; });
+  if(a.score>=2) S.aiDrawings.push({ kind:"sig", type:"marker", time:last.time, price:last.low, buy:true, color:"#2ee6a8", label:"AI 偏多 · 评分 "+a.score });
+  else if(a.score<=-2) S.aiDrawings.push({ kind:"sig", type:"marker", time:last.time, price:last.high, buy:false, color:"#ff4d5e", label:"AI 偏空 · 评分 "+a.score });
+  else return null;
+  aiRedraw(); return a;
+}
+/* ---- chart operations: timeframe / layers / structure ---- */
+function aiSetTF(tf){
+  if(S.tf===tf){ aiSay("已经是 <b>"+tfLabel(tf)+"</b> 了。"); return; }
+  S.tf=tf;
+  document.querySelectorAll("#tfSeg button").forEach(function(x){ x.classList.toggle("on", x.getAttribute("data-tf")===tf); });
+  loadCandles().then(function(){
+    if(S.candles.length>=60){ var a=aiAnalyze(S.candles); aiSay("已切到 <b>"+tfLabel(tf)+"</b>（"+aiSrcLbl()+" K 线）："+a.dir+"，评分 "+a.score+"，现价 "+fmt(a.last.close)+"，RSI "+a.rsi.toFixed(0)+"。"); }
+    else aiSay("已切到 <b>"+tfLabel(tf)+"</b>。");
+  }).catch(function(){ aiSay("已切到 <b>"+tfLabel(tf)+"</b>，但 K 线拉取失败，页面会自动重试。"); });
+}
+function aiSetLayer(key, on){
+  if(key==="rsi"&&on) S.layers.macd=false;
+  if(key==="macd"&&on) S.layers.rsi=false;
+  S.layers[key]=on;
+  document.querySelectorAll(".lchip[data-layer]").forEach(function(c){ c.classList.toggle("on", !!S.layers[c.getAttribute("data-layer")]); });
+  if(key==="pos") refreshPosLines(true); else drawChart();
+}
+function aiSetStruct(mode){
+  S.struct=mode;
+  document.querySelectorAll("#structSeg button").forEach(function(x){ x.classList.toggle("on", x.getAttribute("data-struct")===mode); });
+  requestAnimationFrame(drawStruct);
+}
+/* ---- risk gate + execution (gateway) ---- */
+function aiSpecialPeriod(){ var n=beijingNow(); var m=n.getHours()*60+n.getMinutes(); return m>=361&&m<420; }
+function aiDailyPnl(){
+  var now=beijingNow(), tot=0;
+  S.history.forEach(function(h){ var t=parseTime(h.time_close); if(t===null) return;
+    var d=new Date((t+8*3600)*1000);
+    if(d.getUTCFullYear()===now.getFullYear()&&d.getUTCMonth()===now.getMonth()&&d.getUTCDate()===now.getDate()) tot+=Number(h.profit)||0; });
+  S.positions.forEach(function(p){ tot+=Number(p.profit)||0; });
+  return tot;
+}
+function aiGateOrder(o){
+  if(!S.gw.connected) return { block:"网关未连接，指令发不出去。网关恢复后我再执行，行情分析不受影响。" };
+  if(S.symbol!=="XAUUSDT") return { block:"自动下单只在黄金图表执行（手数/风险按黄金口径算）。先切回黄金再下单。" };
+  if(aiSpecialPeriod()) return { block:"现在是特殊时段（北京时间 06:01–07:00 杠杆突降窗口），按铁律不开新单，7:00 后再执行。" };
+  var dl=aiDailyPnl();
+  if(dl<=-50) return { block:"日熔断已触发：今日已实现 + 浮动盈亏 "+money(dl)+"，按护栏（回撤 >$50 锁定）今天不再开新单。" };
+  if(!o.sl) return { block:"没有止损价——铁律：不带硬止损绝不下单。" };
+  var entry=o.entry||S.lastPrice||0;
+  var risk=Math.abs(entry-o.sl)*o.volume*100;
+  if(!(o.volume>=0.01)) return { block:"手数 "+fmt(o.volume,2)+" 低于最小 0.01 手。" };
+  if(o.volume>0.03) return { confirm:"手数 "+fmt(o.volume,2)+" 手超出自动执行范围（0.01–0.03 手）", risk:risk };
+  if(risk>50) return { confirm:"本单风险约 "+money(risk)+"，超过 $50 的单笔自动执行上限", risk:risk };
+  return { ok:true, risk:risk };
+}
+function aiExecOrder(o){
+  var g=aiGateOrder(o);
+  if(g.block){ aiSay("<b>已拦截，没下单。</b>"+esc(g.block)); return; }
+  var run=function(){
+    gwFetch("/api/order",{ method:"POST", body:JSON.stringify({ symbol:o.symbol, type:o.side, volume:o.volume, sl:o.sl, tp:o.tp||0, comment:"ai-assistant" }) })
+      .then(function(r){ aiSay("<b>已下单</b>："+(o.side==="buy"?"买入":"卖出")+" "+esc(o.symbol)+" "+fmt(o.volume,2)+" 手 · SL "+fmt(o.sl)+(o.tp?" · TP "+fmt(o.tp):"")+(r&&r.ticket?" · 单号 #"+esc(r.ticket):"")+"。以网关回执为准，持仓线已随回执刷新。"); gwSync(); })
+      .catch(function(e){ aiSay("<b>下单失败</b>："+esc(e.message)); });
+  };
+  if(g.confirm){ aiConfirm("<b>需要确认</b>："+esc(g.confirm)+"。<br/>订单："+(o.side==="buy"?"买入":"卖出")+" "+esc(o.symbol)+" "+fmt(o.volume,2)+" 手 · 入场约 "+fmt(o.entry||S.lastPrice)+" · SL "+fmt(o.sl)+(o.tp?" · TP "+fmt(o.tp):""), run); return; }
+  run();
+}
+function aiFindPos(ref){
+  if(!S.positions.length) return null;
+  if(ref&&/^\d+$/.test(ref)){ return S.positions.filter(function(p){ return String(p.ticket)===ref; })[0]||null; }
+  if(ref==="buy"||ref==="sell"){
+    var dir=ref==="buy"?1:-1;
+    var list=S.positions.filter(function(p){ return ((p.type==="buy"||p.type===0)?1:-1)===dir; });
+    return list.length===1? list[0] : (list.length? "multi" : null);
+  }
+  return S.positions.length===1? S.positions[0] : "multi";
+}
+function aiPosDesc(p){ return "#"+p.ticket+" "+(p.symbol||"")+" "+((p.type==="buy"||p.type===0)?"多":"空")+" "+fmt(p.volume)+" 手 · 开仓 "+fmt(p.price_open)+" · 浮盈亏 "+money(Number(p.profit)||0); }
+function aiModifyPos(p, sl, tp){
+  if(!S.gw.connected){ aiSay("<b>网关未连接</b>，改不了单。"); return; }
+  if(aiSpecialPeriod()){ aiSay("<b>已拦截</b>：特殊时段（06:01–07:00）按铁律不改止损，等 7:00 后再改。"); return; }
+  var run=function(){
+    gwFetch("/api/modify",{ method:"POST", body:JSON.stringify({ ticket:p.ticket, sl:sl||0, tp:tp||0 }) })
+      .then(function(){ aiSay("<b>已改单</b> #"+esc(p.ticket)+"：SL "+(sl?fmt(sl):"未设")+" · TP "+(tp?fmt(tp):"未设")+"，图表上的止损/止盈线随回执立刻跟动。"); gwSync(); })
+      .catch(function(e){ aiSay("<b>改单失败</b>："+esc(e.message)); });
+  };
+  if(isManual(p)){ aiConfirm("<b>这是手动单</b>（"+esc(aiPosDesc(p))+"）。机器人默认不碰手动单，改它的止损止盈需要你确认。<br/>新 SL "+(sl?fmt(sl):"—")+" · 新 TP "+(tp?fmt(tp):"—"), run); return; }
+  run();
+}
+function aiClosePos(p){
+  if(!S.gw.connected){ aiSay("<b>网关未连接</b>，平不了仓。"); return; }
+  var run=function(){
+    gwFetch("/api/close",{ method:"POST", body:JSON.stringify({ ticket:p.ticket }) })
+      .then(function(){ aiSay("<b>已平仓</b> #"+esc(p.ticket)+"（"+esc(p.symbol||"")+"），等网关回执刷新持仓。"); gwSync(); })
+      .catch(function(e){ aiSay("<b>平仓失败</b>："+esc(e.message)); });
+  };
+  if(isManual(p)){ aiConfirm("<b>这是手动单</b>（"+esc(aiPosDesc(p))+"）。机器人默认不碰手动单，平它需要你确认。", run); return; }
+  run();
+}
+/* ---- trade plan from real analysis ---- */
+function aiMakePlan(){
+  if(S.candles.length<60){ aiSay("当前周期 K 线不足 60 根，算不出可靠计划，先等数据拉满。"); return; }
+  var a=aiAnalyze(S.candles), sr=aiSR(), price=a.last.close;
+  aiDrawSR();
+  if(Math.abs(a.score)<2){
+    aiLastPlan=null;
+    aiSay("<b>"+tfLabel(S.tf)+" 暂无计划——观望。</b>评分 "+a.score+"，方向不成立，硬做就是赌。<br/>触发条件已画在图上：<b>站上阻力 "+fmt(sr.res.price)+"</b> 转看多计划；<b>跌破支撑 "+fmt(sr.sup.price)+"</b> 转看空计划。现价 "+fmt(price)+"，ATR "+fmt(a.atr)+"。");
+    return;
+  }
+  var buy=a.score>0, sl, tp, R;
+  if(buy){ sl=Math.min(sr.sup.price, price)-0.3*a.atr; if(sl>=price-0.2*a.atr) sl=price-1.2*a.atr; R=price-sl; tp= sr.res.price>price+0.8*R? sr.res.price : price+1.5*R; }
+  else{ sl=Math.max(sr.res.price, price)+0.3*a.atr; if(sl<=price+0.2*a.atr) sl=price+1.2*a.atr; R=sl-price; tp= sr.sup.price<price-0.8*R? sr.sup.price : price-1.5*R; }
+  sl=+sl.toFixed(2); tp=+tp.toFixed(2);
+  var vol=0.01, risk=Math.abs(price-sl)*vol*100;
+  aiLastPlan={ side:buy?"buy":"sell", symbol:chartSymbol(), volume:vol, sl:sl, tp:tp, entry:price };
+  aiDrawSignalMarker();
+  aiSay("<b>交易计划 · "+tfLabel(S.tf)+" "+(buy?"做多":"做空")+"</b>（"+aiSrcLbl()+"行情，评分 "+a.score+"）"+
+    "<ul><li>依据："+a.reasons[0]+"；"+a.reasons[1]+"</li>"+
+    "<li>入场：现价约 <b>"+fmt(price)+"</b> 市价</li>"+
+    "<li>止损：<b>"+fmt(sl)+"</b>（"+(buy?"支撑下方":"阻力上方")+" + 0.3×ATR 缓冲）</li>"+
+    "<li>止盈：<b>"+fmt(tp)+"</b>（"+(buy?"近端阻力":"近端支撑")+" / 盈亏比约 "+(R? (Math.abs(tp-price)/R).toFixed(1):"—")+"R）</li>"+
+    "<li>手数：<b>0.01</b> 手 · 本单风险约 <b>"+money(risk)+"</b></li></ul>"+
+    "支撑阻力与信号标记已画到图上。计划在风控范围内（0.01 手、带硬止损），点执行我直接下单，不用再确认。"+
+    '<div class="arow"><button class="btn '+(buy?"buy":"sell")+' sm" data-ai-act="exec-plan">执行计划（直接下单）</button><button class="btn ghost sm" data-ai-act="drop-plan">放弃计划</button></div>');
+}
+/* ---- indicator code writing (templates, parameters parsed from the request) ---- */
+function aiWriteIndicator(t){
+  var nums=(t.match(/\d+/g)||[]).map(function(x){ return parseInt(x,10); });
+  var isMql=/mql|mt5|ea/i.test(t);
+  var code, name, intro;
+  if(isMql){
+    var f=nums[0]||20, s=nums[1]||50;
+    name="ema-cross-indicator.mq5";
+    code=["//+------------------------------------------------------------------+",
+"//| EMA 快慢线指标 (MT5) — 由 AI 图表助手生成                        |",
+"//+------------------------------------------------------------------+",
+"#property indicator_chart_window",
+"#property indicator_buffers 2",
+"#property indicator_plots 2",
+"#property indicator_type1 DRAW_LINE",
+"#property indicator_color1 clrAqua",
+"#property indicator_label1 \"EMA Fast\"",
+"#property indicator_type2 DRAW_LINE",
+"#property indicator_color2 clrViolet",
+"#property indicator_label2 \"EMA Slow\"",
+"input int FastLen = "+f+";   // 快线周期",
+"input int SlowLen = "+s+";   // 慢线周期",
+"double FastBuf[], SlowBuf[];",
+"int hFast, hSlow;",
+"int OnInit(){",
+"  SetIndexBuffer(0, FastBuf, INDICATOR_DATA);",
+"  SetIndexBuffer(1, SlowBuf, INDICATOR_DATA);",
+"  hFast = iMA(_Symbol, _Period, FastLen, 0, MODE_EMA, PRICE_CLOSE);",
+"  hSlow = iMA(_Symbol, _Period, SlowLen, 0, MODE_EMA, PRICE_CLOSE);",
+"  if(hFast==INVALID_HANDLE || hSlow==INVALID_HANDLE) return(INIT_FAILED);",
+"  return(INIT_SUCCEEDED);",
+"}",
+"int OnCalculate(const int rates_total, const int prev_calculated,",
+"                const datetime &time[], const double &open[],",
+"                const double &high[], const double &low[],",
+"                const double &close[], const long &tick_volume[],",
+"                const long &volume[], const int &spread[]){",
+"  if(rates_total < SlowLen) return(0);",
+"  if(CopyBuffer(hFast, 0, 0, rates_total, FastBuf) < 0) return(0);",
+"  if(CopyBuffer(hSlow, 0, 0, rates_total, SlowBuf) < 0) return(0);",
+"  return(rates_total);",
+"}"].join("\n");
+    intro="MQL5 指标（EMA "+f+"/"+s+" 双线），在 MT5 的 MetaEditor 里新建指标、粘贴编译即可挂图。";
+  } else if(/rsi/i.test(t)){
+    var p=nums[0]||14;
+    name="rsi-zones.pine";
+    code=["//@version=5",
+"indicator(\"RSI 超买超卖区\", overlay=false)",
+"len = input.int("+p+", \"RSI 周期\")",
+"r = ta.rsi(close, len)",
+"plot(r, \"RSI\", color=color.new(color.orange, 0))",
+"hline(70, \"超买\", color=color.new(color.fuchsia, 40))",
+"hline(30, \"超卖\", color=color.new(color.teal, 40))",
+"bgcolor(r > 70 ? color.new(color.fuchsia, 88) : r < 30 ? color.new(color.teal, 88) : na)",
+"plotshape(r > 70, title=\"超买\", style=shape.triangledown, location=location.top, color=color.new(color.fuchsia, 0), size=size.tiny)",
+"plotshape(r < 30, title=\"超卖\", style=shape.triangleup, location=location.bottom, color=color.new(color.teal, 0), size=size.tiny)"].join("\n");
+    intro="Pine Script 指标（RSI "+p+"，70 超买 / 30 超卖带底色标记），粘贴到 TradingView 的 Pine 编辑器即可。";
+  } else if(/突破|唐奇安|donchian/i.test(t)){
+    var bp=nums[0]||20;
+    name="donchian-breakout.pine";
+    code=["//@version=5",
+"indicator(\"唐奇安通道突破\", overlay=true)",
+"len = input.int("+bp+", \"通道周期\")",
+"up = ta.highest(high, len)",
+"dn = ta.lowest(low, len)",
+"mid = math.avg(up, dn)",
+"plot(up, \"通道上轨\", color=color.new(color.aqua, 0))",
+"plot(dn, \"通道下轨\", color=color.new(color.fuchsia, 0))",
+"plot(mid, \"中轨\", color=color.new(color.gray, 30))",
+"longBrk = ta.crossover(close, up[1])",
+"shortBrk = ta.crossunder(close, dn[1])",
+"plotshape(longBrk, title=\"向上突破\", style=shape.triangleup, location=location.belowbar, color=color.new(color.teal, 0), text=\"突破\")",
+"plotshape(shortBrk, title=\"向下跌破\", style=shape.triangledown, location=location.abovebar, color=color.new(color.fuchsia, 0), text=\"跌破\")"].join("\n");
+    intro="Pine Script 指标（唐奇安 "+bp+" 通道 + 突破/跌破标记），粘贴到 TradingView 的 Pine 编辑器即可。";
+  } else if(/macd/i.test(t)){
+    name="macd-hist.pine";
+    code=["//@version=5",
+"indicator(\"MACD 柱 + 金叉死叉\", overlay=false)",
+"fastLen = input.int(12, \"快线\")",
+"slowLen = input.int(26, \"慢线\")",
+"sigLen = input.int(9, \"信号线\")",
+"[macd, signal, hist] = ta.macd(close, fastLen, slowLen, sigLen)",
+"plot(hist, \"柱\", style=plot.style_columns, color=hist >= 0 ? color.new(color.teal, 40) : color.new(color.fuchsia, 40))",
+"plot(macd, \"MACD\", color=color.new(color.aqua, 0))",
+"plot(signal, \"信号线\", color=color.new(color.fuchsia, 0))",
+"plotshape(ta.crossover(macd, signal), title=\"金叉\", style=shape.triangleup, location=location.bottom, color=color.new(color.teal, 0), size=size.tiny)",
+"plotshape(ta.crossunder(macd, signal), title=\"死叉\", style=shape.triangledown, location=location.top, color=color.new(color.fuchsia, 0), size=size.tiny)"].join("\n");
+    intro="Pine Script 指标（MACD 12/26/9，柱 + 金叉死叉标记），粘贴到 TradingView 的 Pine 编辑器即可。";
+  } else if(/布林|bollinger/i.test(t)){
+    var bl2=nums[0]||20;
+    name="bollinger.pine";
+    code=["//@version=5",
+"indicator(\"布林带\", overlay=true)",
+"len = input.int("+bl2+", \"周期\")",
+"mult = input.float(2.0, \"标准差倍数\")",
+"basis = ta.sma(close, len)",
+"dev = mult * ta.stdev(close, len)",
+"upper = basis + dev",
+"lower = basis - dev",
+"plot(basis, \"中轨\", color=color.new(color.orange, 0))",
+"pU = plot(upper, \"上轨\", color=color.new(color.aqua, 0))",
+"pL = plot(lower, \"下轨\", color=color.new(color.aqua, 0))",
+"fill(pU, pL, color=color.new(color.aqua, 93))"].join("\n");
+    intro="Pine Script 指标（布林带 "+bl2+" / 2σ），粘贴到 TradingView 的 Pine 编辑器即可。";
+  } else {
+    var f2=nums[0]||20, s2=nums[1]||50;
+    name="ema-cross.pine";
+    code=["//@version=5",
+"indicator(\"EMA 快慢线 + 金叉死叉\", overlay=true)",
+"fastLen = input.int("+f2+", \"快线周期\")",
+"slowLen = input.int("+s2+", \"慢线周期\")",
+"fast = ta.ema(close, fastLen)",
+"slow = ta.ema(close, slowLen)",
+"plot(fast, \"EMA快线\", color=color.new(color.aqua, 0))",
+"plot(slow, \"EMA慢线\", color=color.new(color.purple, 0))",
+"golden = ta.crossover(fast, slow)",
+"death = ta.crossunder(fast, slow)",
+"plotshape(golden, title=\"金叉\", style=shape.triangleup, location=location.belowbar, color=color.new(color.teal, 0), text=\"金叉\")",
+"plotshape(death, title=\"死叉\", style=shape.triangledown, location=location.abovebar, color=color.new(color.fuchsia, 0), text=\"死叉\")",
+"bgcolor(golden ? color.new(color.teal, 88) : death ? color.new(color.fuchsia, 88) : na)"].join("\n");
+    intro="Pine Script 指标（EMA "+f2+"/"+s2+" 金叉死叉标记），粘贴到 TradingView 的 Pine 编辑器即可。想要别的（RSI / MACD / 布林 / 突破，或 MQL5 版）直接跟我说参数。";
+  }
+  aiLastCode=code; aiLastCodeName=name;
+  aiSay("<b>指标写好了</b>："+esc(intro)+'<pre class="aicode">'+esc(code)+'</pre><div class="arow"><button class="btn cy sm" data-ai-act="copy-code">复制代码</button><button class="btn sm" data-ai-act="dl-code">下载 '+esc(name)+'</button></div>');
+}
+function aiCopyCode(){
+  function done(){ toast("已复制","指标代码已复制到剪贴板。","ok"); }
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(aiLastCode).then(done).catch(function(){ fallback(); }); }
+  else fallback();
+  function fallback(){
+    var ta=document.createElement("textarea"); ta.value=aiLastCode; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); done(); }catch(e){ toast("复制失败","长按代码框手动复制。","err"); }
+    ta.remove();
+  }
+}
+function aiDownloadCode(){
+  var blob=new Blob([aiLastCode], { type:"text/plain;charset=utf-8" });
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a"); a.href=url; a.download=aiLastCodeName;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+}
+/* ---- intent handling ---- */
+var TF_TOKENS=[["M15","15m"],["M5","5m"],["M1","1m"],["H4","4H"],["H1","1H"],["D1","1D"],["日线","1D"],["15分","15m"],["5分","5m"],["1分","1m"],["4小时","4H"],["1小时","1H"],["小时","1H"]];
+function aiFindTF(t){
+  var up=t.toUpperCase();
+  for(var i=0;i<TF_TOKENS.length;i++){ if(up.indexOf(TF_TOKENS[i][0])>=0||t.indexOf(TF_TOKENS[i][0])>=0) return TF_TOKENS[i][1]; }
+  return null;
+}
+function aiHandle(raw){
+  var t=String(raw||"").trim(); if(!t) return;
+  aiUserSay(t);
+  var up=t.toUpperCase();
+  /* 清除画线 */
+  if(/清除|删掉|去掉画线|清空画线/.test(t)){ S.aiDrawings=[]; aiRedraw(); aiSay("图上的 AI 画线（趋势线 / 支撑阻力 / 区域 / 标记）已全部清除。结构层和持仓线不受影响。"); return; }
+  /* 写指标 */
+  if(/指标|pine|mql|脚本|代码/i.test(t)&&/写|生成|帮我|来个|做个|ema|rsi|macd|布林|突破|唐奇安/i.test(t)){ aiWriteIndicator(t); return; }
+  /* 多周期分析 */
+  if(/多周期|各周期|全部周期|所有周期|全面分析/.test(t)){
+    aiSay("正在拉 M15 / H1 / H4 的真实 K 线逐个计算…");
+    Promise.all(["15m","1H","4H"].map(function(tf){
+      return fetchCandlesFor(tf).then(function(d){ return { tf:tf, a:aiAnalyze(d), n:d.length }; }).catch(function(){ return { tf:tf, err:true }; });
+    })).then(function(rs){
+      var ok=rs.filter(function(r){ return !r.err; });
+      if(!ok.length){ aiSay("<b>多周期拉取失败</b>：网关与备用源都没返回 K 线，稍后再试。"); return; }
+      var votes={}; ok.forEach(function(r){ votes[r.a.dir]=(votes[r.a.dir]||0)+1; });
+      var cons= ok.every(function(r){ return r.a.score>=2; })? "三周期共振偏多" : ok.every(function(r){ return r.a.score<=-2; })? "三周期共振偏空" :
+        (votes["偏多"]||0)>(votes["偏空"]||0)? "多周期总体偏多（有分歧）" : (votes["偏空"]||0)>(votes["偏多"]||0)? "多周期总体偏空（有分歧）" : "多周期震荡分歧";
+      var html="<b>多周期分析 · "+esc(chartSymbol())+"</b>（"+aiSrcLbl()+" K 线）<ul>"+
+        ok.map(function(r){ return "<li><b>"+tfLabel(r.tf)+"</b> "+r.a.dir+" · 评分 "+r.a.score+" · RSI "+r.a.rsi.toFixed(0)+" · 现价 "+fmt(r.a.last.close)+" · EMA20 "+fmt(r.a.e20)+" / EMA50 "+fmt(r.a.e50)+"</li>"; }).join("")+"</ul>"+
+        "<div style='margin-top:5px'>共识：<b>"+cons+"</b>。周期越大权重越高：H4 定方向，M15 找入场。</div>"+
+        '<div class="arow"><button class="btn cy sm" data-ai-act="plan-from-multi">按共识出交易计划</button></div>';
+      aiSay(html);
+    });
+    return;
+  }
+  /* 交易计划 */
+  if(/交易计划|交易想法|怎么做|做单计划|给我计划|出计划|计划/.test(t)){ aiMakePlan(); return; }
+  /* 画趋势线 */
+  if(/趋势线/.test(t)){
+    if(S.candles.length<30){ aiSay("K 线不足，画不了趋势线。"); return; }
+    var lines=aiDrawTrend();
+    aiSay(lines.length? "<b>趋势线已画到图上</b>（连最近两个摆动高/低点并向右延伸）：<ul>"+lines.map(function(x){ return "<li>"+x+"</li>"; }).join("")+"</ul>价格有效跌破/升破哪条，哪边结构先坏。"
+      : "近 120 根里摆动高/低点不足两个，画不出趋势线。换大一点的周期再试。");
+    return;
+  }
+  /* 支撑阻力 */
+  if(/支撑|阻力|压力位/.test(t)){
+    if(S.candles.length<30){ aiSay("K 线不足，算不出支撑阻力。"); return; }
+    var sr=aiDrawSR();
+    aiSay("<b>支撑阻力已画到图上</b>（近 120 根摆动点）：<ul><li>阻力 R：<b>"+fmt(sr.res.price)+"</b>（现价上方最近摆动高点）</li><li>支撑 S：<b>"+fmt(sr.sup.price)+"</b>（现价下方最近摆动低点）</li><li>现价 "+fmt(sr.price)+" · 距阻力 "+fmt(sr.res.price-sr.price)+" · 距支撑 "+fmt(sr.price-sr.sup.price)+"</li></ul>");
+    return;
+  }
+  /* FVG / 订单块 */
+  if(/FVG|订单块|缺口/i.test(t)){
+    if(S.candles.length<30){ aiSay("K 线不足，算不出结构区域。"); return; }
+    var wantFvg=/FVG|缺口/i.test(t), wantOb=/订单块/.test(t);
+    if(wantFvg&&!wantOb){ aiSetStruct("fvg"); }
+    else if(wantOb&&!wantFvg){ aiSetStruct("ob"); }
+    var z=aiDrawStructZones();
+    var fl=z.fvg.map(function(x){ return "<li>FVG "+(x.bull?"看涨":"看跌")+" <b>"+fmt(x.bot)+" – "+fmt(x.top)+"</b></li>"; }).join("");
+    var ol=z.ob.map(function(x){ return "<li>订单块 "+(x.bull?"看涨":"看跌")+" <b>"+fmt(x.bot)+" – "+fmt(x.top)+"</b></li>"; }).join("");
+    aiSay("<b>结构区域已标到图上</b>（按当前 "+tfLabel(S.tf)+" K 线计算，未回补的才画）：<ul>"+fl+ol+"</ul>"+(fl||ol? "" : "当前周期暂无未回补 FVG / 有效订单块。")+"<span style='color:var(--dim)'>结构只作参考，不当信号。</span>");
+    return;
+  }
+  /* 信号标记 */
+  if(/信号标记|标记信号|标.*信号|打标记/.test(t)){
+    if(S.candles.length<60){ aiSay("K 线不足 60 根，评分算不出来，先不标。"); return; }
+    var am=aiDrawSignalMarker();
+    aiSay(am? "<b>信号标记已打到图上</b>："+tfLabel(S.tf)+" 评分 "+am.score+"，"+am.dir+"，标记在最新一根 K 线处。" : "<b>没标</b>："+tfLabel(S.tf)+" 评分 "+aiAnalyze(S.candles).score+"，方向不成立（|评分| < 2），不硬标。");
+    return;
+  }
+  /* 切周期 */
+  var tfHit=aiFindTF(t);
+  if(tfHit&&/切|换|跳|到/.test(t)){ aiSetTF(tfHit); return; }
+  /* 图层开关 */
+  var layerMap=[["成交量","vol"],["RSI","rsi"],["MACD","macd"],["EMA","ema"],["均线","ema"],["持仓线","pos"]];
+  var layerHit=null; layerMap.forEach(function(m){ if(t.indexOf(m[0])>=0) layerHit=m; });
+  if(layerHit&&/开|关|显示|隐藏/.test(t)){
+    var on=/开|显示/.test(t)&&!/关/.test(t);
+    aiSetLayer(layerHit[1], on);
+    aiSay("已"+(on?"打开":"关闭")+" <b>"+layerHit[0]+"</b> 图层。");
+    return;
+  }
+  if(/结构层/.test(t)&&/关/.test(t)){ aiSetStruct("off"); aiSay("结构层已关。"); return; }
+  /* 疑问句只答疑，不执行交易动作 */
+  if(/能不能|可不可以|可以吗|怎么(下单|买|卖|平|改)|如何(下单|平仓|改单)/.test(t)){
+    aiSay("可以——直接命令我就行，不用问句：「买入 0.01 手」「卖出 0.02 手 止损 3760」「平掉多单」「改 #单号 止损到 3750」。风控范围内（0.01–0.03 手、必带硬止损）我直接执行；你没带止损价时，我按结构位 + ATR 自动算一个。");
+    return;
+  }
+  /* 改止损止盈 */
+  if(/改/.test(t)&&/止损|止盈/.test(t)){
+    if(!S.gw.connected){ aiSay("<b>网关未连接</b>，改不了单。"); return; }
+    var tkM=t.match(/#?\s*(\d{6,})/);
+    var ref= tkM? tkM[1] : (/多单|多头/.test(t)? "buy" : /空单|空头/.test(t)? "sell" : null);
+    var p=aiFindPos(ref);
+    if(!p){ aiSay("当前没有持仓，改不了。"); return; }
+    if(p==="multi"){ aiSay("有多笔持仓，说清单号（如「改 #123456 止损到 3750」）或方向（多单/空单）我再改：<ul>"+S.positions.map(function(x){ return "<li>"+esc(aiPosDesc(x))+"</li>"; }).join("")+"</ul>"); return; }
+    var slM=t.match(/止损\s*(?:到|为|价)?\s*[:：]?\s*(\d+\.?\d*)/), tpM=t.match(/止盈\s*(?:到|为|价)?\s*[:：]?\s*(\d+\.?\d*)/);
+    var nsl= slM? parseFloat(slM[1]) : (p.sl||0), ntp= tpM? parseFloat(tpM[1]) : (p.tp||0);
+    if(!slM&&!tpM){ aiSay("没听清要改到多少——带上价格再说，如「改 #"+p.ticket+" 止损到 "+fmt((p.sl||p.price_open))+"」。"); return; }
+    aiModifyPos(p, nsl, ntp);
+    return;
+  }
+  /* 平仓 */
+  if(/平仓|平掉|全平|清仓|平了/.test(t)){
+    if(!S.gw.connected){ aiSay("<b>网关未连接</b>，平不了仓。"); return; }
+    if(/全部|全平|所有|清仓/.test(t)){
+      gwFetch("/api/close_all",{ method:"POST", body:JSON.stringify({ scope:"app_only" }) })
+        .then(function(){ aiSay("<b>一键平仓已发送</b>：只平 App 单，手动单不动。等网关回执刷新。"); gwSync(); })
+        .catch(function(e){ aiSay("<b>平仓失败</b>："+esc(e.message)); });
+      return;
+    }
+    var tkM2=t.match(/#?\s*(\d{6,})/);
+    var ref2= tkM2? tkM2[1] : (/多单|多头/.test(t)? "buy" : /空单|空头/.test(t)? "sell" : null);
+    var p2=aiFindPos(ref2);
+    if(!p2){ aiSay("当前没有可平的持仓。"); return; }
+    if(p2==="multi"){ aiSay("有多笔持仓，说清单号或方向我再平：<ul>"+S.positions.map(function(x){ return "<li>"+esc(aiPosDesc(x))+"</li>"; }).join("")+"</ul>"); return; }
+    aiClosePos(p2);
+    return;
+  }
+  /* 下单 */
+  if(/买入|卖出|做多|做空|开仓|下单|开多|开空/.test(t)){
+    var side=/卖出|做空|开空/.test(t)? "sell" : "buy";
+    var volM=t.match(/(\d+\.?\d*)\s*手/), vol= volM? parseFloat(volM[1]) : 0.01;
+    var slM2=t.match(/止损\s*(?:到|为|价)?\s*[:：]?\s*(\d+\.?\d*)/), tpM2=t.match(/止盈\s*(?:到|为|价)?\s*[:：]?\s*(\d+\.?\d*)/);
+    var price=S.lastPrice||(S.candles.length? S.candles[S.candles.length-1].close : null);
+    if(price===null){ aiSay("现价还没到位，先等行情。"); return; }
+    var sl= slM2? parseFloat(slM2[1]) : null;
+    if(sl===null){
+      if(S.candles.length<60){ aiSay("你没给止损价，当前 K 线又不足 60 根，我算不出结构止损——把止损价带上再下单。"); return; }
+      var aa=aiAnalyze(S.candles), ssr=aiSR();
+      sl= side==="buy"? Math.min(ssr.sup.price, price)-0.3*aa.atr : Math.max(ssr.res.price, price)+0.3*aa.atr;
+      if(side==="buy"&&sl>=price-0.2*aa.atr) sl=price-1.2*aa.atr;
+      if(side==="sell"&&sl<=price+0.2*aa.atr) sl=price+1.2*aa.atr;
+      sl=+sl.toFixed(2);
+    }
+    if(side==="buy"&&sl>=price){ aiSay("<b>已拦截</b>：买单止损 "+fmt(sl)+" 必须低于现价 "+fmt(price)+"。"); return; }
+    if(side==="sell"&&sl<=price){ aiSay("<b>已拦截</b>：卖单止损 "+fmt(sl)+" 必须高于现价 "+fmt(price)+"。"); return; }
+    aiExecOrder({ side:side, symbol:chartSymbol(), volume:vol, sl:sl, tp: tpM2? parseFloat(tpM2[1]) : 0, entry:price });
+    return;
+  }
+  /* 持仓 */
+  if(/持仓|我的仓|浮盈|浮亏/.test(t)){
+    if(!S.gw.connected){ aiSay("<b>网关未连接</b>，持仓数据不可用。连上后我能逐单报开仓价、止损止盈和浮盈亏。"); return; }
+    if(!S.positions.length){ aiSay("当前<b>无持仓</b>。账户 "+(S.account? esc(S.account.login||"")+" · 结余 "+acctMoney(S.account.balance)+" · 净值 "+acctMoney(S.account.equity) : "—")+"。"); return; }
+    var tot=S.positions.reduce(function(a2,p3){ return a2+(Number(p3.profit)||0); },0);
+    aiSay("<b>当前持仓 "+S.positions.length+" 单</b> · 合计浮盈亏 <b class='"+(tot>=0?"up":"down")+"'>"+money(tot)+"</b>：<ul>"+
+      S.positions.map(function(p3){ return "<li>"+esc(aiPosDesc(p3))+" · SL "+(p3.sl?fmt(p3.sl):"未设")+" · TP "+(p3.tp?fmt(p3.tp):"未设")+(isManual(p3)?" · 手动单":" · App 单")+"</li>"; }).join("")+"</ul>持仓线都在图上，浮盈亏随现价实时跳。");
+    return;
+  }
+  /* 账户 */
+  if(/账户|余额|净值|保证金/.test(t)){
+    if(!S.gw.connected||!S.account){ aiSay("<b>网关未连接</b>，账户数据不可用。"); return; }
+    var a2=S.account, fl2=S.positions.reduce(function(x,p4){ return x+(Number(p4.profit)||0); },0);
+    aiSay("<b>账户 "+esc(a2.login||"")+"</b>（"+esc(accountMode(a2))+" · "+esc(a2.server||"")+"）<ul><li>结余 <b>"+acctMoney(a2.balance)+"</b> · 净值 <b>"+acctMoney(a2.equity)+"</b></li><li>已用预付款 "+acctMoney(a2.margin)+" · 可用 "+acctMoney(a2.margin_free!==undefined?a2.margin_free:a2.free_margin)+"</li><li>浮动盈亏 <b>"+money(fl2)+"</b> · 持仓 "+S.positions.length+" 单 · 今日已实现+浮动 "+money(aiDailyPnl())+"</li></ul>");
+    return;
+  }
+  /* 信号 */
+  if(/信号/.test(t)){
+    if(!S.gw.connected){ aiSay("<b>网关未连接</b>，信号日志不可用。"); return; }
+    if(!S.signalLog.length){ aiSay("网关暂未回传信号日志，目前没有策略信号记录。半自动队列里有 "+S.signals.length+" 条待确认。"); return; }
+    aiSay("<b>最近策略信号</b>（网关信号日志）：<ul>"+
+      S.signalLog.slice().reverse().slice(0,5).map(function(s){ var buy=(s.direction==="buy"||s.direction==="long"||s.type==="buy"||s.type===0);
+        return "<li>"+timeStr(s.time)+" · <b>"+esc(stratName(s.strategy_id||s.strategy, s.strategy_name||s.strategy))+"</b> "+(buy?"BUY":"SELL")+(s.entry?" · 入场 "+fmt(s.entry):"")+(s.status?" · "+esc(s.status):"")+"</li>"; }).join("")+"</ul>图上的三角标记就是这些信号，点标记看参与策略。");
+    return;
+  }
+  /* 单周期分析（可带周期） */
+  if(/分析|怎么看|趋势|行情|能不能(买|卖|多|空)/.test(t)){
+    var tfA=aiFindTF(t);
+    if(tfA&&tfA!==S.tf){
+      aiSay("正在拉 "+tfLabel(tfA)+" 的真实 K 线计算（不切图表）…");
+      fetchCandlesFor(tfA).then(function(d){
+        if(d.length<60){ aiSay(tfLabel(tfA)+" K 线只有 "+d.length+" 根，不足 60 根，先不下结论。"); return; }
+        aiSay(aiAnalysisHtml(tfA, aiAnalyze(d), d.length, '<div class="arow"><button class="btn cy sm" data-ai-act="settf" data-tf="'+tfA+'">切到 '+tfLabel(tfA)+' 看图</button></div>'));
+      }).catch(function(){ aiSay(tfLabel(tfA)+" K 线拉取失败，网关与备用源都没响应。"); });
+      return;
+    }
+    if(S.candles.length<60){ aiSay("当前周期 K 线不足 60 根，指标算不全，先等数据。"); return; }
+    aiSay(aiAnalysisHtml(S.tf, aiAnalyze(S.candles), S.candles.length)+'<div style="color:var(--dim);margin-top:4px">数据源：'+aiSrcLbl()+'行情。想要交易计划就说「给我一个交易计划」。</div>');
+    return;
+  }
+  /* 帮助 */
+  if(/帮助|你能|功能|怎么用|你好|hi|hello/i.test(t)){
+    aiSay("<b>我能直接做的</b>（不用你逐项点）：<ul><li><b>分析</b>：「分析 H1」「多周期分析」——读真实 K 线算 EMA/RSI/MACD/ATR</li><li><b>画图</b>：「画趋势线」「画支撑阻力」「标出 FVG 和订单块」「打信号标记」「清除画线」</li><li><b>操作图表</b>：「切到 H1」「打开 MACD」「关闭成交量」</li><li><b>交易</b>：「给我一个交易计划」「买入 0.01 手」「平掉多单」「改 #单号 止损到 3750」——风控范围内自动执行，改手动单/超范围才问你</li><li><b>写指标</b>：「写一个 RSI 指标」「写 MQL5 的 EMA 20/50 指标」</li><li><b>查数据</b>：「看我的持仓」「账户怎么样」「最近信号」</li></ul>");
+    return;
+  }
+  /* 兜底：给当前周期速览，不编造 */
+  if(S.candles.length>=60){
+    var ab=aiAnalyze(S.candles);
+    aiSay("这句我没完全听懂，先给你当前 <b>"+tfLabel(S.tf)+"</b> 的速览："+ab.dir+"（评分 "+ab.score+"），现价 "+fmt(ab.last.close)+"，RSI "+ab.rsi.toFixed(0)+"。可以试：「多周期分析」「交易计划」「画支撑阻力」「切到 H1」「买入 0.01 手」「写一个 MACD 指标」.");
+  } else {
+    aiSay("这句我没完全听懂。可以试：「多周期分析」「交易计划」「画支撑阻力」「切到 H1」「看我的持仓」「写一个 EMA 指标」.");
+  }
+}
+/* ---- panel wiring ---- */
+$("aiFab").onclick=function(){
+  var p=$("aiPanel"); p.classList.toggle("open");
+  if(p.classList.contains("open")){
+    if(!aiWelcomed){
+      aiWelcomed=true;
+      aiSay("<b>我是图表助手</b>，就坐在你的图上：分析、画线、切周期、开关图层我直接做；下单平仓在风控范围内（0.01–0.03 手、必带硬止损）自动执行，只有动手动单和超范围才问你。<br/>所有数字都来自当前真实 K 线和网关持仓，算不出来我会直说。试试上面的快捷问法，或直接打字。");
+    }
+    setTimeout(function(){ $("aiText").focus(); }, 80);
+  }
+};
+$("aiClose").onclick=function(){ $("aiPanel").classList.remove("open"); };
+$("aiSend").onclick=function(){ var v=$("aiText").value; $("aiText").value=""; aiHandle(v); };
+$("aiText").addEventListener("keydown", function(ev){ if(ev.key==="Enter"){ ev.preventDefault(); $("aiSend").click(); } });
+$("aiQuick").querySelectorAll("[data-q]").forEach(function(b){ b.onclick=function(){ aiHandle(b.getAttribute("data-q")); }; });
+$("aiMsgs").addEventListener("click", function(ev){
+  var b=ev.target.closest? ev.target.closest("[data-ai-act]") : null; if(!b) return;
+  var act=b.getAttribute("data-ai-act");
+  if(act==="cf-yes"){ var run=aiPendingConfirm; aiPendingConfirm=null; var box=b.closest(".aiconfirm"); if(box) box.innerHTML='<span style="color:var(--green)">已确认，执行中…</span>'; if(run) run(); }
+  else if(act==="cf-no"){ aiPendingConfirm=null; var box2=b.closest(".aiconfirm"); if(box2) box2.innerHTML='<span style="color:var(--dim)">已取消，没有执行。</span>'; }
+  else if(act==="exec-plan"){ if(aiLastPlan){ var pl=aiLastPlan; aiLastPlan=null; aiExecOrder({ side:pl.side, symbol:pl.symbol, volume:pl.volume, sl:pl.sl, tp:pl.tp, entry:pl.entry }); } else aiSay("计划已失效（行情或周期变了），重新说「给我一个交易计划」。"); }
+  else if(act==="drop-plan"){ aiLastPlan=null; aiSay("计划已放弃，没有下单。"); }
+  else if(act==="plan-from-multi"){ aiMakePlan(); }
+  else if(act==="settf"){ aiSetTF(b.getAttribute("data-tf")); }
+  else if(act==="copy-code"){ aiCopyCode(); }
+  else if(act==="dl-code"){ aiDownloadCode(); }
+});
 
 /* ================= login gate ================= */
 function gateServerVal(){
