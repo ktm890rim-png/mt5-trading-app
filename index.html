@@ -1072,6 +1072,7 @@ function applyTickerPrice(last, bid, ask, chgPct, high, low, sourceLabel){
   $("tkTime").textContent=sourceLabel+" "+hhmm(nw)+":"+String(nw.getSeconds()).padStart(2,"0");
   $("refBid").textContent=fmt(S.bid); $("refAsk").textContent=fmt(S.ask);
   updateLastCandle(); updateOrdRisk(); refreshPosLines();
+  if(typeof tickLivePositions==="function") tickLivePositions();
 }
 function pollQuotesBitget(isFallback){
   return bgFetch("/mix/market/tickers?productType=USDT-FUTURES")
@@ -1687,17 +1688,19 @@ function renderAccount(){
 function isManual(p){ return !p.magic || Number(p.magic)===0 || /manual|手动/i.test(p.comment||""); }
 function posCard(p){
   var dir=(p.type==="buy"||p.type===0)?1:-1;
-  var pnl=Number(p.profit)||0;
+  var pnlLive=liveProfit(p);
+  var pnl=(pnlLive!==null? pnlLive : 0);
+  var exitLive=liveExitPrice(p);
   var man=isManual(p);
   return '<div class="poscard"><div class="poshead">'+
     '<span class="side '+(dir>0?"buy":"sell")+'">'+(dir>0?"BUY":"SELL")+'</span>'+
     '<b>'+esc(p.symbol||"XAUUSD.s")+'</b><span class="mono" style="color:var(--dim)">'+fmt(p.volume)+' 手</span>'+
     (man?'<span class="tag mg">手动单 · 机器人不碰</span>':'<span class="tag cy">App 单'+(p.magic?" · "+esc(stratName(p.magic,"")):"")+'</span>')+
-    '<span class="profit mono '+(pnl>=0?"up":"down")+'">'+money(pnl)+'</span></div>'+
+    '<span class="profit mono '+(pnl>=0?"up":"down")+'" data-live-pnl="'+esc(p.ticket)+'">'+(pnlLive===null?"—":money(pnl))+'</span></div>'+
     '<div class="posgrid mono">'+
     '<div><span class="k">单号</span><span class="v">#'+esc(p.ticket)+'</span></div>'+
     '<div><span class="k">开仓价</span><span class="v">'+fmt(p.price_open)+'</span></div>'+
-    '<div><span class="k">现价</span><span class="v">'+fmt(p.price_current!==undefined?p.price_current:S.lastPrice)+'</span></div>'+
+    '<div><span class="k">现价</span><span class="v" data-live-cur="'+esc(p.ticket)+'">'+(exitLive===null?"—":fmt(exitLive))+'</span></div>'+
     '<div><span class="k">止损 SL</span><span class="v">'+(p.sl?fmt(p.sl):"未设")+'</span></div>'+
     '<div><span class="k">止盈 TP</span><span class="v">'+(p.tp?fmt(p.tp):"未设")+'</span></div>'+
     '<div><span class="k">开仓时间</span><span class="v">'+timeStr(p.time_open)+'</span></div></div>'+
@@ -1736,6 +1739,132 @@ function bindPosButtons(){
   }; });
 }
 
+/* ================= MT5 真实口径：初始入金 / 实时浮盈 / 已平仓成交 ================= */
+/* 用户亲定口径：初始入金 3,000 USC。总利润只按 总利润 = 当前净值 − 初始入金 算，
+   不按成交逐笔累加、不编造。入金 3,000、净值 8,005.11 时总利润就是 5,005.11。 */
+var INITIAL_DEPOSIT = 3000;
+function contractSize(sym){
+  var s=String(sym||"");
+  if(/XAU|GOLD/i.test(s)) return 100;   /* 黄金：1 手 = 100 盎司，0.01 手 = 1 盎司，价差 1.00 = $1.00 */
+  if(/XAG|SILVER/i.test(s)) return 5000;
+  if(/BTC/i.test(s)) return 1;
+  if(/ETH/i.test(s)) return 10;
+  return 100000; /* 外汇标准合约 */
+}
+function posDir(p){ return (p.type==="buy"||p.type===0||p.type==="long")? 1 : -1; }
+function isGoldPos(p){ return /XAU|GOLD/i.test(String(p.symbol||"")); }
+function liveExitPrice(p){
+  /* 当前持有单的平仓参考价：黄金用实时行情（多单按 Bid 平、空单按 Ask 平），每秒更新；
+     其他品种优先用网关回传的现价 price_current */
+  if(isGoldPos(p) && S.symbol==="XAUUSDT"){
+    var px = posDir(p)>0 ? S.bid : S.ask;
+    if(px!==null&&px!==undefined&&!isNaN(px)) return Number(px);
+    if(S.lastPrice!==null&&S.lastPrice!==undefined) return Number(S.lastPrice);
+  }
+  if(p.price_current!==undefined&&p.price_current!==null&&!isNaN(Number(p.price_current))) return Number(p.price_current);
+  if(isGoldPos(p)&&S.lastPrice!==null&&S.lastPrice!==undefined) return Number(S.lastPrice);
+  return null;
+}
+function liveProfit(p){
+  /* 实时浮动盈亏：有实时平仓价就按 开仓价→现价 现算；算不出才回落网关回传的 profit，绝不用 0 占位 */
+  var open=Number(p.price_open), vol=Number(p.volume);
+  var exit=liveExitPrice(p);
+  if(!isNaN(open)&&!isNaN(vol)&&exit!==null&&!isNaN(exit)){
+    return posDir(p)*(exit-open)*vol*contractSize(p.symbol);
+  }
+  if(p.profit!==undefined&&p.profit!==null&&!isNaN(Number(p.profit))) return Number(p.profit);
+  return null;
+}
+function liveFloatingTotal(){
+  var tot=0, any=false;
+  S.positions.forEach(function(p){ var v=liveProfit(p); if(v!==null){ tot+=v; any=true; } });
+  return any? tot : null;
+}
+function liveEquity(){
+  var a=S.account; if(!a) return null;
+  if(a.equity!==undefined&&a.equity!==null&&!isNaN(Number(a.equity))){
+    /* 净值 = 结余 + 浮动盈亏：结余已知且浮盈可实时算时，用实时浮盈刷新净值，避免净值滞后于行情 */
+    var fl=liveFloatingTotal();
+    if(fl!==null&&a.balance!==undefined&&a.balance!==null&&!isNaN(Number(a.balance))) return Number(a.balance)+fl;
+    return Number(a.equity);
+  }
+  if(a.balance!==undefined&&a.balance!==null&&!isNaN(Number(a.balance))){
+    var fl2=liveFloatingTotal(); return Number(a.balance)+(fl2||0);
+  }
+  return null;
+}
+function totalProfitMT5(){
+  var eq=liveEquity(); if(eq===null) return null;
+  return eq - INITIAL_DEPOSIT;
+}
+/* 每秒刷新所有持仓的现价 / 浮动盈亏 / 汇总总利润（只改数值，不整表重绘，不打断改止损止盈的操作） */
+function tickLivePositions(){
+  if(!S.positions||!S.positions.length&&!S.account) return;
+  S.positions.forEach(function(p){
+    var tk=String(p.ticket);
+    var pnl=liveProfit(p), exit=liveExitPrice(p);
+    document.querySelectorAll('[data-live-pnl="'+tk+'"]').forEach(function(el){
+      if(pnl===null){ el.textContent="—"; el.className=el.className.replace(/\b(up|down)\b/g,"").trim(); }
+      else{ el.textContent=money(pnl); if(el.classList){ el.classList.toggle("up",pnl>=0); el.classList.toggle("down",pnl<0); } }
+    });
+    document.querySelectorAll('[data-live-cur="'+tk+'"]').forEach(function(el){ el.textContent=(exit===null?"—":fmt(exit)); });
+  });
+  var fl=liveFloatingTotal();
+  document.querySelectorAll("[data-live-float]").forEach(function(el){
+    if(fl===null){ el.textContent="—"; } else { el.textContent=money(fl); if(el.classList){ el.classList.toggle("up",fl>=0); el.classList.toggle("down",fl<0); } }
+  });
+  var eq=liveEquity(), tp=totalProfitMT5();
+  document.querySelectorAll("[data-live-equity]").forEach(function(el){ el.textContent=(eq===null?"—":acctMoney(eq)); });
+  document.querySelectorAll("[data-live-totalprofit]").forEach(function(el){
+    if(tp===null){ el.textContent="—"; } else { el.textContent=acctMoney(tp); if(el.classList){ el.classList.toggle("up",tp>=0); el.classList.toggle("down",tp<0); } }
+  });
+}
+/* 已平仓成交：只认真正平掉的单。优先用网关 /api/history 的已平仓持仓（开平价、盈亏、开平时间齐全）；
+   没有时把 /api/deals 按 position_id 配对（开仓 deal + 平仓 deal），只取有平仓 deal 的那一组。
+   开仓 deal 本身利润恒为 0，绝不单独列进成交页充数。 */
+function closedTrades(){
+  if(S.history&&S.history.length){
+    return S.history.map(function(h){
+      var openV=h.price_open!==undefined?h.price_open:(h.open_price!==undefined?h.open_price:null);
+      var closeV=h.price_close!==undefined?h.price_close:(h.close_price!==undefined?h.close_price:null);
+      return { ticket:(h.ticket!==undefined?h.ticket:(h.position_id!==undefined?h.position_id:h.order)), symbol:h.symbol||"", dir:posDir(h), volume:h.volume,
+        open:openV, close:closeV,
+        profit:(h.profit!==undefined&&h.profit!==null&&!isNaN(Number(h.profit)))? Number(h.profit) : null,
+        swap:(h.swap!==undefined&&h.swap!==null&&!isNaN(Number(h.swap)))? Number(h.swap) : null,
+        commission:(h.commission!==undefined&&h.commission!==null&&!isNaN(Number(h.commission)))? Number(h.commission) : null,
+        time_open:(h.time_open!==undefined?h.time_open:h.open_time), time_close:(h.time_close!==undefined?h.time_close:h.close_time) };
+    });
+  }
+  var groups={}, order=[];
+  (S.deals||[]).forEach(function(dl){
+    var ty=String(dl.type||"");
+    if(/balance|deposit|withdraw|credit|入金|出金/i.test(ty)||String(dl.entry||"")==="balance") return;
+    var pid=dl.position_id!==undefined? dl.position_id : (dl.position!==undefined? dl.position : (dl.pos_id!==undefined? dl.pos_id : null));
+    if(pid===null||pid===undefined||pid==="") return; /* 没有持仓号配不了对，不编 */
+    var k=String(pid);
+    if(!groups[k]){ groups[k]={ ticket:pid, openDeal:null, closeDeal:null, profit:0, hasProfit:false, swap:0, commission:0, hasSwap:false, hasComm:false }; order.push(k); }
+    var g=groups[k], e=String(dl.entry!==undefined?dl.entry:(dl.entry_type!==undefined?dl.entry_type:"")).toLowerCase();
+    var isOut = e==="1"||e==="out"||e==="out_by"||/out/.test(e);
+    var isIn = e==="0"||e==="in"||/in/.test(e);
+    if(isOut) g.closeDeal=dl; else if(isIn) g.openDeal=dl;
+    else if(dl.profit!==undefined&&Number(dl.profit)!==0) g.closeDeal=dl; /* 无 entry 字段时：只有带真实利润的才可能是平仓 deal */
+    if(dl.profit!==undefined&&dl.profit!==null&&!isNaN(Number(dl.profit))){ g.profit+=Number(dl.profit); g.hasProfit=true; }
+    if(dl.swap!==undefined&&dl.swap!==null&&!isNaN(Number(dl.swap))){ g.swap+=Number(dl.swap); g.hasSwap=true; }
+    if(dl.commission!==undefined&&dl.commission!==null&&!isNaN(Number(dl.commission))){ g.commission+=Number(dl.commission); g.hasComm=true; }
+  });
+  var out=[];
+  order.forEach(function(k){
+    var g=groups[k]; if(!g.closeDeal) return; /* 没平仓的不进成交页 */
+    var src=g.openDeal||g.closeDeal;
+    out.push({ ticket:g.ticket, symbol:src.symbol||g.closeDeal.symbol||"", dir:posDir(src),
+      volume:(g.closeDeal.volume!==undefined?g.closeDeal.volume:src.volume),
+      open:(g.openDeal? g.openDeal.price : null), close:(g.closeDeal.price!==undefined?g.closeDeal.price:null),
+      profit:g.hasProfit? g.profit : null, swap:g.hasSwap? g.swap : null, commission:g.hasComm? g.commission : null,
+      time_open:(g.openDeal? g.openDeal.time : null), time_close:g.closeDeal.time });
+  });
+  return out;
+}
+
 /* ================= history: positions / orders / deals + summary ================= */
 function renderHistory(){
   var el=$("histBody"), sum=$("histSummary"); if(!el) return;
@@ -1746,13 +1875,16 @@ function renderHistory(){
     return;
   }
   if(S.htab==="positions"){
-    if(!S.history.length){ el.innerHTML='<div class="empty">暂无已平仓持仓。</div>'; }
+    /* 持仓页只显示当前正在持有的订单（网关 /api/positions），已平仓的去「成交」页看 */
+    if(!S.positions.length){ el.innerHTML='<div class="empty">当前无持仓。<br/>网关回传当前持有订单 0 单；有新持仓时这里实时显示。</div>'; }
     else{
-      var rows=S.history.slice().reverse().map(function(h){
-        var dir=(h.type==="buy"||h.type===0)?"BUY":"SELL"; var pnl=Number(h.profit)||0;
-        return "<tr><td class='mono'>#"+esc(h.ticket)+"</td><td>"+esc(h.symbol||"")+"</td><td>"+dir+"</td><td class='mono'>"+fmt(h.volume)+"</td><td class='mono'>"+fmt(h.price_open)+"</td><td class='mono'>"+fmt(h.price_close)+"</td><td class='mono "+(pnl>=0?"up":"down")+"'>"+money(pnl)+"</td><td style='color:var(--dim)'>"+timeStr(h.time_open)+"</td><td style='color:var(--dim)'>"+timeStr(h.time_close)+"</td></tr>";
+      var rowsP=S.positions.map(function(p){
+        var dir=posDir(p), pnl=liveProfit(p), exit=liveExitPrice(p);
+        return "<tr><td class='mono'>#"+esc(p.ticket)+"</td><td>"+esc(p.symbol||"")+"</td><td><span class='side "+(dir>0?"buy":"sell")+"'>"+(dir>0?"BUY":"SELL")+"</span></td><td class='mono'>"+fmt(p.volume)+"</td><td class='mono'>"+fmt(p.price_open)+"</td><td class='mono' data-live-cur='"+esc(p.ticket)+"'>"+(exit===null?"—":fmt(exit))+"</td><td class='mono'>"+(p.sl?fmt(p.sl):"未设")+"</td><td class='mono'>"+(p.tp?fmt(p.tp):"未设")+"</td><td class='mono "+(pnl===null?"":(pnl>=0?"up":"down"))+"' data-live-pnl='"+esc(p.ticket)+"'>"+(pnl===null?"—":money(pnl))+"</td><td style='color:var(--dim)'>"+timeStr(p.time_open)+"</td></tr>";
       }).join("");
-      el.innerHTML='<div class="histwrap"><table class="hist"><thead><tr><th>单号</th><th>品种</th><th>方向</th><th>手数</th><th>开仓价</th><th>平仓价</th><th>盈亏</th><th>开仓时间</th><th>平仓时间</th></tr></thead><tbody>'+rows+"</tbody></table></div>";
+      var flT=liveFloatingTotal();
+      el.innerHTML='<div class="histwrap"><table class="hist"><thead><tr><th>单号</th><th>品种</th><th>方向</th><th>手数</th><th>开仓价</th><th>现价</th><th>止损 SL</th><th>止盈 TP</th><th>浮动盈亏</th><th>开仓时间</th></tr></thead><tbody>'+rowsP+"</tbody></table></div>"+
+        '<p class="muted" style="margin:9px 0 0">当前持仓 '+S.positions.length+' 单 · 合计浮动盈亏 <b class="mono '+(flT!==null&&flT<0?"down":"up")+'" data-live-float>'+(flT===null?"—":money(flT))+'</b> · 现价与浮动盈亏每秒随行情刷新（多单按 Bid、空单按 Ask 平仓价计算）。</p>';
     }
   } else if(S.htab==="orders"){
     if(!S.orders.length){ el.innerHTML='<div class="empty">暂无订单（含挂单与已成交订单）。</div>'; }
@@ -1763,37 +1895,48 @@ function renderHistory(){
       el.innerHTML='<div class="histwrap"><table class="hist"><thead><tr><th>单号</th><th>品种</th><th>类型</th><th>手数</th><th>委托价</th><th>成交/现价</th><th>状态</th><th>时间</th></tr></thead><tbody>'+rows2+"</tbody></table></div>";
     }
   } else {
-    if(!S.deals.length){ el.innerHTML='<div class="empty">暂无成交明细（网关未回传 /api/deals）。</div>'; }
+    /* 成交页只显示真实已平仓成交：开仓 deal 利润恒为 0，不列进来充数；字段缺失显示 —，不用 $0.00 占位 */
+    var trades=closedTrades();
+    if(!trades.length){ el.innerHTML='<div class="empty">暂无已平仓成交。<br/>网关回传的开仓记录不算成交；单子平掉后，这里显示单号／品种／方向／手数／开仓价／平仓价／盈亏／开仓时间／平仓时间。</div>'; }
     else{
-      var rows3=S.deals.slice().reverse().map(function(dl){
-        var dir=(dl.type==="buy"||dl.type===0)?"BUY":(dl.type==="sell"||dl.type===1)?"SELL":esc(dl.type||"—");
-        var pnl=Number(dl.profit)||0;
-        return "<tr><td class='mono'>#"+esc(dl.ticket)+"</td><td>"+esc(dl.symbol||"")+"</td><td>"+dir+"</td><td class='mono'>"+fmt(dl.volume)+"</td><td class='mono'>"+fmt(dl.price)+"</td><td class='mono "+(pnl>=0?"up":"down")+"'>"+money(pnl)+"</td><td class='mono'>"+money(dl.swap)+"</td><td class='mono'>"+money(dl.commission)+"</td><td style='color:var(--dim)'>"+timeStr(dl.time)+"</td></tr>";
+      var rows3=trades.slice().reverse().map(function(t){
+        var pnl=t.profit;
+        return "<tr><td class='mono'>#"+esc(t.ticket)+"</td><td>"+esc(t.symbol||"")+"</td><td><span class='side "+(t.dir>0?"buy":"sell")+"'>"+(t.dir>0?"BUY":"SELL")+"</span></td><td class='mono'>"+fmt(t.volume)+"</td><td class='mono'>"+(t.open===null||t.open===undefined?"—":fmt(t.open))+"</td><td class='mono'>"+(t.close===null||t.close===undefined?"—":fmt(t.close))+"</td><td class='mono "+(pnl===null?"":(pnl>=0?"up":"down"))+"'>"+(pnl===null?"—":money(pnl))+"</td><td class='mono'>"+(t.swap===null?"—":money(t.swap))+"</td><td class='mono'>"+(t.commission===null?"—":money(t.commission))+"</td><td style='color:var(--dim)'>"+timeStr(t.time_open)+"</td><td style='color:var(--dim)'>"+timeStr(t.time_close)+"</td></tr>";
       }).join("");
-      el.innerHTML='<div class="histwrap"><table class="hist"><thead><tr><th>单号</th><th>品种</th><th>方向</th><th>手数</th><th>价格</th><th>利润</th><th>库存费</th><th>手续费</th><th>时间</th></tr></thead><tbody>'+rows3+"</tbody></table></div>";
+      el.innerHTML='<div class="histwrap"><table class="hist"><thead><tr><th>单号</th><th>品种</th><th>方向</th><th>手数</th><th>开仓价</th><th>平仓价</th><th>盈亏</th><th>库存费</th><th>手续费</th><th>开仓时间</th><th>平仓时间</th></tr></thead><tbody>'+rows3+"</tbody></table></div>"+
+        '<p class="muted" style="margin:9px 0 0">共 '+trades.length+' 笔已平仓成交，全部来自网关回传的已平仓记录；未平仓的开仓记录只在「持仓」页显示。</p>';
     }
   }
   renderHistSummary();
 }
 function renderHistSummary(){
   var sum=$("histSummary"); if(!sum) return;
-  var dep=0, wd=0, profit=0, swap=0, comm=0, hasDeals=S.deals.length>0;
-  S.deals.forEach(function(dl){
-    var ty=String(dl.type||"");
-    if(/balance|入金|出金|deposit|withdraw/i.test(ty)||dl.entry==="balance"){
-      var v=Number(dl.profit)||0; if(v>=0) dep+=v; else wd+=v;
-    } else {
-      profit+=Number(dl.profit)||0; swap+=Number(dl.swap)||0; comm+=Number(dl.commission)||0;
-    }
-  });
-  if(!hasDeals){ profit=S.history.reduce(function(a,h){ return a+(Number(h.profit)||0); },0); }
-  var bal=S.account? S.account.balance : null;
-  function cell(k,v,na){ return '<div class="cell"><div class="k">'+k+'</div><div class="v mono">'+(na?"—":money(v))+'</div></div>'; }
-  sum.innerHTML='<div class="kv k6" style="grid-template-columns:repeat(3,1fr)">'+
-    cell("入金", dep, !hasDeals)+cell("出金", wd, !hasDeals)+cell("利润", profit, false)+
-    cell("库存费", swap, !hasDeals)+cell("手续费", comm, !hasDeals)+cell("结余", bal, bal===null)+'</div>'+
-    (hasDeals? '<p class="muted" style="margin:9px 0 0">按网关成交明细（deals）逐笔汇总；结余为账户当前结余。</p>'
-             : '<p class="muted" style="margin:9px 0 0">网关未回传成交明细，入金／出金／库存费／手续费暂缺；利润按已平仓持仓汇总。</p>');
+  if(!S.gw.connected||!S.account){
+    sum.innerHTML='<div class="empty">网关未连接，暂无汇总数据。<br/>连上后按真实口径显示：总利润 = 当前净值 − 初始入金 3,000 USC。</div>';
+    return;
+  }
+  var eq=liveEquity();
+  var bal=(S.account.balance!==undefined&&S.account.balance!==null&&!isNaN(Number(S.account.balance)))? Number(S.account.balance) : null;
+  var tp=totalProfitMT5();
+  var fl=liveFloatingTotal();
+  var trades=closedTrades();
+  var realized=0, hasRealized=false;
+  trades.forEach(function(t){ if(t.profit!==null){ realized+=t.profit; hasRealized=true; } });
+  function cellMoney(k,v,attrs){
+    return '<div class="cell"><div class="k">'+k+'</div><div class="v mono '+((v!==null&&v<0)?"down":(v!==null&&v>0?"up":""))+'" '+(attrs||"")+'>'+(v===null?"—":acctMoney(v))+'</div></div>';
+  }
+  sum.innerHTML=
+    '<div class="kv" style="grid-template-columns:repeat(3,1fr)">'+
+    '<div class="cell"><div class="k">初始入金</div><div class="v mono">'+acctMoney(INITIAL_DEPOSIT)+'</div></div>'+
+    cellMoney("当前净值 Equity", eq, 'data-live-equity')+
+    cellMoney("总利润（净值 − 入金）", tp, 'data-live-totalprofit')+
+    '</div>'+
+    '<div class="kv" style="grid-template-columns:repeat(3,1fr);margin-top:9px">'+
+    cellMoney("当前结余 Balance", bal, "")+
+    '<div class="cell"><div class="k">持仓浮动盈亏</div><div class="v mono '+(fl!==null&&fl<0?"down":"up")+'" data-live-float>'+(fl===null?"—":money(fl))+'</div></div>'+
+    '<div class="cell"><div class="k">已平仓成交</div><div class="v mono">'+trades.length+' 笔'+(hasRealized? ' · <span class="'+(realized>=0?"up":"down")+'">'+money(realized)+'</span>' : '')+'</div></div>'+
+    '</div>'+
+    '<p class="muted" style="margin:9px 0 0">总利润按 MT5 真实口径算：<b style="color:var(--txt)">总利润 = 当前净值 − 初始入金 3,000 USC</b>。入金 3,000、净值到 8,005 时，总利润就是约 5,005，不按成交逐笔累加。当前净值随持仓浮动盈亏每秒刷新，总利润跟着变；已平仓成交的盈亏明细在上方「成交」页逐笔看。</p>';
 }
 function renderEquity(){
   var el=$("equityBody"); if(!el) return;
@@ -1962,11 +2105,15 @@ function renderHome(){
   $("homeAcctSub").textContent = S.gw.connected? ((a.server||"")+" · "+accountMode(a)+"账户 · 网关实时回传") : "网关未连接，数据待回传";
   $("homeBal").textContent = a? acctMoney(a.balance) : "—";
   $("homeBalSub").textContent = a? ("币种 "+(a.currency||"USD")) : "—";
-  $("homeEq").textContent = a? acctMoney(a.equity) : "—";
+  var eqLive=liveEquity();
+  $("homeEq").textContent = a? (eqLive!==null? acctMoney(eqLive) : acctMoney(a.equity)) : "—";
+  $("homeEq").setAttribute("data-live-equity","");
   var mf=a? (a.margin_free!==undefined?a.margin_free:a.free_margin) : null;
   $("homeEqSub").textContent = a? ("可用预付款 "+acctMoney(mf)) : "—";
-  var fl=S.positions.reduce(function(x,p){ return x+(Number(p.profit)||0); },0);
+  var flLive=liveFloatingTotal();
+  var fl=(flLive!==null? flLive : S.positions.reduce(function(x,p){ return x+(Number(p.profit)||0); },0));
   var pnlEl=$("homePnl");
+  pnlEl.setAttribute("data-live-float","");
   pnlEl.textContent = S.gw.connected? money(fl) : "—";
   pnlEl.className="hval mono "+(S.gw.connected? (fl>=0?"up":"down") : "");
   $("homePnlSub").textContent = S.gw.connected? ("当前持仓 "+S.positions.length+" 单") : "—";
@@ -3095,7 +3242,8 @@ initCharts();
 loadCandles().catch(function(){ $("chartMain").innerHTML='<div class="empty" style="margin:14px">K 线拉取失败：交易商网关与备用源均不可达。检查网络后刷新页面。</div>'; });
 updateSourceUI();
 pollQuotes(); pollSpot();
-setInterval(pollQuotes, 2500);
+setInterval(pollQuotes, 1000);
+setInterval(function(){ if(typeof tickLivePositions==="function") tickLivePositions(); }, 1000);
 setInterval(function(){ loadCandles().catch(function(){}); }, 30000);
 setInterval(pollSpot, 15000);
 setInterval(function(){ if(S.gw.connected) gwSync(); }, 6000);
