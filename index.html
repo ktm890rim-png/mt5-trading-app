@@ -445,6 +445,7 @@
                 <button data-tf="1m">M1</button>
                 <button data-tf="5m" class="on">M5</button>
                 <button data-tf="15m">M15</button>
+                <button data-tf="30m">M30</button>
                 <button data-tf="1H">H1</button>
                 <button data-tf="4H">H4</button>
                 <button data-tf="1D">D1</button>
@@ -480,7 +481,7 @@
           <div id="markerDetail"></div>
           <div id="chartMainWrap"><div id="chartMain"></div><canvas id="structCanvas"></canvas></div>
           <div id="chartSub"></div>
-          <div class="srcnote" id="srcNote">行情源：<b style="color:var(--green)">交易商行情（主）</b> — 经网关 <span class="mono">GET /api/candles</span>（M1/M5/M15/H1）＋ <span class="mono">GET /api/quotes</span> 取经纪商 XAUUSD.c K 线与 Bid/Ask，与实盘下单同源；顶部「现货参考」为 gold-api 国际现货金价，仅作对照。网关断线时才切 <b>Bitget 合约行情（备用）</b> 并在此标注，H4/D1 网关暂无此周期时亦走 Bitget 备用并标注。图上不逐单画线：只保留两条汇总线——同品种均价线（黄）＋保本线（蓝），均价与保本重合时合并成一条；逐单开仓价／止损／止盈／挂单都不画到图上。持仓明细汇总在图表顶部一行：浮动盈亏 · 单数 · 总手数 · 净方向 · 均价 · 保本，随现价实时跳动；逐单明细在交易页「当前持仓」看。图上只显示行情 K 线与策略信号标记：信号三角＋中文名标签来自网关信号日志，同向同点自动合成「共振×N」，点标记看参与策略。结构层（FVG／订单块／IRL·ERL·CRT）由本页按当前 K 线计算，只作结构参考，不是信号源。</div>
+          <div class="srcnote" id="srcNote">行情源：<b style="color:var(--green)">交易商行情（主）</b> — 经网关 <span class="mono">GET /api/candles</span>（M1/M5/M15/M30/H1/H4/D1 各周期按对应 tf 独立拉取，一根 K 线就是一个该周期；网关无该周期直出时由 M1 真实 K 线聚合）＋ <span class="mono">GET /api/quotes</span> 取经纪商 XAUUSD.c K 线与 Bid/Ask，与实盘下单同源；顶部「现货参考」为 gold-api 国际现货金价，仅作对照。网关断线时才切 <b>Bitget 合约行情（备用）</b> 并在此标注。图上不逐单画线：只保留两条汇总线——同品种均价线（黄）＋保本线（蓝），均价与保本重合时合并成一条；逐单开仓价／止损／止盈／挂单都不画到图上。持仓明细汇总在图表顶部一行：浮动盈亏 · 单数 · 总手数 · 净方向 · 均价 · 保本，随现价实时跳动；逐单明细在交易页「当前持仓」看。图上只显示行情 K 线与策略信号标记：信号三角＋中文名标签来自网关信号日志，同向同点自动合成「共振×N」，点标记看参与策略。结构层（FVG／订单块／IRL·ERL·CRT）由本页按当前 K 线计算，只作结构参考，不是信号源。</div>
           <button id="aiFab" aria-label="打开 AI 图表助手"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/><path d="M19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z"/></svg>AI 助手</button>
         </div>
         <div id="aiPanel" role="dialog" aria-label="AI 图表助手">
@@ -866,7 +867,58 @@ function stratName(id, fallback){
 
 /* ================= state ================= */
 var BROKER_SYMBOL="XAUUSD.c";
-var TF_TO_BROKER={ "1m":"M1", "5m":"M5", "15m":"M15", "1H":"H1" };
+var TF_DEFS={
+  "1m":{ broker:"M1", sec:60, label:"M1", dur:"1 分钟" },
+  "5m":{ broker:"M5", sec:300, label:"M5", dur:"5 分钟" },
+  "15m":{ broker:"M15", sec:900, label:"M15", dur:"15 分钟" },
+  "30m":{ broker:"M30", sec:1800, label:"M30", dur:"30 分钟" },
+  "1H":{ broker:"H1", sec:3600, label:"H1", dur:"1 小时" },
+  "4H":{ broker:"H4", sec:14400, label:"H4", dur:"4 小时" },
+  "1D":{ broker:"D1", sec:86400, label:"D1", dur:"1 天" }
+};
+var TF_TO_BROKER={}; Object.keys(TF_DEFS).forEach(function(k){ TF_TO_BROKER[k]=TF_DEFS[k].broker; });
+function tfSec(tf){ var d=TF_DEFS[tf||S.tf]; return d? d.sec : 300; }
+function bucketStart(ts, tf){
+  var sec=tfSec(tf);
+  /* D1 按北京时间日界聚合；其余周期按整周期对齐（网关服务器时差为整小时，不影响对齐） */
+  if(tf==="1D") return Math.floor((ts+8*3600)/86400)*86400-8*3600;
+  return Math.floor(ts/sec)*sec;
+}
+function medianInterval(rows){
+  if(!rows||rows.length<2) return 0;
+  var diffs=[];
+  for(var i=1;i<rows.length;i++){ var df=rows[i].time-rows[i-1].time; if(df>0) diffs.push(df); }
+  if(!diffs.length) return 0;
+  diffs.sort(function(a,b){ return a-b; });
+  return diffs[Math.floor(diffs.length/2)];
+}
+/* 把细周期真实 K 线按目标周期逐根合并：开=组内首开、高=组内最高、低=组内最低、收=组内末收、量=组内求和 */
+function aggregateCandles(rows, tf){
+  var sorted=rows.slice().sort(function(a,b){ return a.time-b.time; });
+  var out=[], cur=null;
+  sorted.forEach(function(c){
+    var b=bucketStart(c.time, tf);
+    if(!cur||cur.time!==b){
+      if(cur) out.push(cur);
+      cur={ time:b, open:c.open, high:c.high, low:c.low, close:c.close, vol:c.vol||0 };
+    } else {
+      if(c.high>cur.high) cur.high=c.high;
+      if(c.low<cur.low) cur.low=c.low;
+      cur.close=c.close; cur.vol+=(c.vol||0);
+    }
+  });
+  if(cur) out.push(cur);
+  return out;
+}
+/* 校验网关回传的真实间隔与目标周期是否一致：
+   间隔相等→原样用；间隔更细→真实聚合到目标周期；间隔更粗→拆不出细周期，返回 null（不造假） */
+function normalizeCandlesToTF(rows, tf){
+  if(!rows||rows.length<2) return rows||[];
+  var sec=tfSec(tf), iv=medianInterval(rows);
+  if(!iv||iv===sec) return rows;
+  if(iv<sec) return aggregateCandles(rows, tf);
+  return null;
+}
 var S = {
   symbol:"XAUUSDT", tf:"5m", candles:[], lastPrice:null, bid:null, ask:null, prevLast:null,
   quoteSource:"broker", brokerQuote:null, brokerOk:false, candleSource:"broker",
@@ -932,7 +984,7 @@ function acctMoney(n){
 }
 function updateSourceUI(){
   var isBrokerQuote=S.quoteSource==="broker";
-  var isBrokerCandle=S.candleSource==="broker";
+  var isBrokerCandle=S.candleSource==="broker"||S.candleSource==="broker-agg";
   var qt=$("quoteTag");
   if(qt){
     if(isBrokerQuote){ qt.textContent="交易商行情 · 网关直连"; qt.className="tag gn"; }
@@ -947,13 +999,14 @@ function updateSourceUI(){
   }
   var note=$("srcNote");
   if(note){
-    var tfLabel=(TF_TO_BROKER[S.tf]||S.tf.toUpperCase());
-    if(isBrokerCandle&&isBrokerQuote){
-      note.innerHTML='行情源：<b style="color:var(--green)">交易商行情（主）</b> — 当前周期 '+tfLabel+' K 线与报价均来自网关 <span class="mono">/api/candles · /api/quotes</span>（经纪商 '+BROKER_SYMBOL+'），与实盘下单同源；顶部「现货参考」为 gold-api 国际现货金价，仅作对照。图上只画均价线＋保本线两条汇总线，持仓明细在图表顶部一行，浮盈亏随现价实时跳动。';
-    } else if(!TF_TO_BROKER[S.tf]){
-      note.innerHTML='行情源：当前周期 '+tfLabel+' 网关暂无此周期 K 线，本图暂用 <b style="color:var(--amber)">Bitget 合约行情（备用）</b>；报价仍优先交易商 <span class="mono">/api/quotes</span>。切回 M1/M5/M15/H1 即恢复交易商 K 线。图上只画均价线＋保本线两条汇总线。';
+    var tfDef=TF_DEFS[S.tf]||{ label:S.tf.toUpperCase(), dur:"" };
+    var tfLabel=tfDef.label;
+    if(S.candleSource==="broker-agg"){
+      note.innerHTML='行情源：<b style="color:var(--green)">交易商行情（主）</b> — 网关暂无 '+tfLabel+' 周期直出 K 线，当前每一根 '+tfLabel+' K 线（'+tfDef.dur+'一根）由网关 <span class="mono">/api/candles?tf=M1</span> 的真实 M1 K 线按周期聚合：开＝组内第一根开、高＝组内最高、低＝组内最低、收＝组内最后一根收，不是缩放其他周期的图。报价来自网关 <span class="mono">/api/quotes</span>，与实盘下单同源；最新价每秒更新当前 K 线收盘价，周期走完自动新起一根。图上只画均价线＋保本线两条汇总线。';
+    } else if(isBrokerCandle&&isBrokerQuote){
+      note.innerHTML='行情源：<b style="color:var(--green)">交易商行情（主）</b> — 当前周期 '+tfLabel+'（一根 K 线 = '+tfDef.dur+'），K 线按周期从网关 <span class="mono">/api/candles?tf='+tfLabel+'</span> 独立拉取、回传间隔经校验与周期一致，报价来自 <span class="mono">/api/quotes</span>（经纪商 '+BROKER_SYMBOL+'），与实盘下单同源；切周期即清空重拉重绘，时间轴按该周期显示，最新价每秒更新当前 K 线收盘价、周期走完自动新起一根。顶部「现货参考」为 gold-api 国际现货金价，仅作对照。图上只画均价线＋保本线两条汇总线，持仓明细在图表顶部一行，浮盈亏随现价实时跳动。';
     } else {
-      note.innerHTML='行情源：<b style="color:var(--amber)">Bitget 合约行情（备用 · 网关断线）</b> — 交易商网关暂不可达，图表与报价已自动切备用源；网关恢复后自动切回交易商行情（<span class="mono">/api/quotes · /api/candles</span>）。均价／保本线来自 MT5 网关账户（断线时暂停更新）。';
+      note.innerHTML='行情源：<b style="color:var(--amber)">Bitget 合约行情（备用 · 网关断线）</b> — 交易商网关暂不可达，图表按当前周期 '+tfLabel+'（一根 = '+tfDef.dur+'）从备用源拉对应周期 K 线；网关恢复后自动切回交易商行情（<span class="mono">/api/quotes · /api/candles</span>）。均价／保本线来自 MT5 网关账户（断线时暂停更新）。';
     }
   }
 }
@@ -989,20 +1042,54 @@ function parseBrokerCandlesPayload(d){
   for(var i=out.length-1;i>=0;i--){ if(!seen[out[i].time]){ seen[out[i].time]=1; dedup.push(out[i]); } }
   return dedup.reverse();
 }
+function fetchBrokerCandlesRaw(bl, limit){
+  var base="/api/candles?symbol="+encodeURIComponent(BROKER_SYMBOL);
+  return gwFetch(base+"&tf="+encodeURIComponent(bl)+"&limit="+limit).then(function(d){
+    var rows=parseBrokerCandlesPayload(d);
+    if(rows.length>=2) return rows;
+    /* 参数名兜底：tf 不认时换 timeframe 再试一次 */
+    return gwFetch(base+"&timeframe="+encodeURIComponent(bl)+"&limit="+limit).then(function(d2){
+      var r2=parseBrokerCandlesPayload(d2);
+      return r2.length>rows.length? r2 : rows;
+    }).catch(function(){ return rows; });
+  });
+}
 function fetchBrokerCandles(){
-  var bl=TF_TO_BROKER[S.tf];
+  var tf=S.tf, bl=TF_TO_BROKER[tf];
   if(!bl) return Promise.reject(new Error("网关无此周期"));
   if(!S.gw.connected||!S.gw.url) return Promise.reject(new Error("网关未连接"));
-  var qs="?symbol="+encodeURIComponent(BROKER_SYMBOL)+"&tf="+encodeURIComponent(bl)+"&limit=220";
-  return gwFetch("/api/candles"+qs).then(function(d){
-    var rows=parseBrokerCandlesPayload(d);
-    if(rows.length>=10) return rows;
-    /* retry with timeframe param name */
-    return gwFetch("/api/candles?symbol="+encodeURIComponent(BROKER_SYMBOL)+"&timeframe="+encodeURIComponent(bl)+"&limit=220").then(function(d2){
-      var r2=parseBrokerCandlesPayload(d2);
-      if(r2.length>=10) return r2;
-      throw new Error("网关 K 线为空");
+  var aggFlag=false;
+  function fromM1(){
+    /* 网关无该周期直出数据：拉 M1 真实 K 线按周期聚合，一根目标 K 线 = 组内 M1 的开/高/低/收合并，不编价 */
+    if(tf==="1m") throw new Error("网关 K 线为空");
+    var need=Math.min(10000, Math.round(220*(tfSec(tf)/60)));
+    return fetchBrokerCandlesRaw("M1", need).then(function(m1){
+      if(m1.length<10) throw new Error("网关 M1 K 线为空，无法聚合 "+bl);
+      var agg=aggregateCandles(m1, tf);
+      if(agg.length<3) throw new Error("M1 数据不足以聚合 "+bl+" K 线");
+      aggFlag=true;
+      return agg;
     });
+  }
+  return fetchBrokerCandlesRaw(bl, 220).then(function(rows){
+    if(rows.length>=10){
+      var iv=medianInterval(rows);
+      var norm=normalizeCandlesToTF(rows, tf);
+      if(norm&&norm.length>=10){
+        /* 网关忽略 tf 参数、回了更细的 K 线时，norm 已是真实聚合结果，照样保证一根 = 一个目标周期 */
+        if(iv!==tfSec(tf)) aggFlag=true;
+        return norm;
+      }
+      /* 网关回的是更粗周期，拆不出目标周期（不造假）：改走 M1 聚合 */
+      return fromM1();
+    }
+    /* 网关无该周期数据：从 M1 真实聚合 */
+    return fromM1();
+  }).catch(function(e){
+    if(tf==="1m") throw e;
+    return fromM1().catch(function(){ throw e; });
+  }).then(function(rows){
+    return { rows:rows, agg:aggFlag };
   });
 }
 function fetchBrokerQuote(){
@@ -1033,28 +1120,56 @@ function bgFetch(path){
   return fetch(BG+path).then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
     .then(function(j){ if(j.code!=="00000") throw new Error(j.msg||"Bitget 接口错误"); return j.data; });
 }
-function loadCandlesBitget(){
-  return bgFetch("/mix/market/candles?symbol="+S.symbol+"&productType=USDT-FUTURES&granularity="+S.tf+"&limit=220")
+var _loadSeq=0;
+function finishLoad(seq, tf){
+  if(seq!==_loadSeq||tf!==S.tf) return; /* 快速连切周期时，迟到的旧周期响应直接丢弃，不许覆盖新周期 */
+  updateSourceUI();
+  drawChart(); updateOHLC(S.candles[S.candles.length-1]); renderAI();
+}
+function loadCandlesBitget(seq, tf){
+  return bgFetch("/mix/market/candles?symbol="+S.symbol+"&productType=USDT-FUTURES&granularity="+tf+"&limit=220")
   .then(function(rows){
-    S.candles = rows.map(function(r){ return { time: Math.floor(Number(r[0])/1000), open:+r[1], high:+r[2], low:+r[3], close:+r[4], vol:+r[5] }; })
+    if(seq!==_loadSeq||tf!==S.tf) return;
+    var mapped=rows.map(function(r){ return { time: Math.floor(Number(r[0])/1000), open:+r[1], high:+r[2], low:+r[3], close:+r[4], vol:+r[5] }; })
       .sort(function(a,b){ return a.time-b.time; });
+    var norm=normalizeCandlesToTF(mapped, tf);
+    S.candles=norm||mapped;
     S.candleSource="bitget";
-    updateSourceUI();
-    drawChart(); updateOHLC(S.candles[S.candles.length-1]); renderAI();
+    finishLoad(seq, tf);
   });
 }
-function loadCandles(){
-  /* 交易商优先：网关已连且周期受支持时用 /api/candles，否则/失败时 Bitget 备用 */
-  if(S.gw.connected&&TF_TO_BROKER[S.tf]&&S.symbol==="XAUUSDT"){
-    return fetchBrokerCandles().then(function(rows){
-      S.candles=rows; S.candleSource="broker";
-      updateSourceUI();
-      drawChart(); updateOHLC(S.candles[S.candles.length-1]); renderAI();
+function loadCandles(opts){
+  /* 周期切换（clearFirst）：先把旧周期 K 线、标记、指标线全部清掉再拉新周期，
+     绝不拿旧周期同一批 K 线缩放冒充新周期；后台定时刷新不清空，数据到了直接替换 */
+  var clearFirst=!!(opts&&opts.clearFirst);
+  var seq=++_loadSeq, tf=S.tf;
+  applyTimeScaleForTF();
+  if(clearFirst){
+    S.candles=[];
+    if(candleSeries){
+      try{
+        candleSeries.setData([]); candleSeries.setMarkers([]);
+        volSeries.setData([]); ema20Series.setData([]); ema50Series.setData([]);
+        if(rsiSeries){ rsiSeries.setData([]); macdHist.setData([]); macdLine.setData([]); macdSig.setData([]); }
+      }catch(e){}
+    }
+    clearPosLines();
+    ["oO","oH","oL","oC","oChg"].forEach(function(id){ var el=$(id); if(el) el.textContent="—"; });
+    var md=$("markerDetail"); if(md){ md.className=""; md.innerHTML=""; }
+    requestAnimationFrame(drawStruct);
+  }
+  /* 交易商优先：七个周期全部按对应 tf 从网关 /api/candles 拉真实 K 线，网关无此周期时内部走 M1 聚合；网关失败才 Bitget 备用 */
+  if(S.gw.connected&&TF_TO_BROKER[tf]&&S.symbol==="XAUUSDT"){
+    return fetchBrokerCandles().then(function(res){
+      if(seq!==_loadSeq||tf!==S.tf) return;
+      S.candles=res.rows; S.candleSource=res.agg? "broker-agg" : "broker";
+      finishLoad(seq, tf);
     }).catch(function(){
-      return loadCandlesBitget();
+      if(seq!==_loadSeq||tf!==S.tf) return;
+      return loadCandlesBitget(seq, tf);
     });
   }
-  return loadCandlesBitget();
+  return loadCandlesBitget(seq, tf);
 }
 function applyTickerPrice(last, bid, ask, chgPct, high, low, sourceLabel){
   S.prevLast=S.lastPrice;
@@ -1147,7 +1262,7 @@ function setSymbol(sym){
   $("symSub").textContent=m.zh+(sym==="XAUUSDT"? " · 交易商行情 · 网关直连" : " · Bitget 参考行情");
   S.candles=[]; S.lastPrice=null;
   updateSourceUI();
-  loadCandles().catch(function(){ toast("K线拉取失败","交易商网关与备用源均无响应，稍后自动重试。","err"); });
+  loadCandles({ clearFirst:true }).catch(function(){ toast("K线拉取失败","交易商网关与备用源均无响应，稍后自动重试。","err"); });
   pollQuotes();
 }
 function pollSpot(){
@@ -1157,7 +1272,25 @@ function pollSpot(){
 }
 function updateLastCandle(){
   if(!S.candles.length||S.lastPrice===null) return;
+  var sec=tfSec(S.tf);
   var c=S.candles[S.candles.length-1];
+  var nowSec=Math.floor(Date.now()/1000);
+  if(nowSec>=c.time+sec){
+    /* 当前周期走完：按现价新起一根当前周期的 K 线（开盘价 = 上一根收盘价），
+       时间锚点沿用网关 K 线自身的对齐（上一根时间 + N×周期），中间没有 tick 的空档不编 K 线 */
+    var steps=Math.floor((nowSec-c.time)/sec);
+    var nc={ time:c.time+steps*sec, open:c.close, high:Math.max(c.close,S.lastPrice), low:Math.min(c.close,S.lastPrice), close:S.lastPrice, vol:0 };
+    S.candles.push(nc);
+    if(S.candles.length>440) S.candles.splice(0, S.candles.length-440);
+    c=nc;
+    if(candleSeries) candleSeries.update(c);
+    if(volSeries) volSeries.update({ time:c.time, value:0, color: c.close>=c.open?"rgba(23,216,178,.45)":"rgba(255,45,120,.45)" });
+    if(S.layers.ema&&ema20Series){ var _e20=ema(S.candles,20), _e50=ema(S.candles,50); ema20Series.update(_e20[_e20.length-1]); ema50Series.update(_e50[_e50.length-1]); }
+    if(S.layers.rsi&&rsiSeries){ var _r=rsiCalc(S.candles); if(_r.length) rsiSeries.update(_r[_r.length-1]); }
+    updateOHLC(c);
+    return;
+  }
+  /* 周期内：最新价每秒直接改当前这根 K 线的收盘价（并扩高/低），不新起 K 线 */
   c.close=S.lastPrice; if(S.lastPrice>c.high)c.high=S.lastPrice; if(S.lastPrice<c.low)c.low=S.lastPrice;
   if(candleSeries) candleSeries.update(c);
   if(volSeries) volSeries.update({ time:c.time, value:c.vol, color: c.close>=c.open?"rgba(23,216,178,.45)":"rgba(255,45,120,.45)" });
@@ -1198,6 +1331,32 @@ function macdCalc(data){
   var hist=line.map(function(p){ var s=sigMap[p.time]||0; return { time:p.time, value:+(p.value-s).toFixed(3), color:(p.value-s)>=0?"rgba(23,216,178,.5)":"rgba(255,45,120,.5)" }; });
   return { line:line, sig:sig, hist:hist };
 }
+/* 时间轴按当前周期显示：分时周期标 HH:MM（跨日标月-日），D1 只标日期；十字光标时间同口径（北京时间） */
+function tfTickFormatter(time, tickMarkType){
+  var d=new Date((time+8*3600)*1000);
+  var Y=d.getUTCFullYear(), M=String(d.getUTCMonth()+1).padStart(2,"0"), D=String(d.getUTCDate()).padStart(2,"0");
+  var H=String(d.getUTCHours()).padStart(2,"0"), Mi=String(d.getUTCMinutes()).padStart(2,"0");
+  if(S.tf==="1D") return Y+"-"+M+"-"+D;
+  if(tickMarkType===0) return String(Y);
+  if(tickMarkType===1) return Y+"-"+M;
+  if(tickMarkType===2) return M+"-"+D;
+  return H+":"+Mi;
+}
+function tfTimeFormatter(time){
+  var d=new Date((time+8*3600)*1000);
+  var Y=d.getUTCFullYear(), M=String(d.getUTCMonth()+1).padStart(2,"0"), D=String(d.getUTCDate()).padStart(2,"0");
+  var H=String(d.getUTCHours()).padStart(2,"0"), Mi=String(d.getUTCMinutes()).padStart(2,"0");
+  if(S.tf==="1D") return Y+"-"+M+"-"+D;
+  return M+"-"+D+" "+H+":"+Mi;
+}
+function applyTimeScaleForTF(){
+  if(!chart) return;
+  var isDay=S.tf==="1D";
+  var opts={ timeVisible:!isDay, secondsVisible:false, tickMarkFormatter:tfTickFormatter };
+  chart.timeScale().applyOptions(opts);
+  chart.applyOptions({ localization:{ timeFormatter:tfTimeFormatter } });
+  if(subChart){ subChart.timeScale().applyOptions(opts); subChart.applyOptions({ localization:{ timeFormatter:tfTimeFormatter } }); }
+}
 function initCharts(){
   if(typeof LightweightCharts==="undefined"){ $("chartMain").innerHTML='<div class="empty" style="margin:14px">图表库加载失败（CDN 不可达），请检查网络后刷新。</div>'; return; }
   chart = LightweightCharts.createChart($("chartMain"), chartOpts($("chartMain").clientHeight||340));
@@ -1213,6 +1372,7 @@ function initCharts(){
   macdHist = subChart.addHistogramSeries({ priceLineVisible:false, lastValueVisible:false });
   macdLine = subChart.addLineSeries({ color:"#22d3ee", lineWidth:1, priceLineVisible:false, lastValueVisible:false });
   macdSig = subChart.addLineSeries({ color:"#ff2d78", lineWidth:1, priceLineVisible:false, lastValueVisible:false });
+  applyTimeScaleForTF();
   chart.timeScale().subscribeVisibleLogicalRangeChange(function(range){
     if(range&&subChart) subChart.timeScale().setVisibleLogicalRange(range);
     requestAnimationFrame(drawStruct);
@@ -2492,7 +2652,11 @@ $("btnGoStrategy2").onclick=function(){ showView("strategy"); };
 document.querySelectorAll("#htabs button").forEach(function(b){ b.onclick=function(){ S.htab=b.getAttribute("data-htab"); renderHistory(); }; });
 document.querySelectorAll("#tfSeg button").forEach(function(b){ b.onclick=function(){
   document.querySelectorAll("#tfSeg button").forEach(function(x){ x.classList.remove("on"); });
-  b.classList.add("on"); S.tf=b.getAttribute("data-tf"); loadCandles().catch(function(){ toast("K线拉取失败","交易商网关与备用源均无响应，稍后自动重试。","err"); });
+  b.classList.add("on");
+  if(S.tf===b.getAttribute("data-tf")) return;
+  S.tf=b.getAttribute("data-tf");
+  S.aiDrawings=[]; /* AI 画线锚在旧周期 K 线上，切周期一并清掉，不许错位残留 */
+  loadCandles({ clearFirst:true }).catch(function(){ toast("K线拉取失败","交易商网关与备用源均无响应，稍后自动重试。","err"); });
 }; });
 document.querySelectorAll(".lchip[data-layer]").forEach(function(b){ b.onclick=function(){
   var k=b.getAttribute("data-layer");
@@ -2513,7 +2677,7 @@ document.querySelectorAll("#structSeg button").forEach(function(b){ b.onclick=fu
    只有改/平手动单、手数或单笔风险超范围才在对话里弹确认。 */
 S.aiDrawings=[];
 var aiWelcomed=false, aiPendingConfirm=null, aiLastCode="", aiLastCodeName="indicator.pine", aiLastPlan=null;
-function tfLabel(tf){ return {"1m":"M1","5m":"M5","15m":"M15","1H":"H1","4H":"H4","1D":"D1"}[tf]||tf; }
+function tfLabel(tf){ return {"1m":"M1","5m":"M5","15m":"M15","30m":"M30","1H":"H1","4H":"H4","1D":"D1"}[tf]||tf; }
 function chartSymbol(){ return S.symbol==="XAUUSDT"? BROKER_SYMBOL : symMeta(S.symbol).name; }
 function aiSrcLbl(){ return S.candleSource==="broker"? "交易商" : "Bitget 备用"; }
 function aiScroll(){ var m=$("aiMsgs"); m.scrollTop=m.scrollHeight; }
@@ -2563,12 +2727,27 @@ function mapBgCandles(rows){
 }
 function fetchCandlesFor(tf){
   var bl=TF_TO_BROKER[tf];
-  if(S.gw.connected&&bl&&S.symbol==="XAUUSDT"){
-    return gwFetch("/api/candles?symbol="+encodeURIComponent(BROKER_SYMBOL)+"&tf="+encodeURIComponent(bl)+"&limit=220")
-      .then(function(d){ var rows=parseBrokerCandlesPayload(d); if(rows.length>=10) return rows; throw new Error("网关 K 线为空"); })
-      .catch(function(){ return bgFetch("/mix/market/candles?symbol="+S.symbol+"&productType=USDT-FUTURES&granularity="+tf+"&limit=220").then(mapBgCandles); });
+  function fromBitget(){
+    return bgFetch("/mix/market/candles?symbol="+S.symbol+"&productType=USDT-FUTURES&granularity="+tf+"&limit=220").then(mapBgCandles)
+      .then(function(rows){ var n=normalizeCandlesToTF(rows, tf); return n||rows; });
   }
-  return bgFetch("/mix/market/candles?symbol="+S.symbol+"&productType=USDT-FUTURES&granularity="+tf+"&limit=220").then(mapBgCandles);
+  if(S.gw.connected&&bl&&S.symbol==="XAUUSDT"){
+    return fetchBrokerCandlesRaw(bl, 220).then(function(rows){
+      var norm=rows.length>=10? normalizeCandlesToTF(rows, tf) : null;
+      if(norm&&norm.length>=10) return norm;
+      if(tf!=="1m"){
+        /* 与主图同口径：网关无该周期直出时，从 M1 真实聚合，不拿别的周期冒充 */
+        var need=Math.min(10000, Math.round(220*(tfSec(tf)/60)));
+        return fetchBrokerCandlesRaw("M1", need).then(function(m1){
+          var agg=m1.length>=10? aggregateCandles(m1, tf) : [];
+          if(agg.length>=3) return agg;
+          throw new Error("M1 数据不足以聚合");
+        });
+      }
+      throw new Error("网关 K 线为空");
+    }).catch(function(){ return fromBitget(); });
+  }
+  return fromBitget();
 }
 /* ---- swings / support-resistance from real candles ---- */
 function aiSwings(d, win){
@@ -2664,7 +2843,8 @@ function aiSetTF(tf){
   if(S.tf===tf){ aiSay("已经是 <b>"+tfLabel(tf)+"</b> 了。"); return; }
   S.tf=tf;
   document.querySelectorAll("#tfSeg button").forEach(function(x){ x.classList.toggle("on", x.getAttribute("data-tf")===tf); });
-  loadCandles().then(function(){
+  S.aiDrawings=[];
+  loadCandles({ clearFirst:true }).then(function(){
     if(S.candles.length>=60){ var a=aiAnalyze(S.candles); aiSay("已切到 <b>"+tfLabel(tf)+"</b>（"+aiSrcLbl()+" K 线）："+a.dir+"，评分 "+a.score+"，现价 "+fmt(a.last.close)+"，RSI "+a.rsi.toFixed(0)+"。"); }
     else aiSay("已切到 <b>"+tfLabel(tf)+"</b>。");
   }).catch(function(){ aiSay("已切到 <b>"+tfLabel(tf)+"</b>，但 K 线拉取失败，页面会自动重试。"); });
@@ -2918,7 +3098,7 @@ function aiDownloadCode(){
   setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
 }
 /* ---- intent handling ---- */
-var TF_TOKENS=[["M15","15m"],["M5","5m"],["M1","1m"],["H4","4H"],["H1","1H"],["D1","1D"],["日线","1D"],["15分","15m"],["5分","5m"],["1分","1m"],["4小时","4H"],["1小时","1H"],["小时","1H"]];
+var TF_TOKENS=[["M30","30m"],["M15","15m"],["M5","5m"],["M1","1m"],["H4","4H"],["H1","1H"],["D1","1D"],["日线","1D"],["30分","30m"],["15分","15m"],["5分","5m"],["1分","1m"],["4小时","4H"],["1小时","1H"],["小时","1H"]];
 function aiFindTF(t){
   var up=t.toUpperCase();
   for(var i=0;i<TF_TOKENS.length;i++){ if(up.indexOf(TF_TOKENS[i][0])>=0||t.indexOf(TF_TOKENS[i][0])>=0) return TF_TOKENS[i][1]; }
