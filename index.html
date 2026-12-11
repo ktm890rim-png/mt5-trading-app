@@ -249,6 +249,36 @@
       .libentry p{ margin:0; font-size:12px; color:var(--dim); line-height:1.6; }
       .libentry .rstat{ margin-left:auto; text-align:right; flex:none; }
 
+      /* ---------- home (screenshot-style) ---------- */
+      .home-head{ padding:12px 4px 2px; }
+      .home-title{ font-size:40px; font-weight:700; letter-spacing:.5px; margin:0; line-height:1.12; }
+      .home-sub{ display:flex; align-items:center; gap:7px; color:var(--dim); font-size:13px; margin-top:9px; }
+      .hsec{ color:var(--dim); font-size:14.5px; margin:20px 4px 9px; display:flex; align-items:center; gap:8px; }
+      .hsec .tag{ margin-left:auto; }
+      .hsec .pillbtn{ margin-left:auto; }
+      .hcard{ background:var(--panel); border:1px solid var(--line); border-radius:22px; overflow:hidden; }
+      .hrow2{ display:flex; align-items:center; gap:13px; padding:13px 15px; }
+      .hrow2 + .hrow2{ border-top:1px solid rgba(22,35,60,.65); }
+      .tile{ width:44px; height:44px; border-radius:12px; flex:none; display:flex; align-items:center; justify-content:center; }
+      .tile svg{ width:23px; height:23px; }
+      .tile-a{ background:linear-gradient(135deg,#0e7490,#0d9488); }
+      .hrow2 .htx{ min-width:0; flex:1; }
+      .hrow2 .htx b{ display:block; font-size:15.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .hrow2 .htx span{ display:block; font-size:12px; color:var(--dim); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .hval{ font-size:16px; font-weight:600; text-align:right; flex:none; }
+      .pillbtn{ background:rgba(34,211,238,.12); border:1px solid rgba(34,211,238,.35); color:var(--cyan2); border-radius:999px; padding:0 16px; min-height:2.3rem; font-size:13.5px; font-weight:600; flex:none; }
+      .hbar{ height:7px; border-radius:99px; background:var(--bg2); border:1px solid var(--line); overflow:hidden; margin-top:9px; }
+      .hbar i{ display:block; height:100%; background:linear-gradient(90deg,var(--cyan),var(--green)); border-radius:99px; transition:width .3s; }
+      .isw{ position:relative; width:54px; height:32px; border-radius:999px; border:1px solid var(--line2); background:#26314a; padding:0; flex:none; min-height:32px; transition:background .18s, border-color .18s; }
+      .isw .knob{ position:absolute; top:2px; left:2px; width:26px; height:26px; border-radius:50%; background:#e8eef7; box-shadow:0 2px 6px rgba(0,0,0,.45); transition:left .18s; }
+      .isw.on{ background:linear-gradient(135deg,#0d9488,#2ee6a8); border-color:rgba(46,230,168,.6); }
+      .isw.on .knob{ left:24px; }
+      .isw:disabled{ opacity:.4; cursor:not-allowed; }
+      .bigstart{ width:100%; min-height:62px; border-radius:999px; border:1px solid rgba(46,230,168,.55); background:linear-gradient(135deg,#0b6e63,#0d9488 45%,#14b8a6); color:#eafffb; font-size:19px; font-weight:700; letter-spacing:1px; display:flex; align-items:center; justify-content:center; gap:10px; box-shadow:0 12px 30px rgba(13,148,136,.28); }
+      .bigstart:active{ transform:translateY(1px); }
+      .bigstart.running{ background:linear-gradient(135deg,#8f1d2c,#c22536 55%,#ff4d5e); border-color:rgba(255,77,94,.6); box-shadow:0 12px 30px rgba(255,77,94,.22); color:#fff1f2; }
+      .bigstart:disabled{ opacity:.45; box-shadow:none; }
+
       /* ---------- bottom nav ---------- */
       nav.tabs{
         position:fixed; left:0; right:0; bottom:0; z-index:50;
@@ -286,7 +316,7 @@
     <div id="loginGate" role="dialog" aria-label="登录交易账户">
       <div class="gate-card">
         <h2 class="disp">登录交易账户</h2>
-        <p class="gate-sub">交易商服务器、账号、密码、网关令牌在这一页填完，点登录直接进交易页。已在本机登录过的，打开直接进交易页，网关状态在后台核对，网关一时连不上不会再把你拦在这一页。</p>
+        <p class="gate-sub">交易商服务器、账号、密码、网关令牌在这一页填完，点登录直接进首页。已在本机登录过的，打开直接进首页，网关状态在后台核对，网关一时连不上不会再把你拦在这一页。</p>
         <div style="display:grid;gap:11px">
           <div><label class="f" for="gateServer">交易商服务器</label>
             <select class="in mono" id="gateServer">
@@ -304,9 +334,9 @@
           <div><label class="f" for="gateGwUrl">网关地址（已预填东京网关，一般不用改）</label><input class="in mono" id="gateGwUrl" type="url" autocomplete="off" /></div>
         </div>
         <div id="gateMsg" style="margin-top:12px"></div>
-        <button class="btn cy block" id="btnGateLogin" style="margin-top:14px;min-height:3.2rem;font-size:16px">登录 → 进交易页</button>
-        <button class="btn block" id="btnGateEnter" style="margin-top:10px">EA 桥已登录 → 直接进交易页</button>
-        <p class="muted" style="margin:10px 0 0">登录状态保存在东京服务器的 EA 桥里，不在这张网页里：那边已登录时，就算这里一时连不上网关（Load failed），点上面这颗钮先进交易页，页面会在后台自动重连，连上后自动同步余额 / 持仓 / 历史。</p>
+        <button class="btn cy block" id="btnGateLogin" style="margin-top:14px;min-height:3.2rem;font-size:16px">登录 → 进首页</button>
+        <button class="btn block" id="btnGateEnter" style="margin-top:10px">EA 桥已登录 → 直接进首页</button>
+        <p class="muted" style="margin:10px 0 0">登录状态保存在东京服务器的 EA 桥里，不在这张网页里：那边已登录时，就算这里一时连不上网关（Load failed），点上面这颗钮先进首页，页面会在后台自动重连，连上后自动同步余额 / 持仓 / 历史。</p>
         <p class="muted" style="margin:12px 0 0">服务器要和账户类型对上：模拟户选 DOOTECHNOLOGY-DEMO，实盘户选 DooTechnology-Live，对不上登不进去。密码只发给你的东京网关登录 MT5，不存本机；服务器、账号、令牌只存这台设备，下次打开自动带出。</p>
       </div>
     </div>
@@ -339,6 +369,56 @@
     </header>
 
     <main>
+      <!-- ============ 首页（截图风格：大标题 + 账户卡片 + 策略开关 + 大启动按钮） ============ -->
+      <section class="view active" id="view-home">
+        <div class="home-head">
+          <h1 class="home-title disp">MT5 交易</h1>
+          <div class="home-sub"><span class="dot off" id="homeDot"></span><span id="homeStateLine">机器人已停机 · 网关未连接</span></div>
+        </div>
+
+        <div class="hsec">账户 <span class="tag" id="homeAcctTag">网关数据</span></div>
+        <div class="hcard">
+          <div class="hrow2">
+            <span class="tile tile-a"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/></svg></span>
+            <div class="htx"><b id="homeAcctName">交易账户</b><span id="homeAcctSub">网关未连接，数据待回传</span></div>
+            <span class="tag gn" id="homeModeTag" style="display:none"></span>
+            <button class="pillbtn" id="btnHomeAcct">详情</button>
+          </div>
+          <div class="hrow2">
+            <span class="tile tile-a"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/></svg></span>
+            <div class="htx"><b>结余 Balance</b><span id="homeBalSub">—</span></div>
+            <div class="hval mono" id="homeBal">—</div>
+          </div>
+          <div class="hrow2">
+            <span class="tile tile-a"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></span>
+            <div class="htx"><b>净值 Equity</b><span id="homeEqSub">—</span></div>
+            <div class="hval mono" id="homeEq">—</div>
+          </div>
+          <div class="hrow2">
+            <span class="tile tile-a"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"/></svg></span>
+            <div class="htx"><b>浮动盈亏</b><span id="homePnlSub">—</span></div>
+            <div class="hval mono" id="homePnl">—</div>
+          </div>
+          <div class="hrow2">
+            <span class="tile tile-a"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+            <div class="htx"><b>保证金占用</b><span id="homeMgSub">—</span><div class="hbar"><i id="homeMgBar" style="width:0%"></i></div></div>
+            <div class="hval mono" id="homeMgPct">—</div>
+          </div>
+        </div>
+
+        <div class="hsec">策略开关 <button class="pillbtn" id="btnHomeStrat">管理</button></div>
+        <div class="hcard" id="homeStratList"></div>
+        <p class="muted" style="margin:9px 4px 0">每个策略独立开关，切换即经网关下发到机器人后端、实时生效；模式（全自动／半自动／观察）与单独记账在策略管理页。</p>
+
+        <div class="hsec">自动交易</div>
+        <button class="bigstart" id="btnHomeStart" disabled>▶ 启动实盘自动交易</button>
+        <p class="muted" id="homeStartNote" style="margin:10px 4px 0">点启动直接下发全自动启动指令，不再弹确认：机器人按上方已开启的策略信号在当前账户自动开单、管仓、平仓。硬止损必填、日熔断、特殊时段（06:01–07:00）不开新单等风控照常生效，手动单不碰。</p>
+        <div class="btnrow" style="margin-top:12px">
+          <button class="btn" id="btnHomeGoTrade">交易台</button>
+          <button class="btn danger" id="btnHomeSafeStop">⛔ 安全停机</button>
+        </div>
+      </section>
+
       <!-- ============ 行情 ============ -->
       <section class="view" id="view-quotes">
         <div class="panel">
@@ -349,7 +429,7 @@
       </section>
 
       <!-- ============ 图表 ============ -->
-      <section class="view active" id="view-chart">
+      <section class="view" id="view-chart">
         <div class="chartwrap">
           <div class="charttools">
             <div class="tfrow">
@@ -692,8 +772,9 @@
 
     <nav class="tabs">
       <div class="tabs-in">
+        <button data-view="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h14V9.5"/></svg>首页</button>
         <button data-view="quotes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>行情</button>
-        <button data-view="chart" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 4v3M7 15v3M17 3v4M17 14v4"/><rect x="5" y="7" width="4" height="8" rx="1"/><rect x="15" y="7" width="4" height="7" rx="1"/></svg>图表</button>
+        <button data-view="chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 4v3M7 15v3M17 3v4M17 14v4"/><rect x="5" y="7" width="4" height="8" rx="1"/><rect x="15" y="7" width="4" height="7" rx="1"/></svg>图表</button>
         <button data-view="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"/></svg>交易<span class="nbadge" id="sigBadge">0</span></button>
         <button data-view="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>历史</button>
         <button data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2"/><circle cx="10" cy="16" r="2"/></svg>设置</button>
@@ -1483,9 +1564,9 @@ function gwTest(silent){
     applyStatus(st);
     setGwState("on","网关已连接");
     renderRisk();
-    /* 登录页还开着且 EA 桥已登录：直接进交易页，不再让用户填密码 */
+    /* 登录页还开着且 EA 桥已登录：直接进首页，不再让用户填密码 */
     if($("loginGate").classList.contains("open") && statusLoggedIn(st)){
-      toast("网关已登录","账户已在网关（EA 桥）登录，直接进入交易页。","ok");
+      toast("网关已登录","账户已在网关（EA 桥）登录，直接进入首页。","ok");
       enterApp();
       return true;
     }
@@ -1835,6 +1916,57 @@ function renderCouncil(){
   }).join("");
 }
 
+/* ================= home (screenshot-style) ================= */
+function renderHome(){
+  var dot=$("homeDot"); if(!dot) return;
+  var info=ctlInfo();
+  dot.className="dot "+(!S.gw.connected? "off" : info.cls==="run"? "on" : info.cls==="deg"? "mid" : "off");
+  $("homeStateLine").textContent = S.gw.connected? ("机器人"+info.label+" · 网关已连接 · "+(MODE_LBL[S.control.mode]||"")) : "网关未连接";
+  var a=S.account;
+  $("homeAcctTag").textContent = a? (a.server||"网关数据") : "网关数据";
+  var mt=$("homeModeTag");
+  if(a&&S.gw.connected){ mt.style.display=""; mt.textContent=accountMode(a)+"账户"; mt.className="tag "+(accountMode(a)==="实盘"?"mg":"am"); }
+  else mt.style.display="none";
+  $("homeAcctName").textContent = a? ("账户 "+(a.login||"—")) : "交易账户";
+  $("homeAcctSub").textContent = S.gw.connected? ((a.server||"")+" · "+accountMode(a)+"账户 · 网关实时回传") : "网关未连接，数据待回传";
+  $("homeBal").textContent = a? acctMoney(a.balance) : "—";
+  $("homeBalSub").textContent = a? ("币种 "+(a.currency||"USD")) : "—";
+  $("homeEq").textContent = a? acctMoney(a.equity) : "—";
+  var mf=a? (a.margin_free!==undefined?a.margin_free:a.free_margin) : null;
+  $("homeEqSub").textContent = a? ("可用预付款 "+acctMoney(mf)) : "—";
+  var fl=S.positions.reduce(function(x,p){ return x+(Number(p.profit)||0); },0);
+  var pnlEl=$("homePnl");
+  pnlEl.textContent = S.gw.connected? money(fl) : "—";
+  pnlEl.className="hval mono "+(S.gw.connected? (fl>=0?"up":"down") : "");
+  $("homePnlSub").textContent = S.gw.connected? ("当前持仓 "+S.positions.length+" 单") : "—";
+  var mg=Number(a&&a.margin)||0, eq=Number(a&&a.equity)||0;
+  var pct = eq>0? Math.min(100, mg/eq*100) : 0;
+  $("homeMgSub").textContent = a? ("已用 "+acctMoney(mg)+" · 预付款比例 "+(eq>0&&mg>0? fmt(eq/mg*100,1)+"%":"—")) : "—";
+  $("homeMgPct").textContent = a? fmt(pct,1)+"%" : "—";
+  $("homeMgBar").style.width = pct+"%";
+  /* 策略开关列表 */
+  var off=!S.gw.connected;
+  $("homeStratList").innerHTML=STRATEGIES.map(function(s){
+    var m=stratMerged(s);
+    var sub="#"+s.id+" · "+MODE_LBL[m.mode]+(m.halt?" · 日熔断已触发":m.degraded?" · 连亏降级中":m.enabled?" · 已开启":" · 已关闭");
+    return '<div class="hrow2"><span class="tile" style="background:'+hexA(s.color,.16)+'"><svg viewBox="0 0 24 24" fill="none" stroke="'+s.color+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg></span>'+
+      '<div class="htx"><b>'+esc(s.name)+'</b><span>'+esc(sub)+'</span></div>'+
+      '<button class="isw'+(m.enabled?" on":"")+'" data-hsw="'+s.id+'" '+(off?"disabled":"")+' role="switch" aria-checked="'+(m.enabled?"true":"false")+'" aria-label="开关 '+esc(s.name)+'"><span class="knob"></span></button></div>';
+  }).join("");
+  /* 大启动按钮：运行中变停止 */
+  var btn=$("btnHomeStart");
+  var running=S.gw.connected&&(info.cls==="run"||info.cls==="deg");
+  btn.disabled=!S.gw.connected;
+  btn.classList.toggle("running", running);
+  btn.innerHTML = running? "■ 停止机器人" : (a&&accountMode(a)==="实盘"? "▶ 启动实盘自动交易" : "▶ 启动自动交易");
+  $("homeStartNote").textContent = !S.gw.connected
+    ? "网关未连接，启动按钮不可用。网关恢复连接后可直接点启动，全自动在当前账户交易。"
+    : running
+    ? "运行中：机器人按已开启策略自动交易。点上方按钮停止＝只停新单，已有持仓继续按止损止盈管理；彻底停机用下方「安全停机」。"
+    : "点启动直接下发全自动启动指令，不再弹确认：机器人按上方已开启的策略信号在当前账户自动开单、管仓、平仓。硬止损必填、日熔断、特殊时段（06:01–07:00）不开新单等风控照常生效，手动单不碰。";
+  var ss=$("btnHomeSafeStop"); if(ss) ss.disabled=!S.gw.connected;
+}
+
 /* ================= robot control ================= */
 function ctlInfo(){
   var st=String(S.control.state||"unknown").toLowerCase();
@@ -1856,6 +1988,7 @@ function renderControl(){
   var acctTxt = a? (accountMode(a)+" "+(a.login||"—")+" · "+(a.server||"")+" · 结余 "+acctMoney(a.balance)) : "网关未连接";
   var sc=$("scAccount"); if(sc) sc.textContent=acctTxt;
   var tsc=$("tradeScAccount"); if(tsc) tsc.textContent=acctTxt;
+  renderHome();
 }
 function ctlSend(action, extra){
   if(!needGw()) return;
@@ -1956,7 +2089,7 @@ $("btnLogin").onclick=function(){
 $("btnLogout").onclick=function(){
   if(!needGw()) return;
   gwFetch("/api/logout",{ method:"POST", body:"{}" })
-    .then(function(){ S.account=null; renderAccountChip(); renderAccount(); renderLoginState(); toast("已退出","网关端 MT5 已登出。","ok"); gwSync(); showGate("已退出登录。重新填密码登录后进交易页。"); })
+    .then(function(){ S.account=null; renderAccountChip(); renderAccount(); renderLoginState(); toast("已退出","网关端 MT5 已登出。","ok"); gwSync(); showGate("已退出登录。重新填密码登录后进首页。"); })
     .catch(function(e){ toast("退出失败", e.message, "err"); });
 };
 
@@ -2007,6 +2140,24 @@ $("btnTradeSafeStop").onclick=function(){
 };
 $("btnTradeSafeCancel").onclick=function(){ $("tradeSafeConfirm").classList.remove("open"); };
 $("btnTradeSafeConfirm").onclick=function(){ ctlSend("safe_stop"); };
+/* home controls: big start button = direct start/stop, no confirmation box */
+$("btnHomeStart").onclick=function(){
+  if(!needGw()) return;
+  var info=ctlInfo();
+  if(info.cls==="run"||info.cls==="deg") ctlSend("stop");
+  else ctlSend("start", { mode:"auto" });
+};
+$("btnHomeSafeStop").onclick=function(){ if(needGw()) ctlSend("safe_stop"); };
+$("btnHomeAcct").onclick=function(){ showView("trade"); };
+$("btnHomeGoTrade").onclick=function(){ showView("trade"); };
+$("btnHomeStrat").onclick=function(){ showView("strategy"); };
+$("homeStratList").addEventListener("click", function(ev){
+  var b=ev.target&&ev.target.closest? ev.target.closest("[data-hsw]") : null;
+  if(!b||b.disabled) return;
+  if(!needGw()) return;
+  var id=b.getAttribute("data-hsw"), cur=stratMerged(STRAT_BY_ID[id]);
+  stratConfig(id, { enabled: !cur.enabled, mode: cur.mode });
+});
 
 /* ================= navigation ================= */
 function showView(v){
@@ -2686,7 +2837,7 @@ function showGate(note){
 function hideGate(){ $("loginGate").classList.remove("open"); }
 function enterApp(){
   hideGate();
-  showView("trade");
+  showView("home");
   gwSync();
 }
 $("gateServer").addEventListener("change", function(){
@@ -2722,7 +2873,7 @@ $("btnGateLogin").onclick=function(){
   var ai=$("loginAccount"); if(ai&&login) ai.value=login;
   var btn=$("btnGateLogin"); btn.disabled=true; btn.textContent="检查登录状态…";
   gateMsg('<span class="muted"><span class="spin"></span> 正在查网关登录状态…</span>');
-  /* 先查 /api/status：网关（EA 桥）已登录就直接进交易页，不再要求填密码；
+  /* 先查 /api/status：网关（EA 桥）已登录就直接进首页，不再要求填密码；
      一次网络失败（Load failed 多为网关/网络瞬断）先自动重试一次再报错 */
   gwFetch("/api/status",{ timeout:20000 }).catch(function(){
     gateMsg('<span class="muted"><span class="spin"></span> 网关没回应，3 秒后自动重试一次…</span>');
@@ -2731,8 +2882,8 @@ $("btnGateLogin").onclick=function(){
     S.gw.connected=true; S.gw.lastErr=""; applyStatus(st); setGwState("on","网关已连接"); renderRisk();
     var a=st.account||((st.login!==undefined||st.balance!==undefined)? st : null);
     if(statusLoggedIn(st) && (!login || !a || a.login===undefined || String(a.login)===String(login))){
-      btn.disabled=false; btn.textContent="登录 → 进交易页";
-      toast("网关已登录","账户 "+(a&&a.login?a.login:"")+" 已在网关登录，直接进入交易页。","ok");
+      btn.disabled=false; btn.textContent="登录 → 进首页";
+      toast("网关已登录","账户 "+(a&&a.login?a.login:"")+" 已在网关登录，直接进入首页。","ok");
       enterApp();
       return null;
     }
@@ -2742,19 +2893,19 @@ $("btnGateLogin").onclick=function(){
     return loginViaGateway(server, login, pass, function(msg){ gateMsg('<span class="muted"><span class="spin"></span> '+esc(msg)+'</span>'); });
   }).then(function(r){
     if(r===null) return; /* 已登录直进，已在上一步处理 */
-    btn.disabled=false; btn.textContent="登录 → 进交易页";
+    btn.disabled=false; btn.textContent="登录 → 进首页";
     if(r&&(r.account||r.login)) applyStatus({ account:r.account||r });
-    toast("登录成功","已进入交易页，余额 / 持仓以网关回传为准。","ok");
+    toast("登录成功","已进入首页，余额 / 持仓以网关回传为准。","ok");
     enterApp();
   }).catch(function(e){
     /* 失败只报错：密码框与已保存账号都不清空，改完直接重试 */
-    btn.disabled=false; btn.textContent="登录 → 进交易页";
-    var hint=/无响应|超时/.test(e.message)? "若 EA 桥那边其实已经登录，点下方「直接进交易页」先进去，页面会在后台自动重连并同步。" : "";
+    btn.disabled=false; btn.textContent="登录 → 进首页";
+    var hint=/无响应|超时/.test(e.message)? "若 EA 桥那边其实已经登录，点下方「直接进首页」先进去，页面会在后台自动重连并同步。" : "";
     gateErr("登录失败", e.message+"。检查：服务器与账户类型是否对上（模拟户选 DOOTECHNOLOGY-DEMO、实盘户选 DooTechnology-Live）、账号密码、网关令牌。"+hint);
   });
 };
 $("btnGateEnter").onclick=function(){
-  /* 直进交易页：EA 桥登录态在服务器上，本页连不上网关不等于没登录。
+  /* 直进首页：EA 桥登录态在服务器上，本页连不上网关不等于没登录。
      先把当前字段存本机，进 App 后后台自动重连，连上且已登录自动同步 */
   var server=gateServerVal(), login=$("gateAccount").value.trim();
   var url=$("gateGwUrl").value.trim(), token=$("gateToken").value.trim();
@@ -2768,7 +2919,7 @@ $("btnGateEnter").onclick=function(){
   }catch(e){}
   if(url) $("gwUrl").value=url;
   if(token) $("gwToken").value=token;
-  toast("已进交易页","网关在后台自动重连；连上且 EA 桥已登录会自动同步余额、持仓与历史。","ok");
+  toast("已进首页","网关在后台自动重连；连上且 EA 桥已登录会自动同步余额、持仓与历史。","ok");
   enterApp();
   if(S.gw.url&&S.gw.token){ setGwState("mid","连接中…"); bootGwCheck(0); }
 };
@@ -2802,7 +2953,7 @@ function bootGwCheck(tries){
       } else if(!$("loginGate").classList.contains("open")){
         /* 网关在线但 MT5 确实没登录：这时才需要登录页 */
         showGate();
-        gateMsg('<div class="risk warn"><span class="rdot a"></span><div><b>网关在线，但 MT5 未登录</b>服务器、账号已带出，填密码点登录即可；也可以点「直接进交易页」先看行情。</div></div>');
+        gateMsg('<div class="risk warn"><span class="rdot a"></span><div><b>网关在线，但 MT5 未登录</b>服务器、账号已带出，填密码点登录即可；也可以点「直接进首页」先看行情。</div></div>');
       }
       return;
     }
@@ -2813,17 +2964,17 @@ var hasSavedLogin=false;
 try{ hasSavedLogin=!!(localStorage.getItem("mt5_login_account") && localStorage.getItem("mt5_login_server")); }catch(e){}
 if(hasSavedLogin){
   /* 本机登录过：EA 桥登录态保存在服务器上，不在这张网页里——
-     直接进交易页，网关状态后台核对；网关一时连不上（Load failed）不再拦人 */
+     直接进首页，网关状态后台核对；网关一时连不上（Load failed）不再拦人 */
   enterApp();
   if(S.gw.url && S.gw.token){ setGwState("mid","连接中…"); bootGwCheck(0); }
   else setGwState("off","网关未连接");
 } else if(S.gw.url && S.gw.token){
-  /* 首次使用：先查网关 /api/status，EA 桥已登录直接进交易页；确认未登录才显示登录页 */
+  /* 首次使用：先查网关 /api/status，EA 桥已登录直接进首页；确认未登录才显示登录页 */
   setGwState("mid","检查登录状态…");
   gwTest(true).then(function(ok){
     if(ok && (S.loggedIn || statusLoggedIn({ account:S.account }))){ enterApp(); return; }
     if(ok){ showGate(); gateMsg('<div class="risk warn"><span class="rdot a"></span><div><b>网关在线，但 MT5 未登录</b>服务器、账号已带出，填密码点登录即可。</div></div>'); }
-    else{ showGate(); gateMsg('<div class="risk warn"><span class="rdot a"></span><div><b>网关未连接</b>'+esc(S.gw.lastErr||"网关无响应")+'。字段已按上次带出，网关恢复后点登录即可；EA 桥已登录的也可以点「直接进交易页」先进去等自动重连。</div></div>'); }
+    else{ showGate(); gateMsg('<div class="risk warn"><span class="rdot a"></span><div><b>网关未连接</b>'+esc(S.gw.lastErr||"网关无响应")+'。字段已按上次带出，网关恢复后点登录即可；EA 桥已登录的也可以点「直接进首页」先进去等自动重连。</div></div>'); }
   });
 } else { setGwState("off","网关未连接"); showGate(); }
 </script>
