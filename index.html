@@ -392,11 +392,11 @@
 </style>
   </head>
   <body>
-    <!-- ============ 登录页（打开 App 先到这里，一页填完；已登录自动跳过） ============ -->
+    <!-- ============ 登录页（默认直进首页；仅网关明确 MT5 未登录或用户主动登录时出现，令牌可选） ============ -->
     <div id="loginGate" role="dialog" aria-label="登录交易账户">
       <div class="gate-card">
         <h2 class="disp">登录交易账户</h2>
-        <p class="gate-sub">交易商服务器、账号、密码、网关令牌在这一页填完，点登录直接进首页。已在本机登录过的，打开直接进首页，网关状态在后台核对，网关一时连不上不会再把你拦在这一页。</p>
+        <p class="gate-sub">不用填令牌也能进：打开 App 默认直接进首页，EA 桥已登录自动同步；网关连不上时用备用行情看图表和 AI 分析，不卡在这一页。令牌是可选高级设置，要同步余额/持仓/历史时再填。</p>
         <div style="display:grid;gap:11px">
           <div><label class="f" for="gateServer">交易商服务器</label>
             <select class="in mono" id="gateServer">
@@ -410,12 +410,12 @@
           <div id="gateServerCustomWrap" style="display:none"><label class="f" for="gateServerCustom">服务器名称（手填）</label><input class="in mono" id="gateServerCustom" type="text" placeholder="输入交易商服务器名" autocomplete="off" /></div>
           <div><label class="f" for="gateAccount">账号</label><input class="in mono" id="gateAccount" type="text" inputmode="numeric" placeholder="MT5 账号" autocomplete="username" /></div>
           <div><label class="f" for="gatePass">密码</label><input class="in mono" id="gatePass" type="password" placeholder="MT5 密码" autocomplete="current-password" /></div>
-          <div><label class="f" for="gateToken">网关令牌</label><input class="in mono" id="gateToken" type="password" placeholder="网关令牌（填一次存本机）" autocomplete="off" /></div>
+          <div><label class="f" for="gateToken">网关令牌（可选 · 高级设置，不填也能用备用行情/看图表分析）</label><input class="in mono" id="gateToken" type="password" placeholder="可选：不填也能进首页" autocomplete="off" /></div>
           <div><label class="f" for="gateGwUrl">网关地址（已预填东京网关，一般不用改）</label><input class="in mono" id="gateGwUrl" type="url" autocomplete="off" /></div>
         </div>
         <div id="gateMsg" style="margin-top:12px"></div>
         <button class="btn cy block" id="btnGateLogin" style="margin-top:14px;min-height:3.2rem;font-size:16px">登录 → 进首页</button>
-        <button class="btn block" id="btnGateEnter" style="margin-top:10px">EA 桥已登录 → 直接进首页</button>
+        <button class="btn cy block" id="btnGateEnter" style="margin-top:10px;min-height:3.2rem;font-size:16px">不用令牌 → 直接进首页</button>
         <p class="muted" style="margin:10px 0 0">登录状态保存在东京服务器的 EA 桥里，不在这张网页里：那边已登录时，就算这里一时连不上网关（Load failed），点上面这颗钮先进首页，页面会在后台自动重连，连上后自动同步余额 / 持仓 / 历史。</p>
         <p class="muted" style="margin:12px 0 0">服务器要和账户类型对上：模拟户选 DOOTECHNOLOGY-DEMO，实盘户选 DooTechnology-Live，对不上登不进去。密码只发给你的东京网关登录 MT5，不存本机；服务器、账号、令牌只存这台设备，下次打开自动带出。</p>
       </div>
@@ -610,7 +610,7 @@
         </div>
         <div id="aiPanel" role="dialog" aria-label="AI 图表助手">
           <div class="aihead">
-            <div><b>AI 图表助手</b><span>本地引擎 · 读真实 K 线与持仓计算，不编数</span></div>
+            <div><b>AI 图表助手</b><span>本地规则引擎 · 未连大模型后台 · 读真实 K 线与持仓计算，不编数</span></div>
             <button class="iconbtn" id="aiClose" aria-label="关闭助手">✕</button>
           </div>
           <div class="aiquick" id="aiQuick">
@@ -876,7 +876,7 @@
           <h3>MT5 网关连接</h3>
           <div style="display:grid;gap:10px">
             <div><label class="f">网关地址（已预填东京网关 HTTPS 隧道地址，打开自动连接）</label><input class="in mono" id="gwUrl" type="url" placeholder="https://你的网关隧道地址" autocomplete="off" /></div>
-            <div><label class="f">访问令牌（只存这台设备，填一次即可）</label><input class="in mono" id="gwToken" type="password" placeholder="网关令牌" autocomplete="off" /></div>
+            <div><label class="f">访问令牌（可选 · 高级设置，不填也能用备用行情/看图表分析；填了同步余额/持仓/历史，只存这台设备）</label><input class="in mono" id="gwToken" type="password" placeholder="网关令牌" autocomplete="off" /></div>
           </div>
           <div class="btnrow" style="margin-top:12px">
             <button class="btn cy" id="btnGwSave">保存到本机</button>
@@ -5533,10 +5533,10 @@ function updateMarketBanner(){
   var now=Date.now(),day=new Date(now+8*3600000).getUTCDay(),weekend=day===0||day===6;
   var stale=!S._lastTickAt||now-S._lastTickAt>25000,flat=S._lastPriceChangeAt&&now-S._lastPriceChangeAt>90000;
   var parts=[];if(weekend)parts.push('周末休市');else if(stale||flat)parts.push('休市/最后报价');
-  if(!S.gw.connected){parts.push('网关未连接（'+(!S.gw.token?'令牌未填':S.gw.lastErr||'连接失败')+'；隧道地址可在设置配置）');parts.push('Bitget 备用行情');}
+  if(!S.gw.connected){parts.push('网关未连接（'+(!S.gw.token?'令牌未填（可选）':S.gw.lastErr||'连接失败')+'）');parts.push('Bitget 备用行情，可看图表/AI分析');}
   else if(S.quoteSource!=='broker')parts.push('Bitget 备用行情');
   if(weekend||stale||flat)parts.push('价格为最后报价'+(flat?'不跳动':'')+'（最后更新 '+(S._lastTickAt?new Date(S._lastTickAt).toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):'暂无')+'）');
-  if(!S.gw.connected)parts.push('令牌只存本机，在设置填一次');
+  if(!S.gw.connected&&!S.gw.token)parts.push('不用令牌也能用；要同步余额/持仓在设置填令牌');
   el.className=parts.length?'market-banner':'market-banner live';el.textContent=parts.length?'⚠ '+parts.join(' · '):'交易商行情 · 网关直连';el.style.display='block';
 }
 var _taskApplyTickerPrice=applyTickerPrice;
@@ -5627,7 +5627,7 @@ $("btnGateLogin").onclick=function(){
   var url=$("gateGwUrl").value.trim(), token=$("gateToken").value.trim();
   if(!server){ gateErr("服务器没填","先选交易商服务器；列表里没有就选「其他服务器（手填）」。"); return; }
   if(!url){ gateErr("网关地址为空","网关地址已预填东京网关，被清空时填回来再登录。"); return; }
-  if(!token){ gateErr("网关令牌没填","令牌填一次存本机，之后打开自动带出。"); return; }
+  if(!token){ toast("不用令牌先进首页","当前用备用行情看图表/AI分析；要同步余额/持仓/历史，在设置填令牌即可。","ok"); enterApp(); if(typeof updateMarketBanner==="function") updateMarketBanner(); return; }
   S.gw.url=url; S.gw.token=token;
   try{
     localStorage.setItem("mt5gw_url",url); localStorage.setItem("mt5gw_token",token);
@@ -5726,23 +5726,479 @@ function bootGwCheck(tries){
     if(tries<2) setTimeout(function(){ bootGwCheck(tries+1); }, 5000);
   });
 }
-var hasSavedLogin=false;
-try{ hasSavedLogin=!!(localStorage.getItem("mt5_login_account") && localStorage.getItem("mt5_login_server")); }catch(e){}
-if(hasSavedLogin){
-  /* 本机登录过：EA 桥登录态保存在服务器上，不在这张网页里——
-     直接进首页，网关状态后台核对；网关一时连不上（Load failed）不再拦人 */
-  enterApp();
-  if(S.gw.url && S.gw.token){ setGwState("mid","连接中…"); bootGwCheck(0); }
-  else setGwState("off","网关未连接");
-} else if(S.gw.url && S.gw.token){
-  /* 首次使用：先查网关 /api/status，EA 桥已登录直接进首页；确认未登录才显示登录页 */
-  setGwState("mid","检查登录状态…");
-  gwTest(true).then(function(ok){
-    if(ok && (S.loggedIn || statusLoggedIn({ account:S.account }))){ enterApp(); return; }
-    if(ok){ showGate(); gateMsg('<div class="risk warn"><span class="rdot a"></span><div><b>网关在线，但 MT5 未登录</b>服务器、账号已带出，填密码点登录即可。</div></div>'); }
-    else{ showGate(); gateMsg('<div class="risk warn"><span class="rdot a"></span><div><b>网关未连接</b>'+esc(S.gw.lastErr||"网关无响应")+'。字段已按上次带出，网关恢复后点登录即可；EA 桥已登录的也可以点「直接进首页」先进去等自动重连。</div></div>'); }
-  });
-} else { setGwState("off","网关未连接"); showGate(); }
+/* 默认直进首页（EA桥已登录为默认路径）：不填令牌、不查网关都不卡登录页；
+   登录页只在网关明确在线但 MT5 未登录（bootGwCheck）或用户主动登录/退出时出现。
+   网关连不上时首页横幅醒目标注原因+备用行情状态，后台自动重连。 */
+enterApp();
+if(S.gw.url && S.gw.token){ setGwState("mid","连接中…"); bootGwCheck(0); }
+else { setGwState("off","网关未连接 · 备用行情"); if(typeof updateMarketBanner==="function") updateMarketBanner(); }
+/* ===== 大白话按问题回答补丁 2026-12-13：解析约束、逐项回答、不同问法不同画法 ===== */
+(function(){
+var prevHandle=handleNewIntent;
+function cnNum(s){var m={'一':1,'二':2,'两':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10};
+  if(s==='十')return 10; if(s.indexOf('十')===0)return 10+(m[s[1]]||0);
+  if(s.length===3&&s[1]==='十')return (m[s[0]]||0)*10+(m[s[2]]||0);
+  if(s.length===2&&s[1]==='十')return (m[s[0]]||0)*10; return m[s]||null;}
+function parseAsk(raw){
+  var t=taskNormalizeSpeech(raw),target=null,m;
+  m=t.match(/(?:吃|赚|挣|拿|目标|至少|要|想)?\s*(\d+(?:\.\d+)?)\s*(?:个)?点/);
+  if(m)target=parseFloat(m[1]);
+  if(target===null){m=t.match(/(?:吃|赚|挣|拿|目标|至少|要|想)?\s*([一二两三四五六七八九十]{1,3})\s*(?:个)?点/);if(m)target=cnNum(m[1]);}
+  return {t:t,target:target,
+    direction:/哪个方向|什么方向|方向|做多还是做空|多还是空|开多|开空|会不会涨|会不会跌|涨还是跌/.test(t),
+    entry:/进场|入场|哪里.*进|哪.*开单|开单.*哪|开仓.*哪|进单/.test(t),
+    sl:/止损/.test(t),tp:/止盈|吃.{0,4}点|赚.{0,4}点|目标/.test(t),
+    zone:/什么区|供需|供给区|需求区|FVG|订单块|SMC/i.test(t),
+    sr:/支撑|阻力|压力/.test(t),move:/挪|移动.*线/.test(t)};
+}
+window.__parseAsk=parseAsk;
+function pts(a,b){return Math.abs(a-b).toFixed(1);}
+function redrawForecastZones(f,only){
+  var c=taskMarketContext(),sec=tfSec(S.tf),t0=c.time,end=t0+(f.bars||30)*sec,dir=f.dir;
+  clearAiKinds(['forecast']);S.aiLayers.forecast=true;
+  function zone(a,b,color,fill,label,t1){addAiDrawing({kind:'forecast',type:'fzone',t0:t0,t1:t1||end,top:Math.max(a,b),bot:Math.min(a,b),color:color,fill:fill,label:label,edge:true});}
+  if(!only||only==='sl')zone(f.entry,f.sl,'#ff8291','rgba(255,77,94,.20)','SL 止损 '+fmt(f.sl)+' · '+pts(f.entry,f.sl)+'点');
+  if(!only||only==='tp'){
+    zone(f.entry,f.tp1,'#2ee6a8','rgba(46,230,168,.16)','TP1 '+fmt(f.tp1)+' · '+pts(f.entry,f.tp1)+'点 · '+f.rr1.toFixed(1)+'R');
+    zone(f.tp1,f.tp2,'#2ee6a8','rgba(46,230,168,.10)','TP2 '+fmt(f.tp2)+' · '+pts(f.entry,f.tp2)+'点 · '+f.rr2.toFixed(1)+'R',end);
+  }
+  if(!only){
+    addAiDrawing({kind:'forecast',type:'path',points:[{time:t0,price:c.price||f.entry},{time:t0+Math.round((f.bars||30)*0.5)*sec,price:f.tp1},{time:end,price:f.tp2}],color:'#a06bff',label:'预判主情景'});
+    addAiDrawing({kind:'forecast',type:'marker',time:t0,price:f.entry,buy:dir>0,entryDot:true,color:'#43d9ff',label:'Entry '+fmt(f.entry)});
+  }else{
+    addAiDrawing({kind:'forecast',type:'marker',time:t0,price:f.entry,buy:dir>0,entryDot:true,color:'#43d9ff',label:'Entry '+fmt(f.entry)});
+  }
+  if(only){S.forecast=null;renderForecastNote();}else{S.forecast=f;renderForecastNote();}scheduleDraw();
+}
+function planFor(ask){
+  var hz=parseForecastHorizon(ask.t),f=drawForecast(hz.minutes,hz.label,hz.bars);
+  if(!f)return null;
+  var dir=f.dir,barrier=null,reachable=true;
+  if(S.candles.length>=40){try{var lv=aiLevels();var arr=dir>0?lv.res:lv.sup;
+    for(var i=0;i<arr.length;i++){if(dir>0?arr[i].price>f.entry:arr[i].price<f.entry){barrier=arr[i];break;}}}catch(e){}}
+  if(ask.target){
+    var need=+(f.entry+dir*ask.target).toFixed(2);
+    if(barrier&&Math.abs(barrier.price-f.entry)<ask.target){
+      reachable=false;f.tp1=+barrier.price.toFixed(2);f.tp2=need;
+    }else{
+      if(Math.abs(f.tp2-f.entry)<ask.target)f.tp2=need;
+      if(Math.abs(f.tp1-f.entry)>=Math.abs(f.tp2-f.entry))f.tp1=+(f.entry+dir*ask.target*0.5).toFixed(2);
+    }
+    var risk=Math.abs(f.entry-f.sl)||1;
+    f.rr1=Math.abs(f.tp1-f.entry)/risk;f.rr2=Math.abs(f.tp2-f.entry)/risk;
+    f.targetPoints=ask.target;f.targetReachable=reachable;f.barrier=barrier?barrier.price:null;
+  }
+  return f;
+}
+function dirWord(f,a){if(a&&Math.abs(a.score)<2)return '观望（评分'+a.score+'，方向不成立，不硬开）';
+  return f.dir>0?'做多':'做空';}
+function answerAsk(raw,say){
+  var ask=parseAsk(raw),a=S.candles.length>=10?aiAnalyze(S.candles):null;
+  var asked=[];if(ask.direction)asked.push('开哪个方向');if(ask.entry)asked.push('在哪里进场');
+  if(ask.sl)asked.push('止损在哪里');if(ask.tp)asked.push('止盈在哪里');
+  if(ask.target)asked.push('要吃'+ask.target+'点以上');
+  var f=planFor(ask);
+  if(!f){var msg='你问的是「'+esc(raw)+'」，但现价与K线都还没拉到，我没法按现价算方向和点位，等行情更新我再按你这个问题画。';
+    if(say!==false)aiSay(msg);return msg;}
+  var only=null;
+  if(ask.sl&&!ask.entry&&!ask.direction&&!ask.tp)only='sl';
+  else if(ask.tp&&!ask.entry&&!ask.direction&&!ask.sl&&!ask.target)only='tp';
+  else if(ask.direction&&!ask.entry&&!ask.sl&&!ask.tp)only='dir';
+  else if(ask.entry&&!ask.direction&&!ask.sl&&!ask.tp)only='entry';
+  if(only==='dir'){
+    clearAiKinds(['forecast']);S.aiLayers.forecast=true;
+    addAiDrawing({kind:'forecast',type:'hline',price:f.invalid,color:'#ff5ea8',label:'失效线 '+fmt(f.invalid)});
+    addAiDrawing({kind:'forecast',type:'marker',time:taskMarketContext().time,price:f.entry,buy:f.dir>0,entryDot:true,color:'#43d9ff',label:'触发参考 '+fmt(f.entry)});
+    S.forecast=null;renderForecastNote();scheduleDraw();
+  }else redrawForecastZones(f,only==='entry'?null:only);
+  var head='你问的是'+(asked.length?asked.join('、'):'接下来怎么走')+'，我按这个问题答：';
+  var parts=[head];
+  if(ask.direction||only===null||only==='dir')
+    parts.push('<b>方向：'+dirWord(f,a)+'</b>'+(a?'（评分'+a.score+'，'+a.dir+'，RSI '+a.rsi.toFixed(0)+'）':'')+'，失效线 '+fmt(f.invalid)+'，价格'+(f.dir>0?'跌破':'站上')+'它这个方向就作废。');
+  if(ask.entry||only===null){
+    var _ep=taskMarketContext().price;parts.push('<b>进场：'+fmt(f.entry)+'</b>（现价 '+fmt(_ep)+'，'+(Math.abs(f.entry-_ep)<0.05?'现价附近就是进场参考':f.dir>0?'回踩到这里接多':'反弹到这里做空')+'）。');}
+  if(ask.sl||only===null)
+    parts.push('<b>止损：'+fmt(f.sl)+'</b>，距进场 '+pts(f.entry,f.sl)+' 点，破了就走不扛。');
+  if(ask.tp||only===null){
+    var tpTxt='<b>止盈：TP1 '+fmt(f.tp1)+'（'+pts(f.entry,f.tp1)+'点）· TP2 '+fmt(f.tp2)+'（'+pts(f.entry,f.tp2)+'点）</b>';
+    if(ask.target){
+      if(f.targetReachable)tpTxt+='，TP2 已按你要的吃'+ask.target+'点以上画（'+pts(f.entry,f.tp2)+'点），中间没有结构位挡路。';
+      else tpTxt+='。实话：当前结构<b>够不到'+ask.target+'点</b>，'+(f.dir>0?'上方阻力':'下方支撑')+' '+fmt(f.barrier)+' 只距进场 '+pts(f.entry,f.barrier)+' 点就挡路；TP1 先到那里减仓，TP2 '+fmt(f.tp2)+' 是吃满'+ask.target+'点的目标，要等价格'+(f.dir>0?'突破站稳':'跌破站稳')+' '+fmt(f.barrier)+' 才够得着，破不了就别指望'+ask.target+'点。';
+    }
+    parts.push(tpTxt);
+  }
+  if(only==='sl')parts=[head+'<b>止损放 '+fmt(f.sl)+'</b>，距进场参考 '+fmt(f.entry)+' 共 '+pts(f.entry,f.sl)+' 点；失效线 '+fmt(f.invalid)+'，图上只标了止损区。依据：'+esc(f.basis)+'。'];
+  if(only==='tp')parts=[head+'<b>止盈 TP1 '+fmt(f.tp1)+'（'+pts(f.entry,f.tp1)+'点）· TP2 '+fmt(f.tp2)+'（'+pts(f.entry,f.tp2)+'点）</b>，图上只标了止盈区。'];
+  if(only==='entry')parts=[head+'<b>进场参考 '+fmt(f.entry)+'</b>（现价 '+fmt(taskMarketContext().price)+'），方向'+(f.dir>0?'偏多回踩接':'偏空反弹空')+'，失效线 '+fmt(f.invalid)+'。'];
+  var html=parts.join('<br/>');
+  if(say!==false)aiSay(html);
+  return html;
+}
+window.__answerAsk=answerAsk;
+handleNewIntent=function(raw){
+  var t=taskNormalizeSpeech(raw),ask=parseAsk(raw);
+  if(/照我的方法|我的方法/.test(t)&&!ask.direction&&!ask.entry&&!ask.sl&&!ask.tp){
+    var txt=($('myMethod')?$('myMethod').value:'').trim();
+    _intentSaid=true;aiUserSay(raw);
+    if(!txt){aiSay('你的方法还没写，先在「照我的方法」里写下打法，我照你写的画。');return true;}
+    answerAsk(txt);return true;
+  }
+  if(ask.move||ask.zone||ask.sr&&!ask.entry&&!ask.sl&&!ask.tp&&!ask.direction)return prevHandle(raw);
+  if(ask.direction||ask.entry||ask.sl||ask.tp||ask.target||/接下来|下一步|走势|会不会|看看|怎么做|交易计划|预判/.test(t)){
+    if(/买入|卖出|下单|平仓|全平/.test(t)&&!/哪里|在哪|方向|止损|止盈/.test(t))return prevHandle(raw);
+    _intentSaid=true;aiUserSay(raw);answerAsk(raw);return true;
+  }
+  return prevHandle(raw);
+};
+drawMyMethod=function(){
+  var txt=($('myMethod')?$('myMethod').value:'').trim();if(!txt)return 'empty';
+  try{localStorage.setItem('mt5_ai_method',txt);}catch(e){}
+  var ask=parseAsk(txt);
+  if(ask.zone&&!ask.entry&&!ask.sl&&!ask.tp&&!ask.direction){drawSMC();return ['已按你写的供需/FVG/订单块画在图上。'];}
+  if(ask.sr&&!ask.entry&&!ask.sl&&!ask.tp&&!ask.direction){var lv=drawSRMulti(true);
+    return [lv?'支撑阻力已画：'+lv.sup.concat(lv.res).map(function(x){return x.label+' '+fmt(x.price);}).join(' · '):'现价与K线还没拉到，等行情更新。'];}
+  return [answerAsk(txt,false)];
+};
+$('btnMethodDraw').onclick=function(){
+  var done=drawMyMethod();
+  $('methodNote').innerHTML=done==='empty'?'先写下你的打法再画。':done.join('');
+};
+})();
+
+
+/* ===== 走势按他的话画补丁 2026-12-13：时间/目标价/形状/方向/点数全按原话 =====
+   Codex(gpt-6.1-sol)起草parse/build纯函数，审核接管修正：日历跨度不用UTC边界、
+   没说形状不默认震荡(用AI方向)、目标价补「到/去+价位」、横轴视觉根数与真实跨度分开标注。 */
+(function(){
+var prevHandle2=handleNewIntent, prevMethod2=drawMyMethod;
+function cnMin(s){var m={'一':1,'二':2,'两':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10};return m[s]||null;}
+function parseForecastSpec(raw){
+  var t=taskNormalizeSpeech(raw),spec={t:t,minutes:null,bars:null,calendar:null,horizonLabel:null,
+    horizonExplicit:false,targetPrice:null,shape:null,shapeLabel:null,userDir:null};
+  var m;
+  if(/这周|本周|一周/.test(t)){spec.calendar='week';spec.minutes=5*24*60;spec.horizonLabel='这周';}
+  else if(/今天|今日|日内/.test(t)){spec.calendar='today';spec.minutes=12*60;spec.horizonLabel='今天';}
+  else if(/明天|明日/.test(t)){spec.calendar='tomorrow';spec.minutes=24*60;spec.horizonLabel='明天';}
+  else if((m=t.match(/(\d+(?:\.\d+)?)\s*(?:个)?小时(?:\s*(\d+)\s*分钟)?/))){spec.minutes=parseFloat(m[1])*60+(m[2]?parseInt(m[2],10):0);spec.horizonLabel=m[1]+'小时'+(m[2]?m[2]+'分钟':'');}
+  else if((m=t.match(/([一二两三四])\s*(?:个)?小时/))){spec.minutes=cnMin(m[1])*60;spec.horizonLabel=m[1]+'小时';}
+  else if(/半小时/.test(t)){spec.minutes=30;spec.horizonLabel='30分钟';}
+  else if((m=t.match(/(\d+)\s*(?:分钟|分)/))){spec.minutes=parseInt(m[1],10);spec.horizonLabel=m[1]+'分钟';}
+  else if((m=t.match(/(\d+)\s*根/))){spec.bars=parseInt(m[1],10);spec.horizonLabel=m[1]+'根K线';}
+  if(spec.minutes||spec.bars)spec.horizonExplicit=true;
+  /* 目标价位：画到/跌到/涨到/到/去/目标 + 3-4位价（排除分钟/点数小数字） */
+  m=t.match(/(?:画到|跌到|涨到|冲到|杀到|目标价(?:位)?|终点|到|去)\s*(\d{3,4}(?:\.\d+)?)/);
+  if(m){var tp=parseFloat(m[1]);if(tp>500)spec.targetPrice=tp;}
+  var shapes=[['dip_up',/先跌后涨|先下后上|探底回升|跌完再涨|V形|V型/,'先跌后涨'],
+    ['up_down',/先涨后跌|先上后下|冲高回落|涨完再跌|倒V/,'先涨后跌/冲高回落'],
+    ['range',/震荡|横盘|箱体|来回|区间/,'震荡'],
+    ['down',/单边跌|一路跌|一直跌|单边下|瀑布/,'单边跌'],
+    ['up',/单边涨|一路涨|一直涨|单边上|逼空/,'单边涨']];
+  for(var i=0;i<shapes.length;i++)if(shapes[i][1].test(t)){spec.shape=shapes[i][0];spec.shapeLabel=shapes[i][2];break;}
+  if(/冲高回落/.test(t))spec.shapeLabel='冲高回落';
+  var dirs=t.match(/看空|做空计划|空头|看跌|看多|做多计划|多头|看涨/g);
+  if(dirs)spec.userDir=/看空|做空|空头|看跌/.test(dirs[dirs.length-1])?-1:1;
+  return spec;
+}
+window.__parseForecastSpec=parseForecastSpec;
+function visualBars(spec){
+  if(spec.bars)return Math.max(5,Math.min(60,spec.bars));
+  var mins=spec.minutes||30;
+  if(mins<=30)return 12; if(mins<=60)return 18; if(mins<=120)return 24;
+  if(mins<=240)return 32; if(mins<=720)return 48; return 60;
+}
+function pts2(a,b){return Math.abs(a-b).toFixed(1);}
+function drawSpecForecast(raw,say){
+  var ask=window.__parseAsk(raw),spec=parseForecastSpec(raw),a=S.candles.length>=10?aiAnalyze(S.candles):null;
+  var hzLabel=spec.horizonLabel||'30分钟',vb=visualBars(spec);
+  var f=drawForecast(spec.minutes||30,hzLabel,vb);
+  if(!f){var msg0='你说的是「'+esc(raw)+'」，但现价与K线都还没拉到，我没法按现价画这条走势，等行情更新我再按你原话画。';
+    if(say!==false)aiSay(msg0);return msg0;}
+  var c=taskMarketContext(),sec=tfSec(S.tf),t0=c.time,end=t0+vb*sec,price=c.price||f.entry,atr=f.atr||c.atr||1;
+  var userSaid=[],aiSaid=[];
+  if(spec.horizonExplicit)userSaid.push('时间跨度「'+hzLabel+'」');else aiSaid.push('时间跨度默认30分钟');
+  /* 方向：他说了听他的，没说AI判断；目标价隐含方向次之 */
+  var dir=f.dir;
+  if(spec.userDir){dir=spec.userDir;userSaid.push('方向「'+(dir>0?'看多/做多':'看空/做空')+'」');}
+  else if(spec.shape==='dip_up'){dir=1;userSaid.push('方向按你说的形状定为先跌后涨、跌完做多');}
+  else if(spec.shape==='up_down'){dir=-1;userSaid.push('方向按你说的形状定为冲高回落、冲完做空');}
+  else if(spec.targetPrice&&Math.abs(spec.targetPrice-price)>0.01){dir=spec.targetPrice>price?1:-1;}
+  if(!spec.userDir&&spec.shape!=='dip_up'&&spec.shape!=='up_down')aiSaid.push('方向'+(dir>0?'偏多':'偏空')+(a?'（评分'+a.score+'，'+a.dir+'）':'（按结构）'));
+  if(dir!==f.dir){ /* 按他的方向重算计划，不拿AI方向糊弄 */
+    f.dir=dir;f.entry=+price.toFixed(2);
+    f.invalid=+(price-dir*1.0*atr).toFixed(2);f.sl=+(price-dir*1.2*atr).toFixed(2);
+    f.tp1=+(price+dir*1.5*atr).toFixed(2);f.tp2=+(price+dir*2.6*atr).toFixed(2);
+  }
+  /* 目标价位：路径终点=他说的价，TP2同步 */
+  var endPrice=f.tp2;
+  if(spec.targetPrice){endPrice=spec.targetPrice;f.tp2=spec.targetPrice;
+    if(Math.abs(f.tp1-f.entry)>=Math.abs(f.tp2-f.entry))f.tp1=+(f.entry+(f.tp2-f.entry)*0.5).toFixed(2);
+    userSaid.push('终点价位 '+fmt(spec.targetPrice));}
+  /* 点数目标：TP区同步够点数，结构挡路明说 */
+  var barrier=null,reachable=true;
+  if(ask.target){
+    userSaid.push('要吃'+ask.target+'点以上');
+    if(S.candles.length>=40){try{var lv=aiLevels(),arr=dir>0?lv.res:lv.sup;
+      for(var i=0;i<arr.length;i++){if(dir>0?arr[i].price>f.entry:arr[i].price<f.entry){barrier=arr[i];break;}}}catch(e){}}
+    var need=+(f.entry+dir*ask.target).toFixed(2);
+    if(!spec.targetPrice){endPrice=need;f.tp2=need;}
+    if(barrier&&Math.abs(barrier.price-f.entry)<ask.target){reachable=false;f.tp1=+barrier.price.toFixed(2);}
+    else if(Math.abs(f.tp1-f.entry)>=Math.abs(f.tp2-f.entry))f.tp1=+(f.entry+dir*ask.target*0.5).toFixed(2);
+    f.targetPoints=ask.target;f.targetReachable=reachable;f.barrier=barrier?barrier.price:null;
+  }
+  var risk=Math.abs(f.entry-f.sl)||1;
+  f.rr1=Math.abs(f.tp1-f.entry)/risk;f.rr2=Math.abs(f.tp2-f.entry)/risk;
+  f.horizonLabel=hzLabel;f.bars=vb;
+  /* 形状：他说了按他的形状，没说按AI方向单边到TP */
+  var shape=spec.shape,amp=Math.max(0.9*atr,Math.abs(endPrice-price)*0.3);
+  var dip=+(Math.min(price,f.entry,endPrice)-amp).toFixed(2),peak=+(Math.max(price,f.entry,endPrice)+amp).toFixed(2);
+  function P(frac,p){return {time:Math.round(t0+vb*sec*frac),price:+Number(p).toFixed(2)};}
+  var mainPts,shapeDesc;
+  if(shape==='dip_up'){mainPts=[P(0,price),P(0.32,dip),P(0.62,price),P(1,endPrice)];
+    shapeDesc='先跌到 '+fmt(dip)+' 再涨回，终点 '+fmt(endPrice);userSaid.push('形状「'+spec.shapeLabel+'」');}
+  else if(shape==='up_down'){mainPts=[P(0,price),P(0.32,peak),P(0.62,price),P(1,endPrice)];
+    shapeDesc='先冲高到 '+fmt(peak)+' 再回落，终点 '+fmt(endPrice);userSaid.push('形状「'+spec.shapeLabel+'」');}
+  else if(shape==='range'){var rEnd=spec.targetPrice?endPrice:price;
+    mainPts=[P(0,price),P(0.25,price+amp),P(0.5,price-amp),P(0.75,price+amp*0.7),P(1,rEnd)];endPrice=rEnd;
+    shapeDesc='在 '+fmt(price-amp)+'–'+fmt(price+amp)+' 之间震荡，终点 '+fmt(rEnd);userSaid.push('形状「震荡」');}
+  else if(shape==='down'||shape==='up'){var sEnd=spec.targetPrice?endPrice:(shape==='down'?Math.min(endPrice,price-2*atr):Math.max(endPrice,price+2*atr));
+    mainPts=[P(0,price),P(0.33,price+(sEnd-price)/3),P(0.66,price+(sEnd-price)*2/3),P(1,sEnd)];endPrice=sEnd;
+    shapeDesc=(shape==='down'?'单边跌':'单边涨')+'到 '+fmt(sEnd)+'，中间不回头';userSaid.push('形状「'+spec.shapeLabel+'」');}
+  else{mainPts=[P(0,price),P(0.18,f.entry),P(0.55,f.tp1),P(1,endPrice)];
+    shapeDesc='按AI方向'+(dir>0?'偏多':'偏空')+'走到 '+fmt(endPrice);aiSaid.push('走势形状（你没说形状，我按方向画）');}
+  if(!spec.targetPrice&&!ask.target)aiSaid.push('终点 '+fmt(endPrice)+(shape==='range'?'（震荡回到现价附近）':'（TP2）'));
+  /* 备选路径：破失效线触发 */
+  var altEnd=+(f.invalid-dir*1.5*atr).toFixed(2);
+  var altPts=[P(0,price),P(0.3,f.invalid),P(1,altEnd)];
+  /* 重画：区+主路径+备选+标注，持仓均价线不受影响 */
+  clearAiKinds(['forecast']);S.aiLayers.forecast=true;
+  function zone(a2,b2,color,fill,label,frac){addAiDrawing({kind:'forecast',type:'fzone',t0:t0,t1:Math.round(t0+vb*sec*(frac||1)),
+    top:Math.max(a2,b2),bot:Math.min(a2,b2),color:color,fill:fill,label:label,edge:true});}
+  zone(f.entry,f.sl,'#ff8291','rgba(255,77,94,.20)','SL 止损 '+fmt(f.sl)+' · '+pts2(f.entry,f.sl)+'点');
+  zone(f.entry,f.tp1,'#2ee6a8','rgba(46,230,168,.16)','TP1 '+fmt(f.tp1)+' · '+pts2(f.entry,f.tp1)+'点 · '+f.rr1.toFixed(1)+'R');
+  zone(f.tp1,f.tp2,'#2ee6a8','rgba(46,230,168,.10)','TP2 '+fmt(f.tp2)+' · '+pts2(f.entry,f.tp2)+'点 · '+f.rr2.toFixed(1)+'R');
+  addAiDrawing({kind:'forecast',type:'path',points:altPts,color:'#ff5ea8',alt:true,
+    label:'备选：破失效线 '+fmt(f.invalid)+' 触发'});
+  addAiDrawing({kind:'forecast',type:'path',points:mainPts,color:'#a06bff',
+    label:'预判 '+hzLabel+(spec.shapeLabel?' · '+spec.shapeLabel:'')+' → '+fmt(endPrice)});
+  addAiDrawing({kind:'forecast',type:'marker',time:t0,price:f.entry,buy:dir>0,entryDot:true,color:'#43d9ff',label:'Entry '+fmt(f.entry)});
+  addAiDrawing({kind:'forecast',type:'text',time:end,price:endPrice,color:'#a06bff',
+    label:'终点 '+fmt(endPrice)+(spec.targetPrice?'（你说的）':'')});
+  f.pathPoints=mainPts;f.spec={horizonLabel:hzLabel,minutes:spec.minutes,bars:vb,shape:shape,shapeLabel:spec.shapeLabel,
+    targetPrice:spec.targetPrice,userDir:spec.userDir,endPrice:endPrice,userSaid:userSaid.slice(),aiSaid:aiSaid.slice()};
+  S.forecast=f;
+  renderForecastNote('按你原话画的：'+esc(userSaid.join('、')||'无具体要求')+'；AI补的：'+esc(aiSaid.join('、')||'无')+'。横轴按「'+esc(hzLabel)+'」留 '+vb+' 根未来空间。');
+  try{if(chart&&S.candles.length){var n=S.candles.length;
+    chart.timeScale().setVisibleLogicalRange({from:Math.max(-2,n-62),to:n+vb});}}catch(e){}
+  scheduleDraw();
+  /* 回复逐项引用他的要求，禁止模板句 */
+  var asked=[];if(ask.direction)asked.push('开哪个方向');if(ask.entry)asked.push('在哪里进场');
+  if(ask.sl)asked.push('止损在哪里');if(ask.tp)asked.push('止盈在哪里');
+  var parts=['你说的是「'+esc(raw)+'」，我照这句话画了：<b>'+esc(hzLabel)+'走势，'+esc(shapeDesc)+'</b>，横轴按'+esc(hzLabel)+'留了 '+vb+' 根未来空间，紫色主路径、品红备选（破失效线 '+fmt(f.invalid)+' 才触发备选）。'];
+  parts.push('按你说的：'+esc(userSaid.join('、')||'你没定具体形状/价位')+'。AI补的：'+esc(aiSaid.join('、')||'无')+'。');
+  if(ask.direction||ask.entry||ask.sl||ask.tp||ask.target){
+    if(ask.direction)parts.push('<b>方向：'+(a&&Math.abs(a.score)<2&&!spec.userDir?'观望（评分'+a.score+'，方向不成立）':dir>0?'做多':'做空')+'</b>'+(a?'（评分'+a.score+'，'+a.dir+'，RSI '+a.rsi.toFixed(0)+'）':'')+'，失效线 '+fmt(f.invalid)+'。');
+    if(ask.entry)parts.push('<b>进场：'+fmt(f.entry)+'</b>（现价 '+fmt(price)+'）。');
+    if(ask.sl)parts.push('<b>止损：'+fmt(f.sl)+'</b>，距进场 '+pts2(f.entry,f.sl)+' 点。');
+    if(ask.tp||ask.target){var tpTxt='<b>止盈：TP1 '+fmt(f.tp1)+'（'+pts2(f.entry,f.tp1)+'点）· TP2 '+fmt(f.tp2)+'（'+pts2(f.entry,f.tp2)+'点）</b>';
+      if(ask.target){if(reachable)tpTxt+='，TP2 已按你要的吃'+ask.target+'点以上画，走势终点同步到 '+fmt(endPrice)+'。';
+        else tpTxt+='。实话：当前结构<b>够不到'+ask.target+'点</b>，'+(dir>0?'上方阻力':'下方支撑')+' '+fmt(barrier.price)+' 只距进场 '+pts2(f.entry,barrier.price)+' 点挡路，TP1 先到那里，要等'+(dir>0?'突破站稳':'跌破站稳')+'它才够得着 TP2 '+fmt(f.tp2)+'。';}
+      parts.push(tpTxt);}
+  }
+  var html=parts.join('<br/>');
+  if(say!==false)aiSay(html);
+  return html;
+}
+window.__drawSpecForecast=drawSpecForecast;
+handleNewIntent=function(raw){
+  var t=taskNormalizeSpeech(raw),ask=window.__parseAsk(raw),spec=parseForecastSpec(raw);
+  var hasSpec=spec.horizonExplicit||spec.shape||spec.targetPrice||spec.userDir;
+  if(ask.move||ask.zone||(ask.sr&&!ask.entry&&!ask.sl&&!ask.tp&&!ask.direction&&!hasSpec))return prevHandle2(raw);
+  if(hasSpec||ask.direction||ask.entry||ask.sl||ask.tp||ask.target||/接下来|下一步|走势|预判|会不会|看看|怎么做|交易计划/.test(t)){
+    if(/买入|卖出|下单|平仓|全平/.test(t)&&!/哪里|在哪|方向|止损|止盈|走势|画/.test(t))return prevHandle2(raw);
+    _intentSaid=true;aiUserSay(raw);drawSpecForecast(raw);return true;
+  }
+  return prevHandle2(raw);
+};
+drawMyMethod=function(){
+  var txt=($('myMethod')?$('myMethod').value:'').trim();if(!txt)return 'empty';
+  try{localStorage.setItem('mt5_ai_method',txt);}catch(e){}
+  var ask=window.__parseAsk(txt),spec=parseForecastSpec(txt);
+  var hasSpec=spec.horizonExplicit||spec.shape||spec.targetPrice||spec.userDir;
+  if(!hasSpec&&ask.zone&&!ask.entry&&!ask.sl&&!ask.tp&&!ask.direction)return prevMethod2();
+  if(!hasSpec&&ask.sr&&!ask.entry&&!ask.sl&&!ask.tp&&!ask.direction)return prevMethod2();
+  return [drawSpecForecast(txt,false)];
+};
+})();
 </script>
+<script>
+/* ===== 问什么标什么补丁 2026-12-13：进场/止损/止盈/方向/均价聚焦标记+对话化回答 =====
+   Codex(gpt-6.1-sol)起草focusDraw/entryBasis，审核接管修正：renderer不支持shape/size/low/high字段、
+   res/sup是对象数组非数字数组、方向须标失效线而非现价。AI后台诚实标注：本地规则引擎，未连大模型。 */
+(function(){
+var prevHandle3=handleNewIntent, prevMethod3=drawMyMethod, prevDrawArt3=drawAiArt;
+drawAiArt=function(ctx,W,H){
+  prevDrawArt3(ctx,W,H);
+  if(!chart||!candleSeries)return;
+  (S.aiDrawings||[]).filter(function(d){return d.type==='focus';}).forEach(function(dr){
+    var mx=aiX(dr.time,W), my=candleSeries.priceToCoordinate(dr.price);
+    if(mx===null||my===null)return;
+    var pulse=(typeof REDUCED_MOTION!=='undefined'&&REDUCED_MOTION)?1:1+0.15*Math.sin(Date.now()/260);
+    ctx.save();
+    /* 大箭头从左侧指向价位点 */
+    var ax=Math.max(34,mx-8), ay=my-34;
+    ctx.strokeStyle=dr.color; ctx.fillStyle=dr.color; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(ax-30,ay); ctx.lineTo(mx-7,my-7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(mx,my); ctx.lineTo(mx-16,my-4); ctx.lineTo(mx-5,my-15); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(mx,my,8*pulse,0,7); ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(mx,my,8*pulse,0,7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(mx,my,15*pulse,0,7); ctx.globalAlpha=.45; ctx.stroke(); ctx.globalAlpha=1;
+    /* 标签牌 */
+    ctx.font='bold 14px sans-serif';
+    var tw=ctx.measureText(dr.label).width, bx=Math.max(4,Math.min(W-tw-16,ax-34)), by=Math.max(20,ay-8);
+    ctx.fillStyle='rgba(8,12,24,.92)'; ctx.fillRect(bx,by-17,tw+14,24);
+    ctx.strokeStyle=dr.color; ctx.lineWidth=1.6; ctx.strokeRect(bx,by-17,tw+14,24);
+    ctx.fillStyle=dr.color; ctx.fillText(dr.label,bx+7,by);
+    ctx.restore();
+  });
+};
+function focusMark(kindWord,price,color,t0,atr){
+  var half=Math.min(0.35*(atr||1),Math.max(0.14*(atr||1),0.08)), end=t0+30*tfSec(S.tf);
+  addAiDrawing({kind:'forecast',type:'fzone',t0:t0,t1:end,top:price+half,bot:price-half,
+    color:color,fill:color==='#43d9ff'?'rgba(67,217,255,.20)':color==='#ff8291'?'rgba(255,77,94,.22)':color==='#2ee6a8'?'rgba(46,230,168,.20)':'rgba(255,178,36,.20)',
+    label:kindWord+'区 '+fmt(price-half)+'–'+fmt(price+half),edge:true});
+  addAiDrawing({kind:'forecast',type:'hline',price:price,color:color,label:kindWord,strong:true,dash:[]});
+  S.aiDrawings.push({kind:'forecast',type:'focus',time:t0,price:price,color:color,
+    label:kindWord+' '+fmt(price),born:Date.now(),layer:'forecast'});
+  S.aiLayers.forecast=true; scheduleDraw(); if(typeof animLoop==='function')animLoop();
+}
+function focusPlan(){
+  var c=taskMarketContext(); if(!(c.price>0))return null;
+  var lv=S.candles.length>=40?aiLevels():null;
+  var a=S.candles.length>=10?aiAnalyze(S.candles):null;
+  var price=c.price, atr=(lv&&lv.atr)||c.atr||1;
+  var dir=a&&a.score?a.score>0?1:-1:1;
+  var sup1=lv&&lv.sup[0], res1=lv&&lv.res[0];
+  var entry,invalid,basis;
+  if(dir>0){
+    entry=sup1&&price-sup1.price<0.8*atr?Math.max(sup1.price+0.15*atr,price-0.35*atr):price;
+    invalid=sup1?sup1.price-0.1*atr:price-1.2*atr;
+    basis=sup1?('下方最近支撑 S1 '+fmt(sup1.price)+'（'+sup1.basis+'）'+(price-sup1.price<0.8*atr?'，现价离它不到0.8倍ATR，回踩到支撑上方就是接多位置，不追高':'，现价离它较远，先按现价附近观察、等回踩靠近支撑再接更稳'))
+      :'K线结构位不足，按现价+ATR框架给观察位';
+  }else{
+    entry=res1&&res1.price-price<0.8*atr?Math.min(res1.price-0.15*atr,price+0.35*atr):price;
+    invalid=res1?res1.price+0.1*atr:price+1.2*atr;
+    basis=res1?('上方最近阻力 R1 '+fmt(res1.price)+'（'+res1.basis+'）'+(res1.price-price<0.8*atr?'，现价离它不到0.8倍ATR，反弹到阻力下方就是做空位置，不追空':'，现价离它较远，先按现价附近观察、等反弹靠近阻力再空更稳'))
+      :'K线结构位不足，按现价+ATR框架给观察位';
+  }
+  var sl=invalid-dir*0.2*atr, risk=Math.max(Math.abs(entry-sl),0.5*atr);
+  var tp1=dir>0?(res1&&res1.price>entry+0.6*risk?res1.price:entry+1.2*risk):(sup1&&sup1.price<entry-0.6*risk?sup1.price:entry-1.2*risk);
+  var tp2=entry+dir*Math.max(2*risk,Math.abs(tp1-entry)*1.6);
+  function r(x){return +Number(x).toFixed(2);}
+  return {price:r(price),atr:atr,dir:dir,a:a,lv:lv,sup1:sup1,res1:res1,entry:r(entry),sl:r(sl),
+    tp1:r(tp1),tp2:r(tp2),invalid:r(invalid),basis:basis,t0:c.time};
+}
+function pts3(a,b){return Math.abs(a-b).toFixed(1);}
+function focusAnswer(raw,say){
+  var ask=window.__parseAsk(raw), t=taskNormalizeSpeech(raw);
+  var wantAvg=/均价|平均价|成本价|持仓成本/.test(t);
+  var items=[];
+  if(ask.direction)items.push('direction'); if(ask.entry)items.push('entry');
+  if(ask.sl)items.push('sl'); if(ask.tp&&!ask.target)items.push('tp'); if(wantAvg)items.push('avg');
+  if(!items.length||items.length>2)return null;
+  if(wantAvg&&items.length===1){
+    var s=chartPosSummary(), c=taskMarketContext();
+    clearAiKinds(['forecast']);
+    var msg;
+    if(s.count&&s.avg!==null){
+      focusMark('均价',+s.avg.toFixed(2),'#ffb224',c.time,c.atr);
+      msg='你问平均价——图上黄色大箭头指的就是你的<b>持仓均价 '+fmt(s.avg)+'</b>（'+s.count+' 单共 '+s.totVol.toFixed(2)+' 手'+
+        (s.be!==null?'，保本线 '+fmt(s.be):'')+(s.tot!==null?'，当前浮盈亏 '+(s.tot>=0?'+':'')+s.tot.toFixed(2):'')+
+        '）。现价 '+fmt(c.price)+' 在均价'+(c.price>=s.avg?'上方':'下方')+' '+pts3(c.price,s.avg)+' 点。均价线一直在图上最上层，AI画线盖不住它。';
+    }else{
+      msg='你问平均价，我查了当前持仓：<b>现在没有持仓，算不出均价</b>，图上没乱标。'+
+        (S.gw&&S.gw.connected?'网关是连着的，这是真实持仓状态。':'网关未连接，持仓数据拿不到，连上网关我再给你标均价线。');
+      scheduleDraw();
+    }
+    if(say!==false)aiSay(msg); return msg;
+  }
+  var f=focusPlan();
+  if(!f){var m0='你问的是「'+esc(raw)+'」，但现价还没拉到，我标不出可靠位置，等行情更新你再问这一句，我直接标到图上。';
+    if(say!==false)aiSay(m0);return m0;}
+  clearAiKinds(['forecast']); S.forecast=null; if(typeof renderForecastNote==='function')renderForecastNote();
+  var parts=[];
+  items.forEach(function(it){
+    if(it==='entry'){
+      focusMark('进场',f.entry,'#43d9ff',f.t0,f.atr);
+      parts.push('你问在哪里进场——<b>就在图上青色大箭头指的 '+fmt(f.entry)+'</b>，进场区已高亮（'+fmt(f.entry-0.14*f.atr)+'–'+fmt(f.entry+0.14*f.atr)+'）。现价 '+fmt(f.price)+'，'+
+        (Math.abs(f.entry-f.price)<0.05?'进场位就在现价附近，不用等回踩。':f.dir>0?'等价格回踩到这里再接多，别在现价追。':'等价格反弹到这里再做空，别在现价追空。')+
+        '为什么是这里：'+esc(f.basis)+'。方向口径是'+(f.a&&Math.abs(f.a.score)<2?'观望，这个先当观察位、别急着开':f.dir>0?'偏多':'偏空')+(f.a?'（评分'+f.a.score+'，'+f.a.dir+'）':'')+'；价格'+(f.dir>0?'跌破':'站上')+'失效线 '+fmt(f.invalid)+'，这个进场位就作废，别硬进。');
+    }else if(it==='sl'){
+      focusMark('止损',f.sl,'#ff8291',f.t0,f.atr);
+      parts.push('止损我给你标在图上红色大箭头处：<b>'+fmt(f.sl)+'</b>。它放在失效线 '+fmt(f.invalid)+' 外侧再留 0.2 倍ATR 缓冲，距进场参考 '+fmt(f.entry)+' 共 '+pts3(f.entry,f.sl)+' 点。依据是'+esc(f.basis)+'。到了这里说明方向判断错了，走，不扛。');
+    }else if(it==='tp'){
+      focusMark('止盈TP1',f.tp1,'#2ee6a8',f.t0,f.atr);
+      focusMark('止盈TP2',f.tp2,'#2ee6a8',f.t0,f.atr);
+      parts.push('止盈标了两个绿色箭头：<b>TP1 '+fmt(f.tp1)+'（距进场 '+pts3(f.entry,f.tp1)+' 点）先减仓，TP2 '+fmt(f.tp2)+'（'+pts3(f.entry,f.tp2)+' 点）吃满</b>。TP1 '+
+        (f.dir>0&&f.res1&&Math.abs(f.tp1-f.res1.price)<0.01?'就是上方阻力 R1 '+fmt(f.res1.price)+'（'+esc(f.res1.basis)+'），到了容易受阻，所以先减。':
+         f.dir<0&&f.sup1&&Math.abs(f.tp1-f.sup1.price)<0.01?'就是下方支撑 S1 '+fmt(f.sup1.price)+'（'+esc(f.sup1.basis)+'），到了容易反弹，所以先减。':
+         '按风险距离推的，中间没有更近的结构位挡路。'));
+    }else if(it==='direction'){
+      focusMark('失效线',f.invalid,'#ff5ea8',f.t0,f.atr);
+      var weak=f.a&&Math.abs(f.a.score)<2;
+      parts.push('你问方向，我直说：<b>'+(weak?'观望，先别开':f.dir>0?'偏多，做多':'偏空，做空')+'</b>'+(f.a?'（评分'+f.a.score+'，'+f.a.dir+'，RSI '+f.a.rsi.toFixed(0)+'）':'')+
+        '。图上品红大箭头是失效线 <b>'+fmt(f.invalid)+'</b>——价格'+(f.dir>0?'跌破':'站上')+'它，这个方向就作废'+(weak?'，等评分走出 ±2 再定方向。':'，别再按这个方向硬扛。')+
+        '依据：'+esc(f.basis)+'。');
+    }else if(it==='avg'){
+      var s2=chartPosSummary();
+      if(s2.count&&s2.avg!==null){focusMark('均价',+s2.avg.toFixed(2),'#ffb224',f.t0,f.atr);
+        parts.push('你的<b>持仓均价 '+fmt(s2.avg)+'</b>已用黄色大箭头标出（'+s2.count+' 单共 '+s2.totVol.toFixed(2)+' 手）。');}
+      else parts.push('<b>现在没有持仓，算不出均价</b>，没给你乱标。');
+    }
+  });
+  var html=parts.join('<br/>');
+  if(say!==false)aiSay(html);
+  return html;
+}
+window.__focusAnswer=focusAnswer;
+window.__aiBackendStatus=function(){return {connected:false,engine:'本地规则引擎',
+  note:'App内AI未连真实大模型后台；接真模型需东京网关新增POST /api/ai/chat、模型key只存服务器、前端带网关令牌调用并校验结构化画图动作。'};};
+handleNewIntent=function(raw){
+  var ask=window.__parseAsk(raw), spec=window.__parseForecastSpec?window.__parseForecastSpec(raw):{};
+  var hasSpec=spec&&(spec.horizonExplicit||spec.shape||spec.targetPrice||spec.userDir);
+  var t=taskNormalizeSpeech(raw), wantAvg=/均价|平均价|成本价|持仓成本/.test(t);
+  var n=(ask.direction?1:0)+(ask.entry?1:0)+(ask.sl?1:0)+((ask.tp&&!ask.target)?1:0)+(wantAvg?1:0);
+  if(!hasSpec&&!ask.target&&n>=1&&n<=2&&!/买入|卖出|下单|平仓|全平|挪|供需|什么区|支撑|阻力|压力/.test(t)){
+    _intentSaid=true; aiUserSay(raw);
+    var r=focusAnswer(raw); if(r!==null)return true;
+  }
+  var before=(S.aiDrawings||[]).length;
+  var ret=prevHandle3(raw);
+  /* 多问全套计划时也把进场位放大标出，不让Entry小圆点糊弄 */
+  if(ask.entry&&S.forecast&&isFinite(S.forecast.entry)){
+    var c=taskMarketContext();
+    focusMark('进场',S.forecast.entry,'#43d9ff',c.time,S.forecast.atr||c.atr);
+  }
+  return ret;
+};
+drawMyMethod=function(){
+  var txt=($('myMethod')?$('myMethod').value:'').trim(); if(!txt)return 'empty';
+  var ask=window.__parseAsk(txt), spec=window.__parseForecastSpec?window.__parseForecastSpec(txt):{};
+  var hasSpec=spec&&(spec.horizonExplicit||spec.shape||spec.targetPrice||spec.userDir);
+  var t=taskNormalizeSpeech(txt), wantAvg=/均价|平均价|成本价|持仓成本/.test(t);
+  var n=(ask.direction?1:0)+(ask.entry?1:0)+(ask.sl?1:0)+((ask.tp&&!ask.target)?1:0)+(wantAvg?1:0);
+  if(!hasSpec&&!ask.target&&n>=1&&n<=2){
+    try{localStorage.setItem('mt5_ai_method',txt);}catch(e){}
+    var r=focusAnswer(txt,false); if(r!==null)return [r];
+  }
+  var ret=prevMethod3();
+  if(ask.entry&&S.forecast&&isFinite(S.forecast.entry)){
+    var c=taskMarketContext(); focusMark('进场',S.forecast.entry,'#43d9ff',c.time,S.forecast.atr||c.atr);
+  }
+  return ret;
+};
+})();
+</script>
+
 </body>
 </html>
+
