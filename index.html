@@ -396,7 +396,7 @@
     <div id="loginGate" role="dialog" aria-label="登录交易账户">
       <div class="gate-card">
         <h2 class="disp">登录交易账户</h2>
-        <p class="gate-sub">不用填令牌也能进：打开 App 默认直接进首页，EA 桥已登录自动同步；网关连不上时用备用行情看图表和 AI 分析，不卡在这一页。令牌是可选高级设置，要同步余额/持仓/历史时再填。</p>
+        <p class="gate-sub">不用填令牌也能进：打开 App 默认直接进首页，EA 桥已登录自动同步；网关连不上时用离线快照K线看图表和 AI 分析，不卡在这一页。令牌是可选高级设置，要同步余额/持仓/历史时再填。</p>
         <div style="display:grid;gap:11px">
           <div><label class="f" for="gateServer">交易商服务器</label>
             <select class="in mono" id="gateServer">
@@ -410,7 +410,7 @@
           <div id="gateServerCustomWrap" style="display:none"><label class="f" for="gateServerCustom">服务器名称（手填）</label><input class="in mono" id="gateServerCustom" type="text" placeholder="输入交易商服务器名" autocomplete="off" /></div>
           <div><label class="f" for="gateAccount">账号</label><input class="in mono" id="gateAccount" type="text" inputmode="numeric" placeholder="MT5 账号" autocomplete="username" /></div>
           <div><label class="f" for="gatePass">密码</label><input class="in mono" id="gatePass" type="password" placeholder="MT5 密码" autocomplete="current-password" /></div>
-          <div><label class="f" for="gateToken">网关令牌（可选 · 高级设置，不填也能用备用行情/看图表分析）</label><input class="in mono" id="gateToken" type="password" placeholder="可选：不填也能进首页" autocomplete="off" /></div>
+          <div><label class="f" for="gateToken">网关令牌（可选 · 高级设置，不填也能用离线快照看图表分析）</label><input class="in mono" id="gateToken" type="password" placeholder="可选：不填也能进首页" autocomplete="off" /></div>
           <div><label class="f" for="gateGwUrl">网关地址（已预填东京网关，一般不用改）</label><input class="in mono" id="gateGwUrl" type="url" autocomplete="off" /></div>
         </div>
         <div id="gateMsg" style="margin-top:12px"></div>
@@ -504,7 +504,7 @@
         <div class="panel">
           <h3>行情 <span class="tag gn" id="quoteTag">交易商行情 · 网关直连</span></h3>
           <div id="quoteList"><div class="empty">正在拉取交易商行情…</div></div>
-          <p class="muted" style="margin:4px 0 0">主行情为交易商行情：经东京网关 <span class="mono">GET /api/quotes</span> 直取经纪商 XAUUSD.c 的 Bid/Ask，与实盘账户、持仓现价、图表 K 线同源。网关断线时自动切 Bitget 合约行情作备用并明确标注，恢复后自动切回交易商。点黄金行切换图表。</p>
+          <p class="muted" style="margin:4px 0 0">主行情为交易商行情：经东京网关 <span class="mono">GET /api/quotes</span> 直取经纪商 XAUUSD.c 的 Bid/Ask，与实盘账户、持仓现价、图表 K 线同源。网关断线时显示打包历史K线快照兜底并明确标注，恢复后自动切回交易商实时行情。点黄金行切换图表。</p>
         </div>
       </section>
 
@@ -605,7 +605,7 @@
           <div id="chartMainWrap"><div id="chartMain"></div><canvas id="structCanvas"></canvas><div id="crossBubble" class="mono"></div><button id="btnFs" aria-label="全屏图表">⛶ 全屏</button><button id="btnExitFs">✕ 退出全屏</button></div>
           <div id="chartSub"></div>
           <div id="forecastNote"></div>
-          <div class="srcnote" id="srcNote">行情源：<b style="color:var(--green)">交易商行情（主）</b> — 经网关 <span class="mono">GET /api/candles</span>（M1/M5/M15/M30/H1/H4/D1 各周期按对应 tf 独立拉取，一根 K 线就是一个该周期；网关无该周期直出时由 M1 真实 K 线聚合）＋ <span class="mono">GET /api/quotes</span> 取经纪商 XAUUSD.c K 线与 Bid/Ask，与实盘下单同源；顶部「现货参考」为 gold-api 国际现货金价，仅作对照。网关断线时才切 <b>Bitget 合约行情（备用）</b> 并在此标注。持仓线全套画在图上：同品种加权均价线＋保本线常显（均价与保本重合时合并成一条），每单成本线、止损线（标风险金额）、止盈线（标潜在盈利）、挂单灰虚线都在，可用「逐单线」开关收起逐单线、只留均价／保本。AI 画线不覆盖持仓线。持仓明细汇总在图表顶部一行：浮动盈亏 · 单数 · 总手数 · 净方向 · 均价 · 保本，随现价实时跳动；逐单明细在交易页「当前持仓」看。图上只显示行情 K 线与策略信号标记：信号三角＋中文名标签来自网关信号日志，同向同点自动合成「共振×N」，点标记看参与策略。结构层（FVG／订单块／IRL·ERL·CRT）由本页按当前 K 线计算，只作结构参考，不是信号源。</div>
+          <div class="srcnote" id="srcNote">行情源：<b style="color:var(--green)">交易商行情（主）</b> — 经网关 <span class="mono">GET /api/candles</span>（M1/M5/M15/M30/H1/H4/D1 各周期按对应 tf 独立拉取，一根 K 线就是一个该周期；网关无该周期直出时由 M1 真实 K 线聚合）＋ <span class="mono">GET /api/quotes</span> 取经纪商 XAUUSD.c K 线与 Bid/Ask，与实盘下单同源；顶部「现货参考」为 gold-api 国际现货金价，仅作对照。网关K线暂无时显示 <b>打包历史K线快照（兜底）</b> 并在此标注。持仓线全套画在图上：同品种加权均价线＋保本线常显（均价与保本重合时合并成一条），每单成本线、止损线（标风险金额）、止盈线（标潜在盈利）、挂单灰虚线都在，可用「逐单线」开关收起逐单线、只留均价／保本。AI 画线不覆盖持仓线。持仓明细汇总在图表顶部一行：浮动盈亏 · 单数 · 总手数 · 净方向 · 均价 · 保本，随现价实时跳动；逐单明细在交易页「当前持仓」看。图上只显示行情 K 线与策略信号标记：信号三角＋中文名标签来自网关信号日志，同向同点自动合成「共振×N」，点标记看参与策略。结构层（FVG／订单块／IRL·ERL·CRT）由本页按当前 K 线计算，只作结构参考，不是信号源。</div>
           <button id="aiFab" aria-label="打开 AI 图表助手"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/><path d="M19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z"/></svg>AI 助手</button>
         </div>
         <div id="aiPanel" role="dialog" aria-label="AI 图表助手">
@@ -876,7 +876,7 @@
           <h3>MT5 网关连接</h3>
           <div style="display:grid;gap:10px">
             <div><label class="f">网关地址（已预填东京网关 HTTPS 隧道地址，打开自动连接）</label><input class="in mono" id="gwUrl" type="url" placeholder="https://你的网关隧道地址" autocomplete="off" /></div>
-            <div><label class="f">访问令牌（可选 · 高级设置，不填也能用备用行情/看图表分析；填了同步余额/持仓/历史，只存这台设备）</label><input class="in mono" id="gwToken" type="password" placeholder="网关令牌" autocomplete="off" /></div>
+            <div><label class="f">访问令牌（可选 · 高级设置，不填也能用离线快照看图表分析；填了同步余额/持仓/历史，只存这台设备）</label><input class="in mono" id="gwToken" type="password" placeholder="网关令牌" autocomplete="off" /></div>
           </div>
           <div class="btnrow" style="margin-top:12px">
             <button class="btn cy" id="btnGwSave">保存到本机</button>
@@ -900,7 +900,7 @@
 
         <div class="panel">
           <h3>关于本页</h3>
-          <p class="muted" style="margin:0">独立网址版 MT5 交易台：图表与行情主源为交易商行情，经你自己的东京 MT5 网关直取（/api/quotes 报价、/api/candles K 线、/api/status 账户）；Bitget 合约行情仅作网关断线时的备用源，启用时会明确标注。账户、持仓、历史、信号、策略与机器人总控全部经网关。可在上方登录任意交易商账户（模拟／实盘）。策略默认全自动，有信号过风控直接开单；手动单仍由你本人点确认，观察／半自动只在你手动切换后才生效。</p>
+          <p class="muted" style="margin:0">独立网址版 MT5 交易台：图表与行情主源为交易商行情，经你自己的东京 MT5 网关直取（/api/quotes 报价、/api/candles K 线、/api/status 账户）；无第三方备用行情，网关断线时只显示打包历史K线快照并明确标注。账户、持仓、历史、信号、策略与机器人总控全部经网关。可在上方登录任意交易商账户（模拟／实盘）。策略默认全自动，有信号过风控直接开单；手动单仍由你本人点确认，观察／半自动只在你手动切换后才生效。</p>
         </div>
       </section>
 
@@ -1098,7 +1098,7 @@ function normalizeCandlesToTF(rows, tf){
   return null;
 }
 var S = {
-  symbol:"XAUUSDT", tf:"5m", candles:[], lastPrice:null, bid:null, ask:null, prevLast:null,
+  symbol:"XAUUSD", tf:"5m", candles:[], lastPrice:null, bid:null, ask:null, prevLast:null,
   quoteSource:"broker", brokerQuote:null, brokerOk:false, candleSource:"broker",
   layers:{ pos:true, ema:true, vol:true, rsi:true, macd:false },
   struct:"fvg",
@@ -1132,7 +1132,7 @@ function riskItems(){
   var items=[];
   items.push({ dot: special?"r":"g", cls: special?"bad":"",
     t: special?"特殊时段进行中（06:01–07:00）":"杠杆时段正常",
-    d: special?"Bitget CFD 特殊时段杠杆临时下调：不开新单、不改止损，隔夜单最好 6:00 前处理。":"当前不在 06:01–07:00 杠杆突降时段；数据公布前 20 分钟仍按铁律平仓、不锁仓。" });
+    d: special?"CFD 特殊时段杠杆临时下调：不开新单、不改止损，隔夜单最好 6:00 前处理。":"当前不在 06:01–07:00 杠杆突降时段；数据公布前 20 分钟仍按铁律平仓、不锁仓。" });
   items.push({ dot:"c", cls:"", t:"硬止损铁律", d:"任何单子不带硬止损绝不下单——下单表单止损必填，网关侧二次校验；手数代码级上限校验。" });
   items.push({ dot:"v", cls:"", t:"手动单保护", d:"手动单（magic 0）机器人不碰：机器人不改、不平手动仓位；一键平仓只平 App 单。" });
   items.push({ dot:"a", cls:"warn", t:"调度 kill switch", d:"连续两个 30 段窗口各落后固定组合 ≥$300，或回撤 >$50：触发锁定 30 段、人工复核才重置。" });
@@ -1151,7 +1151,7 @@ function renderRisk(){
 }
 setInterval(renderRisk, 30000);
 
-/* ================= market data: broker (gateway) primary, Bitget fallback ================= */
+/* ================= market data: broker (gateway) primary, snapshot fallback ================= */
 function acctMoney(n){
   if(n===null||n===undefined||isNaN(n)) return "—";
   var cur=S.account&&(S.account.currency||S.account.currency_code);
@@ -1166,13 +1166,13 @@ function updateSourceUI(){
   var qt=$("quoteTag");
   if(qt){
     if(isBrokerQuote){ qt.textContent="交易商行情 · 网关直连"; qt.className="tag gn"; }
-    else{ qt.textContent="Bitget 备用行情 · 网关断线"; qt.className="tag am"; }
+    else{ qt.textContent="离线快照 · 网关断线"; qt.className="tag am"; }
   }
   var sn=$("symName"), ss=$("symSub");
   if(sn&&ss){
-    if(S.symbol==="XAUUSDT"){
-      sn.textContent=isBrokerQuote||isBrokerCandle? BROKER_SYMBOL : "XAUUSD.s";
-      ss.textContent=isBrokerQuote? "黄金 · 交易商行情 · 网关直连" : "黄金 · Bitget 备用行情（网关断线）";
+    if(S.symbol==="XAUUSD"){
+      sn.textContent=BROKER_SYMBOL;
+      ss.textContent=isBrokerQuote? "黄金 · 交易商行情 · 网关直连" : "黄金 · 网关断线 · 离线快照";
     }
   }
   var note=$("srcNote");
@@ -1184,7 +1184,7 @@ function updateSourceUI(){
     } else if(isBrokerCandle&&isBrokerQuote){
       note.innerHTML='行情源：<b style="color:var(--green)">交易商行情（主）</b> — 当前周期 '+tfLabel+'（一根 K 线 = '+tfDef.dur+'），K 线按周期从网关 <span class="mono">/api/candles?tf='+tfLabel+'</span> 独立拉取、回传间隔经校验与周期一致，报价来自 <span class="mono">/api/quotes</span>（经纪商 '+BROKER_SYMBOL+'），与实盘下单同源；切周期即清空重拉重绘，时间轴按该周期显示，最新价每秒更新当前 K 线收盘价、周期走完自动新起一根。顶部「现货参考」为 gold-api 国际现货金价，仅作对照。持仓线全套显示（均价／保本常显，逐单线可开关），持仓明细在图表顶部一行，浮盈亏随现价实时跳动。';
     } else {
-      note.innerHTML='行情源：<b style="color:var(--amber)">Bitget 合约行情（备用 · 网关断线）</b> — 交易商网关暂不可达，图表按当前周期 '+tfLabel+'（一根 = '+tfDef.dur+'）从备用源拉对应周期 K 线；网关恢复后自动切回交易商行情（<span class="mono">/api/quotes · /api/candles</span>）。均价／保本线来自 MT5 网关账户（断线时暂停更新）。';
+      note.innerHTML='行情源：<b style="color:var(--amber)">离线K线快照（兜底 · 网关断线）</b> — 交易商网关暂不可达，图表按当前周期 '+tfLabel+'（一根 = '+tfDef.dur+'）显示打包历史K线快照；网关恢复后自动切回交易商实时行情（<span class="mono">/api/quotes · /api/candles</span>）。均价／保本线来自 MT5 网关账户（断线时暂停更新）。';
     }
   }
 }
@@ -1282,39 +1282,23 @@ function fetchBrokerQuote(){
     });
   });
 }
-var BG="https://api.bitget.com/api/v2";
+/* 行情只用网关交易商 XAUUSD.c + 打包历史K线快照兜底，无第三方备用行情 */
 var SYMBOLS=[
-  { sym:"XAUUSDT", name:"XAUUSD.s", zh:"黄金" },
-  { sym:"XAGUSDT", name:"XAGUSD.s", zh:"白银" },
-  { sym:"BTCUSDT", name:"BTCUSD", zh:"比特币" },
-  { sym:"ETHUSDT", name:"ETHUSD", zh:"以太坊" },
-  { sym:"EURUSD", name:"EURUSD", zh:"欧元/美元" },
-  { sym:"GBPUSD", name:"GBPUSD", zh:"英镑/美元" },
-  { sym:"USDJPY", name:"USDJPY", zh:"美元/日元" },
-  { sym:"AUDUSD", name:"AUDUSD", zh:"澳元/美元" }
+  { sym:"XAUUSD", name:"XAUUSD.c", zh:"黄金" }
 ];
 function symMeta(sym){ for(var i=0;i<SYMBOLS.length;i++) if(SYMBOLS[i].sym===sym) return SYMBOLS[i]; return { sym:sym, name:sym, zh:"" }; }
-function bgFetch(path){
-  return fetch(BG+path).then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
-    .then(function(j){ if(j.code!=="00000") throw new Error(j.msg||"Bitget 接口错误"); return j.data; });
-}
+/* 无第三方行情接口 */
 var _loadSeq=0;
 function finishLoad(seq, tf){
   if(seq!==_loadSeq||tf!==S.tf) return; /* 快速连切周期时，迟到的旧周期响应直接丢弃，不许覆盖新周期 */
   updateSourceUI();
   drawChart(); updateOHLC(S.candles[S.candles.length-1]); renderAI();
 }
-function loadCandlesBitget(seq, tf){
-  return bgFetch("/mix/market/candles?symbol="+S.symbol+"&productType=USDT-FUTURES&granularity="+tf+"&limit=220")
-  .then(function(rows){
-    if(seq!==_loadSeq||tf!==S.tf) return;
-    var mapped=rows.map(function(r){ return { time: Math.floor(Number(r[0])/1000), open:+r[1], high:+r[2], low:+r[3], close:+r[4], vol:+r[5] }; })
-      .sort(function(a,b){ return a.time-b.time; });
-    var norm=normalizeCandlesToTF(mapped, tf);
-    S.candles=norm||mapped;
-    S.candleSource="bitget";
-    finishLoad(seq, tf);
-  });
+function loadCandlesSnapshot(seq, tf){
+  /* 网关K线无数据：打包快照兜底满图，不空图 */
+  if(seq!==_loadSeq||tf!==S.tf) return Promise.resolve();
+  if(window.__applySnapshot&&window.__applySnapshot(tf)) return Promise.resolve();
+  return Promise.reject(new Error("K线暂无数据"));
 }
 function loadCandles(opts){
   /* 周期切换（clearFirst）：先把旧周期 K 线、标记、指标线全部清掉再拉新周期，
@@ -1336,18 +1320,18 @@ function loadCandles(opts){
     var md=$("markerDetail"); if(md){ md.className=""; md.innerHTML=""; }
     requestAnimationFrame(drawStruct);
   }
-  /* 交易商优先：七个周期全部按对应 tf 从网关 /api/candles 拉真实 K 线，网关无此周期时内部走 M1 聚合；网关失败才 Bitget 备用 */
-  if(S.gw.connected&&TF_TO_BROKER[tf]&&S.symbol==="XAUUSDT"){
+  /* 交易商优先：七个周期全部按对应 tf 从网关 /api/candles 拉真实 K 线，网关无此周期时内部走 M1 聚合；网关失败才快照兜底 */
+  if(S.gw.connected&&TF_TO_BROKER[tf]&&S.symbol==="XAUUSD"){
     return fetchBrokerCandles().then(function(res){
       if(seq!==_loadSeq||tf!==S.tf) return;
       S.candles=res.rows; S.candleSource=res.agg? "broker-agg" : "broker";
       finishLoad(seq, tf);
     }).catch(function(){
       if(seq!==_loadSeq||tf!==S.tf) return;
-      return loadCandlesBitget(seq, tf);
+      return loadCandlesSnapshot(seq, tf);
     });
   }
-  return loadCandlesBitget(seq, tf);
+  return loadCandlesSnapshot(seq, tf);
 }
 function applyTickerPrice(last, bid, ask, chgPct, high, low, sourceLabel){
   S.prevLast=S.lastPrice;
@@ -1367,22 +1351,14 @@ function applyTickerPrice(last, bid, ask, chgPct, high, low, sourceLabel){
   updateLastCandle(); updateOrdRisk(); refreshPosLines();
   if(typeof tickLivePositions==="function") tickLivePositions();
 }
-function pollQuotesBitget(isFallback){
-  return bgFetch("/mix/market/tickers?productType=USDT-FUTURES")
-  .then(function(rows){
-    if(!Array.isArray(rows)) return;
-    rows.forEach(function(t){ S.quotes[t.symbol]=t; });
-    S.quoteSource="bitget";
-    updateSourceUI(); renderQuotes();
-    var t=S.quotes[S.symbol]; if(!t) return;
-    var chg=Number(t.change24h)*100;
-    applyTickerPrice(+t.lastPr, +t.bidPr, +t.askPr, chg, +t.high24h, +t.low24h, isFallback? "Bitget 备用行情（网关断线）已更新" : "Bitget 行情已更新");
-  })
-  .catch(function(){ $("tkTime").textContent="行情拉取失败，自动重试中…"; });
+function pollQuotesOffline(){
+  /* 网关断线：不切第三方行情，保留最后报价+快照K线，标注清楚 */
+  S.quoteSource="snapshot"; updateSourceUI(); renderQuotes();
+  var el=$("tkTime"); if(el) el.textContent="网关未连接 · 最后报价 · K线为离线快照";
 }
 function pollQuotes(){
-  /* 交易商优先：网关在线时先取 /api/quotes（XAUUSD.c），失败才切 Bitget 备用并标注 */
-  if(S.gw.connected&&S.symbol==="XAUUSDT"){
+  /* 交易商优先：网关在线时先取 /api/quotes（XAUUSD.c），失败保留最后报价+快照并标注 */
+  if(S.gw.connected&&S.symbol==="XAUUSD"){
     fetchBrokerQuote().then(function(q){
       S.brokerQuote=q; S.brokerOk=true; S.quoteSource="broker";
       /* 24h 高低/涨跌：交易商报价接口未提供时用当前 K 线窗口推导，不编造 */
@@ -1395,18 +1371,13 @@ function pollQuotes(){
       }
       updateSourceUI(); renderQuotes();
       applyTickerPrice(q.last, q.bid, q.ask, chg, hi, lo, "交易商行情已更新");
-      /* 后台仍拉一次 Bitget 填充其他品种列表（不覆盖黄金主价） */
-      bgFetch("/mix/market/tickers?productType=USDT-FUTURES").then(function(rows){
-        if(Array.isArray(rows)) rows.forEach(function(t){ if(t.symbol!==S.symbol) S.quotes[t.symbol]=t; });
-        renderQuotes();
-      }).catch(function(){});
     }).catch(function(){
       S.brokerOk=false;
-      pollQuotesBitget(true);
+      pollQuotesOffline();
     });
     return;
   }
-  pollQuotesBitget(!!S.gw.url);
+  pollQuotesOffline();
 }
 function renderQuotes(){
   var el=$("quoteList"); if(!el) return;
@@ -1415,21 +1386,21 @@ function renderQuotes(){
   if(S.brokerQuote&&S.quoteSource==="broker"){
     any=true;
     var bq=S.brokerQuote, bSpread=(bq.ask-bq.bid)*100;
-    html+='<button class="qrow" data-sym="XAUUSDT" style="border-color:rgba(46,230,168,.5)"><span class="qn"><b>'+esc(BROKER_SYMBOL)+'</b><span>黄金 · 交易商</span></span>'+
+    html+='<button class="qrow" data-sym="XAUUSD" style="border-color:rgba(46,230,168,.5)"><span class="qn"><b>'+esc(BROKER_SYMBOL)+'</b><span>黄金 · 交易商</span></span>'+
       '<span class="qp mono"><span class="r"><span><span class="lbl">Bid</span>'+fmt(bq.bid)+'</span><span><span class="lbl">Ask</span>'+fmt(bq.ask)+'</span></span>'+
       '<span class="qc">点差 '+fmt(bSpread,0)+' 点 · <span style="color:var(--green)">交易商行情 · 网关直连</span></span></span></button>';
   }
   SYMBOLS.forEach(function(m){
     var t=S.quotes[m.sym]; if(!t) return;
-    if(m.sym==="XAUUSDT"&&S.brokerQuote&&S.quoteSource==="broker") return; /* 黄金已由交易商行展示 */
+    if(m.sym==="XAUUSD"&&S.brokerQuote&&S.quoteSource==="broker") return; /* 黄金已由交易商行展示 */
     any=true;
     var chg=Number(t.change24h)*100, spread=(+t.askPr-+t.bidPr)*100;
-    var srcLbl=(m.sym==="XAUUSDT")? ' · <span style="color:var(--amber)">Bitget 备用</span>' : ' · <span style="color:var(--dim2)">Bitget 参考</span>';
+    var srcLbl=(m.sym==="XAUUSD")? ' · <span style="color:var(--amber)">离线快照</span>' : ' · <span style="color:var(--dim2)">参考</span>';
     html+='<button class="qrow" data-sym="'+m.sym+'"><span class="qn"><b>'+esc(m.name)+'</b><span>'+esc(m.zh)+'</span></span>'+
       '<span class="qp mono"><span class="r"><span><span class="lbl">Bid</span>'+fmt(+t.bidPr)+'</span><span><span class="lbl">Ask</span>'+fmt(+t.askPr)+'</span></span>'+
       '<span class="qc">点差 '+fmt(spread,0)+' 点 · <span class="'+(chg>=0?"up":"down")+'">'+(chg>=0?"+":"")+chg.toFixed(2)+'%</span>'+srcLbl+'</span></span></button>';
   });
-  el.innerHTML = any? html : '<div class="empty">行情拉取中…交易商网关与备用源均无返回时会自动重试。</div>';
+  el.innerHTML = any? html : '<div class="empty">行情拉取中…网关未连接时显示离线快照。</div>';
   el.querySelectorAll("[data-sym]").forEach(function(b){ b.onclick=function(){ setSymbol(b.getAttribute("data-sym")); showView("chart"); }; });
 }
 function setSymbol(sym){
@@ -1437,10 +1408,10 @@ function setSymbol(sym){
   S.symbol=sym;
   var m=symMeta(sym);
   $("symName").textContent=m.name;
-  $("symSub").textContent=m.zh+(sym==="XAUUSDT"? " · 交易商行情 · 网关直连" : " · Bitget 参考行情");
+  $("symSub").textContent=m.zh+(sym==="XAUUSD"? " · 交易商行情 · 网关直连" : " · 参考行情");
   S.candles=[]; S.lastPrice=null;
   updateSourceUI();
-  loadCandles({ clearFirst:true }).catch(function(){ toast("K线拉取失败","交易商网关与备用源均无响应，稍后自动重试。","err"); });
+  loadCandles({ clearFirst:true }).catch(function(){ toast("离线快照K线","网关K线暂无，已显示打包历史K线快照。","ok"); });
   pollQuotes();
 }
 function pollSpot(){
@@ -1753,7 +1724,7 @@ var priceLines=[];
 function clearPosLines(){ priceLines.forEach(function(pl){ try{ candleSeries.removePriceLine(pl); }catch(e){} }); priceLines=[]; }
 function posMatchesChart(p){
   var sym=String(p.symbol||"");
-  if(/XAU/i.test(sym)) return S.symbol==="XAUUSDT";
+  if(/XAU/i.test(sym)) return S.symbol==="XAUUSD";
   if(/XAG/i.test(sym)) return S.symbol==="XAGUSDT";
   if(/BTC/i.test(sym)) return S.symbol==="BTCUSDT";
   if(/ETH/i.test(sym)) return S.symbol==="ETHUSDT";
@@ -1844,7 +1815,7 @@ function renderAI(){
   $("aiBody").innerHTML =
     '<div class="verdict"><div class="dir '+cls+'">'+dir+' <span style="font-size:12px;color:var(--dim)">评分 '+score+'</span></div>'+
     '<ul class="reasons">'+reasons.map(function(r){ return "<li>"+r+"</li>"; }).join("")+"</ul>"+
-    '<div class="muted" style="margin-top:8px">基于 '+(S.candleSource==="broker"?"交易商":"Bitget 备用")+' '+S.tf+' K 线 '+d.length+' 根 · 更新于 '+hhmm(new Date())+'。仅指标研判，不构成下单指令；策略默认全自动，有信号自动开单。</div></div>'+
+    '<div class="muted" style="margin-top:8px">基于 '+(S.candleSource==="broker"?"交易商":"离线快照")+' '+S.tf+' K 线 '+d.length+' 根 · 更新于 '+hhmm(new Date())+'。仅指标研判，不构成下单指令；策略默认全自动，有信号自动开单。</div></div>'+
     '<div class="kv"><div class="cell"><div class="k">EMA20</div><div class="v mono">'+fmt(v20)+'</div></div>'+
     '<div class="cell"><div class="k">EMA50</div><div class="v mono">'+fmt(v50)+'</div></div>'+
     '<div class="cell"><div class="k">RSI(14)</div><div class="v mono">'+rsiV.toFixed(1)+'</div></div>'+
@@ -1949,7 +1920,7 @@ function gwTest(silent){
     return gwSync().then(function(){ return true; });
   }).catch(function(e){
     S.gw.connected=false; S.gw.lastErr=e.message;
-    S.quoteSource="bitget"; S.candleSource="bitget"; S.brokerOk=false;
+    S.quoteSource="snapshot"; if(S.candleSource!=="snapshot") S.candleSource="snapshot"; S.brokerOk=false;
     updateSourceUI();
     setGwState("off","网关未连接");
     renderRisk(); updatePosLegend(); renderControl(); buildMarkers();
@@ -2101,7 +2072,7 @@ function isGoldPos(p){ return /XAU|GOLD/i.test(String(p.symbol||"")); }
 function liveExitPrice(p){
   /* 当前持有单的平仓参考价：黄金用实时行情（多单按 Bid 平、空单按 Ask 平），每秒更新；
      其他品种优先用网关回传的现价 price_current */
-  if(isGoldPos(p) && S.symbol==="XAUUSDT"){
+  if(isGoldPos(p) && S.symbol==="XAUUSD"){
     var px = posDir(p)>0 ? S.bid : S.ask;
     if(px!==null&&px!==undefined&&!isNaN(px)) return Number(px);
     if(S.lastPrice!==null&&S.lastPrice!==undefined) return Number(S.lastPrice);
@@ -2834,7 +2805,7 @@ document.querySelectorAll("#tfSeg button").forEach(function(b){ b.onclick=functi
   if(S.tf===b.getAttribute("data-tf")) return;
   S.tf=b.getAttribute("data-tf");
   S.aiDrawings=[]; /* AI 画线锚在旧周期 K 线上，切周期一并清掉，不许错位残留 */
-  loadCandles({ clearFirst:true }).catch(function(){ toast("K线拉取失败","交易商网关与备用源均无响应，稍后自动重试。","err"); });
+  loadCandles({ clearFirst:true }).catch(function(){ toast("离线快照K线","网关K线暂无，已显示打包历史K线快照。","ok"); });
 }; });
 document.querySelectorAll(".lchip[data-layer]").forEach(function(b){ b.onclick=function(){
   var k=b.getAttribute("data-layer");
@@ -2856,8 +2827,8 @@ document.querySelectorAll("#structSeg button").forEach(function(b){ b.onclick=fu
 S.aiDrawings=[];
 var aiWelcomed=false, aiPendingConfirm=null, aiLastCode="", aiLastCodeName="indicator.pine", aiLastPlan=null;
 function tfLabel(tf){ return {"1m":"M1","5m":"M5","15m":"M15","30m":"M30","1H":"H1","4H":"H4","1D":"D1"}[tf]||tf; }
-function chartSymbol(){ return S.symbol==="XAUUSDT"? BROKER_SYMBOL : symMeta(S.symbol).name; }
-function aiSrcLbl(){ return S.candleSource==="broker"? "交易商" : "Bitget 备用"; }
+function chartSymbol(){ return S.symbol==="XAUUSD"? BROKER_SYMBOL : symMeta(S.symbol).name; }
+function aiSrcLbl(){ return S.candleSource==="broker"||S.candleSource==="broker-agg"? "交易商" : "离线快照"; }
 function aiScroll(){ var m=$("aiMsgs"); m.scrollTop=m.scrollHeight; }
 function aiSay(html){
   var d=document.createElement("div"); d.className="aimsg ai"; d.innerHTML=html;
@@ -2899,17 +2870,17 @@ function aiAnalysisHtml(tf, a, n, extraBtn){
     '<ul>'+a.reasons.map(function(r){ return "<li>"+r+"</li>"; }).join("")+"</ul>"+
     '<div style="color:var(--dim);margin-top:5px">现价 <b style="color:var(--txt)">'+fmt(a.last.close)+'</b> · EMA20 '+fmt(a.e20)+' · EMA50 '+fmt(a.e50)+' · RSI '+a.rsi.toFixed(1)+'</div>'+(extraBtn||"");
 }
-function mapBgCandles(rows){
+function mapSnapCandles(rows){
   return rows.map(function(r){ return { time:Math.floor(Number(r[0])/1000), open:+r[1], high:+r[2], low:+r[3], close:+r[4], vol:+r[5] }; })
     .sort(function(a,b){ return a.time-b.time; });
 }
 function fetchCandlesFor(tf){
   var bl=TF_TO_BROKER[tf];
-  function fromBitget(){
-    return bgFetch("/mix/market/candles?symbol="+S.symbol+"&productType=USDT-FUTURES&granularity="+tf+"&limit=220").then(mapBgCandles)
-      .then(function(rows){ var n=normalizeCandlesToTF(rows, tf); return n||rows; });
+  function fromSnapshot(){
+    if(window.__snapshotCandles){ var rows=window.__snapshotCandles(tf); if(rows&&rows.length>=10) return Promise.resolve(rows); }
+    return Promise.reject(new Error("K线暂无数据"));
   }
-  if(S.gw.connected&&bl&&S.symbol==="XAUUSDT"){
+  if(S.gw.connected&&bl&&S.symbol==="XAUUSD"){
     return fetchBrokerCandlesRaw(bl, 220).then(function(rows){
       var norm=rows.length>=10? normalizeCandlesToTF(rows, tf) : null;
       if(norm&&norm.length>=10) return norm;
@@ -2923,9 +2894,9 @@ function fetchCandlesFor(tf){
         });
       }
       throw new Error("网关 K 线为空");
-    }).catch(function(){ return fromBitget(); });
+    }).catch(function(){ return fromSnapshot(); });
   }
-  return fromBitget();
+  return fromSnapshot();
 }
 /* ---- swings / support-resistance from real candles ---- */
 function aiSwings(d, win){
@@ -3025,7 +2996,7 @@ function aiSetTF(tf){
   loadCandles({ clearFirst:true }).then(function(){
     if(S.candles.length>=60){ var a=aiAnalyze(S.candles); aiSay("已切到 <b>"+tfLabel(tf)+"</b>（"+aiSrcLbl()+" K 线）："+a.dir+"，评分 "+a.score+"，现价 "+fmt(a.last.close)+"，RSI "+a.rsi.toFixed(0)+"。"); }
     else aiSay("已切到 <b>"+tfLabel(tf)+"</b>。");
-  }).catch(function(){ aiSay("已切到 <b>"+tfLabel(tf)+"</b>，但 K 线拉取失败，页面会自动重试。"); });
+  }).catch(function(){ aiSay("已切到 <b>"+tfLabel(tf)+"</b>，网关K线暂无，已显示离线快照，页面会自动重试在线源。"); });
 }
 function aiSetLayer(key, on){
   if(key==="rsi"&&on) S.layers.macd=false;
@@ -3051,7 +3022,7 @@ function aiDailyPnl(){
 }
 function aiGateOrder(o){
   if(!S.gw.connected) return { block:"网关未连接，指令发不出去。网关恢复后我再执行，行情分析不受影响。" };
-  if(S.symbol!=="XAUUSDT") return { block:"自动下单只在黄金图表执行（手数/风险按黄金口径算）。先切回黄金再下单。" };
+  if(S.symbol!=="XAUUSD") return { block:"自动下单只在黄金图表执行（手数/风险按黄金口径算）。先切回黄金再下单。" };
   if(aiSpecialPeriod()) return { block:"现在是特殊时段（北京时间 06:01–07:00 杠杆突降窗口），按铁律不开新单，7:00 后再执行。" };
   var dl=aiDailyPnl();
   if(dl<=-50) return { block:"日熔断已触发：今日已实现 + 浮动盈亏 "+money(dl)+"，按护栏（回撤 >$50 锁定）今天不再开新单。" };
@@ -3448,7 +3419,7 @@ function aiHandle(raw){
       fetchCandlesFor(tfA).then(function(d){
         if(d.length<60){ aiSay(tfLabel(tfA)+" K 线只有 "+d.length+" 根，不足 60 根，先不下结论。"); return; }
         aiSay(aiAnalysisHtml(tfA, aiAnalyze(d), d.length, '<div class="arow"><button class="btn cy sm" data-ai-act="settf" data-tf="'+tfA+'">切到 '+tfLabel(tfA)+' 看图</button></div>'));
-      }).catch(function(){ aiSay(tfLabel(tfA)+" K 线拉取失败，网关与备用源都没响应。"); });
+      }).catch(function(){ aiSay(tfLabel(tfA)+" K 线拉取失败，网关没响应，已用离线快照。"); });
       return;
     }
     if(S.candles.length<60){ aiSay("当前周期 K 线不足 60 根，指标算不全，先等数据。"); return; }
@@ -4237,7 +4208,7 @@ function leverageBannerHtml(){
   else if(special) toNext=420-mins;
   else toNext=1440-mins+361;
   var h=Math.floor(toNext/60), m=toNext%60;
-  if(special) return { hot:true, html:"<div><b>特殊时段进行中（北京时间 06:01–07:00）</b>：Bitget CFD 杠杆临时下调，黄金可降至 1:100，任何仓位变动都会按特殊时段杠杆重算全部持仓保证金。铁律：不开新单、不改止损。距时段结束约 "+h+" 小时 "+m+" 分。重要数据时段（前15分钟至后5分钟）暂无日历数据，无法自动判定，数据公布前自己盯紧。</div>" };
+  if(special) return { hot:true, html:"<div><b>特殊时段进行中（北京时间 06:01–07:00）</b>：CFD 杠杆临时下调，黄金可降至 1:100，任何仓位变动都会按特殊时段杠杆重算全部持仓保证金。铁律：不开新单、不改止损。距时段结束约 "+h+" 小时 "+m+" 分。重要数据时段（前15分钟至后5分钟）暂无日历数据，无法自动判定，数据公布前自己盯紧。</div>" };
   return { hot:false, html:"<div><b>杠杆时段正常</b>（北京时间 "+hhmm(now)+"）：下一特殊时段 06:01–07:00 在约 "+h+" 小时 "+m+" 分后，届时黄金杠杆可降至 1:100、保证金重算，隔夜单最好 6:00 前处理。重要数据前15分钟至后5分钟同理，当前暂无日历数据自动判定。</div>" };
 }
 function renderLeverageBanners(){
@@ -4416,7 +4387,7 @@ function renderTape(){
     '<div class="cell"><div class="k">实测 tick（本页）</div><div class="v mono">'+tape.length+'</div></div>'+
     '<div class="cell"><div class="k">tick 涨/跌</div><div class="v mono"><span class="up">'+ups+'</span>/<span class="down">'+downs+'</span></div></div></div>'+
     '<p class="muted" style="margin:9px 0 4px">平均点差 '+(spreadN?fmt(spreadSum/spreadN,1)+" 点（本页实测 "+spreadN+" 个 tick）":"暂无")+
-    ' · 报价源 '+(S.quoteSource==="broker"?"交易商网关 /api/quotes":"Bitget 备用（网关断线）")+
+    ' · 报价源 '+(S.quoteSource==="broker"?"交易商网关 /api/quotes":"最后报价（网关断线）")+
     ' · 网关已平仓成交 '+(S.gw.connected? trades.length+" 笔（/api/deals + /api/history）":"暂无（网关未连接）")+
     ' · 交易所逐笔成交带：暂无（黄金现货无集中成交带）</p>'+
     (recentTicks||'<div class="empty">tick 收集中，报价每秒更新后这里逐笔列出。</div>');
@@ -5533,8 +5504,8 @@ function updateMarketBanner(){
   var now=Date.now(),day=new Date(now+8*3600000).getUTCDay(),weekend=day===0||day===6;
   var stale=!S._lastTickAt||now-S._lastTickAt>25000,flat=S._lastPriceChangeAt&&now-S._lastPriceChangeAt>90000;
   var parts=[];if(weekend)parts.push('周末休市');else if(stale||flat)parts.push('休市/最后报价');
-  if(!S.gw.connected){parts.push('网关未连接（'+(!S.gw.token?'令牌未填（可选）':S.gw.lastErr||'连接失败')+'）');parts.push('Bitget 备用行情，可看图表/AI分析');}
-  else if(S.quoteSource!=='broker')parts.push('Bitget 备用行情');
+  if(!S.gw.connected){parts.push('网关未连接（'+(!S.gw.token?'令牌未填（可选）':S.gw.lastErr||'连接失败')+'）');parts.push('离线快照K线，可看图表/AI分析');}
+  else if(S.quoteSource!=='broker')parts.push('离线快照K线');
   if(weekend||stale||flat)parts.push('价格为最后报价'+(flat?'不跳动':'')+'（最后更新 '+(S._lastTickAt?new Date(S._lastTickAt).toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):'暂无')+'）');
   if(!S.gw.connected&&!S.gw.token)parts.push('不用令牌也能用；要同步余额/持仓在设置填令牌');
   el.className=parts.length?'market-banner':'market-banner live';el.textContent=parts.length?'⚠ '+parts.join(' · '):'交易商行情 · 网关直连';el.style.display='block';
@@ -5627,7 +5598,7 @@ $("btnGateLogin").onclick=function(){
   var url=$("gateGwUrl").value.trim(), token=$("gateToken").value.trim();
   if(!server){ gateErr("服务器没填","先选交易商服务器；列表里没有就选「其他服务器（手填）」。"); return; }
   if(!url){ gateErr("网关地址为空","网关地址已预填东京网关，被清空时填回来再登录。"); return; }
-  if(!token){ toast("不用令牌先进首页","当前用备用行情看图表/AI分析；要同步余额/持仓/历史，在设置填令牌即可。","ok"); enterApp(); if(typeof updateMarketBanner==="function") updateMarketBanner(); return; }
+  if(!token){ toast("不用令牌先进首页","当前用离线快照K线看图表/AI分析；要同步余额/持仓/历史，在设置填令牌即可。","ok"); enterApp(); if(typeof updateMarketBanner==="function") updateMarketBanner(); return; }
   S.gw.url=url; S.gw.token=token;
   try{
     localStorage.setItem("mt5gw_url",url); localStorage.setItem("mt5gw_token",token);
@@ -5695,7 +5666,7 @@ $("btnGateEnter").onclick=function(){
 /* ================= boot ================= */
 renderRisk(); renderAccountChip(); renderAccount(); renderPositions(); renderSignals(); renderSignalLog(); renderStrategies(); renderHistory(); renderControl(); renderLoginState(); renderSigChips();
 initCharts();
-loadCandles().catch(function(){ toast("K 线拉取失败","交易商网关与备用源均不可达，图表保留、后台自动重试，数据回来自动画。","err"); if(typeof updateMarketBanner==="function") updateMarketBanner(); });
+loadCandles().catch(function(){ toast("离线快照K线","网关暂不可达，图表显示打包历史K线快照、后台自动重试，数据回来自动画。","ok"); if(typeof updateMarketBanner==="function") updateMarketBanner(); });
 updateSourceUI();
 pollQuotes(); pollSpot();
 setInterval(pollQuotes, 1000);
@@ -5731,7 +5702,7 @@ function bootGwCheck(tries){
    网关连不上时首页横幅醒目标注原因+备用行情状态，后台自动重连。 */
 enterApp();
 if(S.gw.url && S.gw.token){ setGwState("mid","连接中…"); bootGwCheck(0); }
-else { setGwState("off","网关未连接 · 备用行情"); if(typeof updateMarketBanner==="function") updateMarketBanner(); }
+else { setGwState("off","网关未连接 · 离线快照"); if(typeof updateMarketBanner==="function") updateMarketBanner(); }
 /* ===== 大白话按问题回答补丁 2026-12-13：解析约束、逐项回答、不同问法不同画法 ===== */
 (function(){
 var prevHandle=handleNewIntent;
@@ -6200,8 +6171,8 @@ drawMyMethod=function(){
 /* ===== K线兜底链 + 热力图 + 空图禁画预判 2026-12-13 =====
    实测根因：网关连通有 tick 时，/api/candles 顺序试 tf→timeframe→M1聚合，
    每步 9 秒超时，图表长时间 0 根；切周期 clearFirst 先清空，拉不到就空图，
-   预判还按现价+ATR 画在空图上、价格轴被拉宽。修：网关 6 秒不回就切 Bitget
-   历史 K 线备用并标注，旧 K 线保留到新数据到，0 根不画预判先补数据。 */
+   预判还按现价+ATR 画在空图上、价格轴被拉宽。修：网关 6 秒不回就切打包快照
+   历史 K 线兜底并标注，旧 K 线保留到新数据到，0 根不画预判先补数据。 */
 (function(){
 var prevLoadCandles=loadCandles, prevDrawForecast=drawForecast, prevForecastReply=forecastReply,
     prevHandleHeat=handleNewIntent, prevDrawAiArtHeat=drawAiArt, prevToggleLayer=toggleLayerRow;
@@ -6211,7 +6182,7 @@ function candleBanner(txt){
   var wrap=$("chartMainWrap"); if(!wrap) return;
   var el=$("candleBanner");
   if(!el){ el=document.createElement("div"); el.id="candleBanner";
-    el.style.cssText="position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:6;background:rgba(20,16,4,.88);color:#ffb224;border:1px solid rgba(255,178,36,.55);border-radius:8px;padding:5px 10px;font-size:12px;white-space:nowrap;pointer-events:none";
+    el.style.cssText="position:absolute;top:52px;left:50%;transform:translateX(-50%);z-index:6;background:rgba(20,16,4,.88);color:#ffb224;border:1px solid rgba(255,178,36,.55);border-radius:8px;padding:5px 10px;font-size:12px;white-space:normal;max-width:92%;box-sizing:border-box;text-align:center;pointer-events:none";
     wrap.appendChild(el); }
   if(txt){ el.textContent=txt; el.style.display="block"; } else el.style.display="none";
 }
@@ -6224,39 +6195,36 @@ function fitPriceAxis(){
 }
 function applyLoadedCandles(rows,src,tf){
   if(tf!==S.tf||!rows||rows.length<10) return false;
-  S.candles=rows; S.candleSource=src;
-  candleBanner(src==="bitget"&&S.gw.connected? "网关K线暂无 · 已切 Bitget XAUUSDT 历史K线备用（"+rows.length+"根）" : null);
-  if(src!=="bitget") candleBanner(null);
+  S.candles=rows; S.candleSource=src; S._candleTf=tf;
+  if(src==="snapshot"&&window.__snapshotBanner) candleBanner(window.__snapshotBanner()); else candleBanner(null);
   updateSourceUI(); drawChart(); fitPriceAxis();
   updateOHLC(S.candles[S.candles.length-1]); renderAI(); scheduleDraw();
   return true;
 }
 function withTimeout(p,ms){ return Promise.race([p,new Promise(function(_,rej){ setTimeout(function(){ rej(new Error("timeout")); },ms); })]); }
-function bitgetHistoryCandles(tf){
-  return bgFetch("/mix/market/candles?symbol="+S.symbol+"&productType=USDT-FUTURES&granularity="+tf+"&limit=220")
-    .then(function(rows){
-      var mapped=(rows||[]).map(function(r){ return {time:Math.floor(Number(r[0])/1000),open:+r[1],high:+r[2],low:+r[3],close:+r[4],vol:+r[5]}; })
-        .filter(function(c){ return c.time&&c.close>0; }).sort(function(a,b){ return a.time-b.time; });
-      return normalizeCandlesToTF(mapped,tf)||mapped;
-    });
+function snapshotHistoryCandles(tf){
+  return Promise.resolve(window.__snapshotCandles?window.__snapshotCandles(tf):[]);
 }
 function ensureCandles(){
   if(_ensureBusy) return _ensureBusy;
   var tf=S.tf;
+  /* 快照兜底优先：任何网络先满图，在线源后台刷新替换，绝不空图 */
+  if(window.__applySnapshot&&(S.candles.length<60||(S.candleSource==="snapshot"&&S._candleTf!==tf))) window.__applySnapshot(tf);
   if(S.candles.length<60) candleBanner("K线正在拉取…当前 "+S.candles.length+" 根，拉满自动画图");
-  var brokerTry=(S.gw.connected&&TF_TO_BROKER[tf]&&S.symbol==="XAUUSDT")
+  var brokerTry=(S.gw.connected&&TF_TO_BROKER[tf]&&S.symbol==="XAUUSD")
     ? withTimeout(fetchBrokerCandles(),6000).then(function(res){ return applyLoadedCandles(res.rows,res.agg?"broker-agg":"broker",tf); })
     : Promise.resolve(false);
   _ensureBusy=brokerTry.catch(function(){ return false; }).then(function(ok){
     if(ok) return true;
-    /* 网关有 tick 无 K 线 / 超时：立刻切 Bitget 历史 K 线备用，绝不空图 */
-    return bitgetHistoryCandles(tf).then(function(rows){ return applyLoadedCandles(rows,"bitget",tf); });
+    /* 网关有 tick 无 K 线 / 超时：打包快照兜底满图，绝不空图 */
+    return snapshotHistoryCandles(tf).then(function(rows){ return applyLoadedCandles(rows,"snapshot",tf); });
   }).catch(function(){ return false; }).then(function(ok){
     _ensureBusy=null;
     if(!ok){
-      candleBanner("K线拉取失败（网关/Bitget备用均无响应）· 5秒后自动重试");
+      if(S.candles.length>=60&&window.__snapshotBanner) candleBanner(window.__snapshotBanner());
+      else candleBanner("K线拉取失败（网关无响应）· 30秒后自动重试");
       if(_ensureTimer) clearTimeout(_ensureTimer);
-      _ensureTimer=setTimeout(function(){ ensureCandles(); },5000);
+      _ensureTimer=setTimeout(function(){ ensureCandles(); },30000);
     }
     return ok;
   });
@@ -6273,7 +6241,7 @@ drawForecast=function(m,label,bars){
     aiSay("K线还没拉满（当前 "+S.candles.length+" 根真实K线），先补数据，拉满自动按你说的画——不在空图上画预判。");
     ensureCandles().then(function(ok){
       if(ok&&S.candles.length>=60) prevDrawForecast(m,label,bars);
-      else aiSay("K线还没拉到，正在自动重试（网关优先、Bitget备用），数据一到自动画。");
+      else aiSay("K线还没拉到，正在自动重试（网关），数据一到自动画。");
     });
     return null;
   }
@@ -6287,7 +6255,7 @@ forecastReply=function(f,prefix){
   }
   return prevForecastReply(f,prefix);
 };
-/* ---- 热力图：成交量分布热力带 + Bitget XAUUSDT 订单簿深度热力 ---- */
+/* ---- 热力图：成交量分布热力带（无订单簿深度数据源） ---- */
 function volumeProfileHeat(candles,bins){
   bins=Math.max(4,Math.min(60,Math.floor(Number(bins))||24));
   var data=[],min=Infinity,max=-Infinity;
@@ -6360,12 +6328,8 @@ function drawHeatmap(){
       return null;
     });
   }
-  return bgFetch("/mix/market/orderbook?symbol=XAUUSDT&productType=USDT-FUTURES&limit=100")
-    .then(function(d){
-      var bin=0.5;
-      return render(depthHeat(d&&d.asks,d&&d.bids,bin),"Bitget XAUUSDT 订单簿深度");
-    })
-    .catch(function(){ return render([],"订单簿深度拉取失败，仅成交量分布"); });
+  /* 深度热力无交易商订单簿数据源，已去掉：只画成交量分布热力，不编深度 */
+  return Promise.resolve(render([],"无订单簿深度数据源，仅成交量分布"));
 }
 window.__drawHeatmap=drawHeatmap;
 drawAiArt=function(ctx,W,H){
@@ -6397,7 +6361,7 @@ drawAiArt=function(ctx,W,H){
     if(b.askVol>0){ ctx.fillStyle="rgba(255,45,80,"+(0.15+0.55*b.ratio)+")"; ctx.fillRect(W-w,y+2,w,4); }
   });
   ctx.fillStyle="rgba(230,238,250,.85)"; ctx.font="11px sans-serif";
-  ctx.fillText("热力图：左=成交量分布（"+S.candles.length+"根K线） 右=Bitget XAUUSDT深度",6,14);
+  ctx.fillText("热力图：成交量分布（"+S.candles.length+"根K线）",6,14);
   ctx.restore();
 };
 /* 大白话「热力图」意图 */
@@ -6412,7 +6376,7 @@ handleNewIntent=function(raw){
     }
     Promise.resolve(drawHeatmap()).then(function(h){
       if(!h) return;
-      aiSay("<b>热力图已画</b>：黄金现货没有清算热力，我画的是两种真实热力——左边<b>成交量分布热力带</b>（按当前 "+S.candles.length+" 根真实K线成交量算，越红越长成交越密，黄色 POC "+fmt((h.poc.top+h.poc.bot)/2)+" 是成交最密价位）；右边<b>订单簿深度热力</b>（"+esc(h.src||"Bitget XAUUSDT 订单簿")+"，绿=买盘挂单、红=卖盘挂单，越亮挂单越厚）。说「关热力图」可去掉。");
+      aiSay("<b>热力图已画</b>：黄金现货没有清算热力，我画的是真实热力——<b>成交量分布热力带</b>（按当前 "+S.candles.length+" 根真实K线成交量算，越红越长成交越密，黄色 POC "+fmt((h.poc.top+h.poc.bot)/2)+" 是成交最密价位）；订单簿深度热力无交易商数据源，已去掉不编。说「关热力图」可去掉。");
     });
     return true;
   }
@@ -6422,22 +6386,22 @@ handleNewIntent=function(raw){
 try{
   LAYER_DEFS.forEach(function(l){
     if(l.id==="liqheat"){ l.name="成交量热力"; delete l.na; l.real=true; }
-    if(l.id==="orderheat"){ l.name="深度热力图"; delete l.na; l.real=true; }
+    if(l.id==="orderheat"){ l.name="成交量热力"; delete l.na; l.real=true; }
   });
   renderLayerPanel();
 }catch(e){}
 toggleLayerRow=function(id){
   if(id==="liqheat"||id==="orderheat"){
     if(window.__heat.on){ window.__heat.on=false; scheduleDraw(); toast("热力图已关闭","",""); }
-    else Promise.resolve(drawHeatmap()).then(function(h){ if(h) toast("热力图已打开","左成交量分布热力带，右 Bitget XAUUSDT 深度热力。","ok"); });
+    else Promise.resolve(drawHeatmap()).then(function(h){ if(h) toast("热力图已打开","成交量分布热力带。","ok"); });
     return;
   }
   return prevToggleLayer(id);
 };
 var prevUpdateSourceUI=updateSourceUI;
 updateSourceUI=function(){ var r=prevUpdateSourceUI();
-  if(S.gw.connected&&S.candleSource==="bitget"){ var note=$("srcNote");
-    if(note) note.innerHTML='行情源：<b style="color:var(--amber)">Bitget XAUUSDT 历史K线（备用）</b> — 网关已连接、报价为交易商 XAUUSD.c，但网关 K 线接口暂无数据，图表 K 线自动切 Bitget 历史 K 线备用（'+S.candles.length+'根），网关 K 线恢复后自动切回交易商。持仓线全套显示（均价／保本常显，逐单线可开关）。'; }
+  if(S.gw.connected&&S.candleSource==="snapshot"){ var note=$("srcNote");
+    if(note) note.innerHTML='行情源：<b style="color:var(--amber)">离线K线快照（兜底）</b> — 网关已连接、报价为交易商 XAUUSD.c，但网关 K 线接口暂无数据，图表 K 线显示打包历史K线快照（'+S.candles.length+'根），网关 K 线恢复后自动切回交易商。持仓线全套显示（均价／保本常显，逐单线可开关）。'; }
   return r; };
 var prevShowView=showView;
 showView=function(v){ var r=prevShowView(v); if(v==="chart"){ setTimeout(fitPriceAxis,60); setTimeout(fitPriceAxis,350); } return r; };
@@ -6446,6 +6410,58 @@ if(S.candles.length<60) ensureCandles();
 setInterval(function(){ if(S.candles.length<60) ensureCandles(); },8000);
 })();
 
+
+/* ===== K线离线快照兜底 2026-12-13 =====
+   根因：网关K线接口超时，第三方备用在手机网络无响应，空图无限重试。
+   修：真实历史K线快照打包进HTML（OKX XAU-USDT 永续，2026-12-13 13:39 北京时间抓取），打开先满图，
+   网关在线刷新成功自动替换；网关失败也满图不空。无第三方备用行情。 */
+(function(){
+var SNAP_TIME="2026-12-13 13:39 北京时间", SNAP_SRC="OKX XAU-USDT 永续历史K线快照";
+var SNAP={"1m":[[1797127200,3731.7,3731.7,3731.6,3731.6,0.217],[1797127260,3731.6,3731.6,3731.6,3731.6,0.003],[1797127320,3731.6,3731.6,3731.6,3731.6,0.006],[1797127380,3731.7,3731.7,3731.7,3731.7,0.003],[1797127440,3731.6,3731.6,3731.6,3731.6,0.968],[1797127500,3731.6,3731.7,3731.6,3731.6,8.48],[1797127560,3731.6,3731.6,3731.5,3731.5,5.212],[1797127620,3731.5,3731.5,3731.5,3731.5,1.812],[1797127680,3731.5,3731.6,3731.5,3731.6,0.022],[1797127740,3731.6,3731.6,3731.6,3731.6,0.052],[1797127800,3731.5,3731.6,3731.5,3731.6,0.653],[1797127860,3731.6,3731.6,3731.6,3731.6,0.0],[1797127920,3731.6,3731.6,3731.5,3731.6,0.304],[1797127980,3731.5,3731.5,3731.5,3731.5,0.694],[1797128040,3731.5,3731.6,3731.5,3731.6,3.248],[1797128100,3731.6,3731.6,3731.5,3731.5,0.299],[1797128160,3731.5,3731.5,3731.5,3731.5,0.295],[1797128220,3731.5,3731.6,3731.5,3731.6,0.542],[1797128280,3731.6,3731.6,3731.6,3731.6,0.0],[1797128340,3731.6,3731.8,3731.5,3731.8,4.353],[1797128400,3731.9,3732.0,3731.9,3731.9,2.66],[1797128460,3731.9,3731.9,3731.9,3731.9,0.028],[1797128520,3732.0,3732.0,3731.9,3732.0,0.225],[1797128580,3732.0,3732.0,3732.0,3732.0,1.518],[1797128640,3732.0,3732.0,3732.0,3732.0,0.115],[1797128700,3732.0,3732.0,3731.9,3731.9,1.547],[1797128760,3732.0,3732.0,3731.9,3732.0,1.092],[1797128820,3732.0,3732.0,3731.9,3731.9,0.139],[1797128880,3731.9,3731.9,3731.9,3731.9,0.009],[1797128940,3731.9,3731.9,3731.9,3731.9,2.68],[1797129000,3732.0,3732.0,3731.9,3732.0,7.721],[1797129060,3732.0,3732.0,3731.9,3731.9,11.063],[1797129120,3732.0,3732.0,3731.9,3731.9,0.011],[1797129180,3732.0,3732.0,3731.9,3731.9,3.925],[1797129240,3731.9,3732.0,3731.9,3731.9,0.254],[1797129300,3732.0,3732.0,3731.9,3731.9,0.006],[1797129360,3731.9,3731.9,3731.9,3731.9,0.007],[1797129420,3732.0,3732.0,3731.9,3732.0,1.013],[1797129480,3732.0,3732.0,3731.9,3731.9,0.015],[1797129540,3732.0,3732.0,3732.0,3732.0,1.0],[1797129600,3731.9,3732.0,3731.9,3732.0,1.668],[1797129660,3732.0,3732.0,3731.9,3731.9,0.294],[1797129720,3731.9,3732.0,3731.9,3731.9,0.02],[1797129780,3732.0,3732.0,3732.0,3732.0,0.618],[1797129840,3732.0,3732.7,3731.9,3732.6,27.578],[1797129900,3732.6,3732.7,3732.6,3732.6,12.119],[1797129960,3732.7,3732.7,3732.6,3732.6,13.602],[1797130020,3732.6,3732.7,3732.6,3732.7,0.447],[1797130080,3732.6,3732.6,3732.6,3732.6,0.15],[1797130140,3732.6,3732.6,3732.6,3732.6,0.0],[1797130200,3732.6,3732.7,3732.6,3732.6,0.864],[1797130260,3732.7,3732.7,3732.6,3732.7,2.12],[1797130320,3732.6,3732.7,3732.6,3732.7,2.43],[1797130380,3732.6,3732.7,3732.6,3732.7,2.362],[1797130440,3732.7,3733.0,3732.7,3733.0,1.708],[1797130500,3733.0,3733.1,3733.0,3733.1,0.058],[1797130560,3733.1,3733.1,3733.0,3733.0,0.056],[1797130620,3733.0,3733.0,3733.0,3733.0,0.0],[1797130680,3733.0,3733.1,3733.0,3733.0,1.041],[1797130740,3733.1,3733.1,3733.0,3733.1,0.627],[1797130800,3733.0,3733.1,3733.0,3733.0,0.017],[1797130860,3733.1,3733.1,3733.1,3733.1,1.954],[1797130920,3733.0,3733.1,3733.0,3733.1,1.887],[1797130980,3733.1,3733.1,3733.1,3733.1,0.0],[1797131040,3733.0,3734.2,3733.0,3734.2,5.038],[1797131100,3734.1,3734.2,3734.1,3734.2,0.369],[1797131160,3734.2,3734.2,3734.2,3734.2,0.013],[1797131220,3734.2,3734.8,3734.1,3734.7,43.455],[1797131280,3734.7,3734.8,3734.7,3734.8,8.933],[1797131340,3734.8,3734.8,3734.7,3734.8,0.65],[1797131400,3734.7,3734.7,3734.7,3734.7,0.317],[1797131460,3734.8,3734.8,3734.7,3734.7,0.349],[1797131520,3734.7,3734.7,3734.0,3734.1,18.453],[1797131580,3734.0,3734.1,3734.0,3734.0,0.414],[1797131640,3734.0,3734.0,3734.0,3734.0,0.032],[1797131700,3734.0,3734.0,3734.0,3734.0,0.0],[1797131760,3734.0,3734.1,3734.0,3734.0,0.45],[1797131820,3734.1,3734.6,3734.1,3734.5,135.441],[1797131880,3734.5,3734.6,3734.5,3734.6,2.272],[1797131940,3734.5,3734.5,3734.5,3734.5,0.025],[1797132000,3734.5,3734.5,3734.1,3734.1,32.439],[1797132060,3734.1,3734.1,3734.1,3734.1,0.055],[1797132120,3734.1,3734.1,3734.1,3734.1,0.021],[1797132180,3734.1,3734.1,3734.1,3734.1,0.792],[1797132240,3734.1,3734.1,3734.1,3734.1,1.652],[1797132300,3734.1,3734.1,3734.1,3734.1,0.957],[1797132360,3734.1,3734.2,3734.1,3734.2,5.481],[1797132420,3734.1,3734.1,3734.1,3734.1,0.831],[1797132480,3734.1,3734.1,3734.1,3734.1,0.021],[1797132540,3734.1,3734.1,3734.1,3734.1,10.895],[1797132600,3734.1,3734.2,3734.1,3734.1,1.092],[1797132660,3734.1,3734.1,3734.1,3734.1,0.015],[1797132720,3734.2,3734.2,3734.1,3734.2,0.345],[1797132780,3734.1,3734.1,3734.1,3734.1,0.02],[1797132840,3734.1,3734.1,3734.1,3734.1,0.646],[1797132900,3734.2,3734.2,3734.1,3734.1,1.088],[1797132960,3734.2,3734.2,3734.1,3734.1,2.757],[1797133020,3734.2,3734.2,3734.1,3734.1,1.797],[1797133080,3734.1,3734.1,3734.1,3734.1,0.985],[1797133140,3734.2,3734.2,3734.2,3734.2,0.003],[1797133200,3734.2,3734.2,3734.1,3734.1,0.71],[1797133260,3734.2,3734.3,3734.2,3734.2,50.982],[1797133320,3734.2,3734.2,3734.2,3734.2,0.02],[1797133380,3734.2,3734.2,3734.2,3734.2,0.007],[1797133440,3734.2,3734.2,3734.2,3734.2,0.0],[1797133500,3734.3,3734.3,3734.2,3734.2,0.514],[1797133560,3734.3,3734.4,3734.3,3734.4,18.0],[1797133620,3734.4,3734.4,3734.4,3734.4,1.385],[1797133680,3734.4,3734.4,3734.4,3734.4,0.12],[1797133740,3734.3,3734.4,3734.3,3734.4,0.271],[1797133800,3734.4,3734.4,3734.4,3734.4,0.01],[1797133860,3734.3,3734.4,3734.3,3734.4,1.041],[1797133920,3734.4,3734.5,3734.4,3734.5,2.85],[1797133980,3734.4,3734.4,3734.4,3734.4,0.148],[1797134040,3734.5,3734.5,3734.4,3734.4,0.809],[1797134100,3734.4,3734.5,3734.4,3734.5,0.443],[1797134160,3734.4,3734.4,3734.3,3734.3,5.601],[1797134220,3734.2,3734.2,3734.0,3734.0,7.634],[1797134280,3733.9,3734.0,3733.9,3734.0,0.049],[1797134340,3734.0,3734.0,3734.0,3734.0,0.044],[1797134400,3734.0,3734.0,3733.9,3734.0,18.565],[1797134460,3734.0,3734.0,3734.0,3734.0,8.248],[1797134520,3734.0,3734.0,3733.9,3734.0,2.91],[1797134580,3734.0,3734.0,3733.9,3734.0,1.041],[1797134640,3734.0,3734.0,3733.9,3733.9,1.601],[1797134700,3733.9,3734.0,3733.9,3734.0,1.643],[1797134760,3734.0,3734.0,3733.5,3733.5,9.52],[1797134820,3733.6,3733.7,3733.3,3733.7,73.594],[1797134880,3733.6,3733.7,3733.6,3733.6,2.233],[1797134940,3733.6,3733.6,3733.6,3733.6,0.023],[1797135000,3733.7,3733.7,3733.6,3733.7,1.727],[1797135060,3733.7,3733.7,3733.6,3733.6,1.024],[1797135120,3733.7,3733.7,3733.6,3733.6,10.528],[1797135180,3733.6,3733.7,3733.6,3733.7,0.362],[1797135240,3733.7,3734.0,3733.7,3734.0,10.79],[1797135300,3734.1,3734.2,3734.1,3734.2,0.222],[1797135360,3734.2,3734.2,3734.2,3734.2,0.151],[1797135420,3734.1,3734.1,3734.1,3734.1,0.208],[1797135480,3734.1,3734.1,3734.1,3734.1,0.01],[1797135540,3734.1,3734.2,3734.1,3734.2,0.71],[1797135600,3734.2,3734.2,3734.2,3734.2,0.261],[1797135660,3734.1,3734.1,3734.1,3734.1,1.007],[1797135720,3734.1,3734.2,3734.1,3734.2,0.785],[1797135780,3734.1,3734.1,3733.9,3733.9,16.766],[1797135840,3734.0,3734.0,3733.9,3733.9,0.325],[1797135900,3733.9,3733.9,3733.9,3733.9,0.034],[1797135960,3733.9,3733.9,3733.9,3733.9,1.481],[1797136020,3734.0,3734.0,3733.9,3733.9,2.49],[1797136080,3733.9,3733.9,3733.8,3733.9,13.564],[1797136140,3733.8,3733.9,3733.8,3733.8,1.181],[1797136200,3733.8,3733.9,3733.8,3733.9,0.1],[1797136260,3733.9,3733.9,3733.9,3733.9,0.0],[1797136320,3733.8,3733.9,3733.8,3733.9,0.344],[1797136380,3733.8,3733.9,3733.8,3733.8,1.548],[1797136440,3733.8,3733.8,3733.8,3733.8,1.436],[1797136500,3733.8,3733.8,3733.8,3733.8,0.363],[1797136560,3733.8,3733.9,3733.8,3733.9,4.583],[1797136620,3733.9,3733.9,3733.8,3733.8,2.104],[1797136680,3733.8,3733.9,3733.8,3733.9,0.271],[1797136740,3733.8,3733.8,3733.8,3733.8,0.024],[1797136800,3733.8,3733.8,3733.8,3733.8,0.0],[1797136860,3733.9,3733.9,3733.9,3733.9,0.02],[1797136920,3733.9,3733.9,3733.8,3733.9,0.386],[1797136980,3733.9,3733.9,3733.8,3733.9,0.81],[1797137040,3733.9,3733.9,3733.8,3733.8,0.002],[1797137100,3733.8,3733.9,3733.8,3733.8,0.436],[1797137160,3733.8,3733.9,3733.8,3733.9,0.098],[1797137220,3733.9,3733.9,3733.9,3733.9,0.0],[1797137280,3733.8,3733.8,3733.8,3733.8,2.0],[1797137340,3733.9,3733.9,3733.8,3733.8,18.277],[1797137400,3733.8,3733.9,3733.8,3733.9,1.187],[1797137460,3733.9,3733.9,3733.9,3733.9,2.856],[1797137520,3733.9,3733.9,3733.9,3733.9,0.886],[1797137580,3733.9,3733.9,3733.9,3733.9,0.006],[1797137640,3733.9,3733.9,3733.8,3733.8,0.056],[1797137700,3733.8,3733.8,3733.8,3733.8,0.191],[1797137760,3733.8,3733.8,3733.8,3733.8,2.023],[1797137820,3733.8,3733.8,3733.8,3733.8,0.023],[1797137880,3733.9,3733.9,3733.8,3733.9,1.03],[1797137940,3733.8,3733.9,3733.8,3733.8,0.506],[1797138000,3733.8,3734.5,3733.8,3734.4,8.069],[1797138060,3734.4,3735.0,3734.1,3734.9,38.078],[1797138120,3734.9,3734.9,3734.5,3734.5,2.739],[1797138180,3734.4,3734.5,3734.4,3734.4,15.423],[1797138240,3734.5,3734.5,3734.4,3734.4,1.915],[1797138300,3734.5,3734.5,3734.5,3734.5,3.514],[1797138360,3734.5,3734.5,3734.4,3734.5,3.93],[1797138420,3734.4,3734.5,3734.3,3734.3,4.69],[1797138480,3734.4,3734.4,3734.3,3734.3,3.294],[1797138540,3734.3,3734.4,3734.3,3734.3,1.67],[1797138600,3734.3,3734.4,3734.3,3734.3,0.495],[1797138660,3734.4,3734.4,3734.3,3734.3,1.03],[1797138720,3734.3,3734.3,3734.3,3734.3,0.003],[1797138780,3734.4,3734.4,3734.4,3734.4,6.686],[1797138840,3734.3,3734.4,3734.3,3734.4,2.37],[1797138900,3734.3,3734.4,3734.3,3734.3,1.372],[1797138960,3734.4,3734.4,3734.3,3734.4,0.953],[1797139020,3734.3,3734.4,3734.3,3734.3,3.831],[1797139080,3734.3,3734.4,3734.3,3734.4,2.022],[1797139140,3734.3,3734.4,3734.3,3734.4,17.582],[1797139200,3734.4,3734.4,3734.4,3734.4,1.407],[1797139260,3734.3,3734.3,3734.3,3734.3,0.291],[1797139320,3734.4,3734.4,3734.4,3734.4,0.257],[1797139380,3734.4,3734.4,3734.3,3734.3,1.866],[1797139440,3734.3,3734.4,3734.3,3734.3,3.085],[1797139500,3734.4,3734.4,3734.4,3734.4,1.0],[1797139560,3734.4,3734.4,3734.3,3734.3,0.086],[1797139620,3734.4,3734.4,3734.3,3734.3,0.562],[1797139680,3734.3,3734.3,3734.3,3734.3,0.0],[1797139740,3734.4,3734.4,3734.3,3734.3,0.004],[1797139800,3734.4,3734.4,3734.4,3734.4,0.969],[1797139860,3734.4,3734.4,3734.4,3734.4,2.365],[1797139920,3734.4,3734.4,3734.4,3734.4,25.068],[1797139980,3734.4,3734.4,3734.4,3734.4,2.195],[1797140040,3734.4,3734.4,3734.3,3734.3,2.836],[1797140100,3734.4,3734.4,3734.3,3734.4,2.067],[1797140160,3734.3,3734.3,3734.3,3734.3,0.107],[1797140220,3734.4,3734.4,3734.4,3734.4,0.43],[1797140280,3734.4,3734.4,3734.4,3734.4,0.0],[1797140340,3734.3,3734.4,3734.3,3734.4,0.06]],"5m":[[1797074400,3729.3,3729.3,3729.2,3729.2,7.484],[1797074700,3729.3,3729.3,3729.2,3729.3,3.621],[1797075000,3729.2,3729.3,3729.2,3729.2,33.44],[1797075300,3729.2,3729.3,3729.2,3729.3,15.623],[1797075600,3729.3,3729.5,3729.3,3729.4,12.163],[1797075900,3729.4,3729.5,3729.4,3729.5,6.065],[1797076200,3729.5,3729.5,3729.4,3729.5,0.726],[1797076500,3729.4,3729.5,3729.4,3729.5,22.461],[1797076800,3729.4,3729.5,3729.4,3729.5,24.688],[1797077100,3729.5,3729.5,3729.4,3729.5,16.28],[1797077400,3729.4,3729.9,3729.4,3729.9,37.762],[1797077700,3729.9,3729.9,3729.9,3729.9,5.388],[1797078000,3729.8,3729.9,3729.8,3729.9,7.035],[1797078300,3729.9,3729.9,3729.8,3729.9,23.182],[1797078600,3729.8,3729.9,3729.2,3729.2,12.207],[1797078900,3729.2,3729.3,3728.8,3728.8,21.292],[1797079200,3728.9,3729.0,3728.8,3728.9,4.851],[1797079500,3728.8,3728.9,3728.8,3728.9,7.038],[1797079800,3728.9,3729.3,3728.8,3729.2,23.758],[1797080100,3729.2,3730.0,3729.2,3730.0,3.481],[1797080400,3730.0,3730.0,3729.9,3730.0,4.179],[1797080700,3730.0,3730.0,3729.9,3730.0,0.869],[1797081000,3729.9,3730.0,3729.9,3730.0,3.509],[1797081300,3729.9,3730.0,3729.9,3729.9,7.393],[1797081600,3730.0,3730.0,3729.9,3730.0,2.287],[1797081900,3730.0,3730.0,3729.9,3730.0,22.328],[1797082200,3730.0,3730.0,3729.9,3729.9,18.865],[1797082500,3729.9,3730.0,3729.9,3730.0,6.547],[1797082800,3730.0,3730.0,3729.9,3730.0,7.346],[1797083100,3729.9,3730.0,3729.9,3729.9,8.674],[1797083400,3729.9,3730.0,3729.8,3729.8,19.146],[1797083700,3729.8,3729.9,3729.8,3729.8,8.195],[1797084000,3729.8,3729.9,3729.8,3729.9,11.533],[1797084300,3729.9,3729.9,3729.8,3729.9,10.923],[1797084600,3729.9,3729.9,3729.8,3729.8,18.766],[1797084900,3729.9,3732.4,3729.9,3732.4,191.535],[1797085200,3732.4,3732.4,3732.3,3732.4,23.673],[1797085500,3732.3,3732.4,3731.8,3732.3,173.775],[1797085800,3732.4,3732.4,3731.5,3731.5,30.416],[1797086100,3731.5,3731.6,3731.3,3731.4,13.849],[1797086400,3731.3,3732.4,3731.3,3732.3,59.792],[1797086700,3732.4,3732.8,3732.3,3732.8,9.232],[1797087000,3732.8,3733.3,3732.8,3732.8,27.679],[1797087300,3732.8,3732.8,3732.4,3732.5,23.588],[1797087600,3732.5,3732.5,3732.4,3732.5,20.837],[1797087900,3732.5,3732.5,3732.4,3732.5,7.767],[1797088200,3732.4,3732.5,3732.4,3732.5,15.104],[1797088500,3732.5,3732.5,3732.4,3732.4,7.344],[1797088800,3732.4,3732.5,3732.4,3732.5,14.699],[1797089100,3732.5,3732.5,3732.4,3732.5,13.713],[1797089400,3732.4,3732.5,3732.4,3732.4,15.155],[1797089700,3732.4,3732.5,3732.4,3732.5,12.409],[1797090000,3732.4,3732.5,3732.4,3732.5,10.261],[1797090300,3732.4,3732.5,3732.4,3732.4,11.621],[1797090600,3732.5,3732.5,3732.4,3732.5,2.565],[1797090900,3732.4,3732.5,3732.4,3732.4,6.197],[1797091200,3732.5,3732.6,3732.4,3732.5,38.296],[1797091500,3732.5,3733.0,3732.5,3732.9,17.001],[1797091800,3732.9,3733.6,3732.9,3733.6,14.328],[1797092100,3733.5,3733.6,3733.5,3733.6,5.26],[1797092400,3733.6,3733.6,3733.5,3733.6,0.896],[1797092700,3733.6,3733.6,3733.1,3733.1,19.833],[1797093000,3733.1,3733.2,3733.1,3733.2,15.57],[1797093300,3733.2,3733.2,3733.1,3733.2,4.066],[1797093600,3733.2,3733.2,3733.1,3733.1,26.008],[1797093900,3733.2,3733.2,3733.1,3733.1,9.019],[1797094200,3733.1,3733.2,3733.1,3733.1,8.508],[1797094500,3733.1,3733.2,3733.1,3733.1,4.472],[1797094800,3733.1,3733.2,3733.1,3733.2,4.722],[1797095100,3733.2,3733.2,3733.1,3733.2,12.151],[1797095400,3733.1,3733.3,3733.1,3733.3,22.497],[1797095700,3733.2,3733.8,3733.2,3733.7,40.684],[1797096000,3733.7,3733.8,3733.7,3733.7,12.277],[1797096300,3733.8,3733.8,3733.7,3733.7,1.624],[1797096600,3733.8,3733.8,3733.7,3733.8,10.038],[1797096900,3733.7,3733.8,3733.7,3733.8,14.13],[1797097200,3733.7,3733.8,3733.7,3733.8,15.663],[1797097500,3733.7,3733.8,3733.7,3733.8,29.652],[1797097800,3733.7,3733.9,3733.7,3733.9,20.764],[1797098100,3734.0,3734.2,3734.0,3734.1,114.17],[1797098400,3734.1,3734.2,3734.1,3734.1,30.896],[1797098700,3734.1,3734.2,3734.1,3734.2,9.577],[1797099000,3734.2,3734.2,3734.1,3734.1,8.512],[1797099300,3734.2,3734.2,3734.1,3734.1,6.854],[1797099600,3734.1,3734.2,3734.1,3734.1,12.218],[1797099900,3734.2,3734.2,3734.1,3734.1,13.678],[1797100200,3734.2,3734.2,3734.1,3734.2,2.238],[1797100500,3734.2,3734.2,3734.1,3734.2,4.378],[1797100800,3734.2,3734.2,3734.1,3734.1,5.187],[1797101100,3734.1,3734.2,3734.1,3734.2,2.564],[1797101400,3734.2,3734.2,3734.1,3734.1,41.348],[1797101700,3734.2,3734.2,3734.1,3734.2,2.723],[1797102000,3734.2,3734.2,3734.1,3734.1,6.094],[1797102300,3734.2,3734.8,3734.1,3734.8,57.034],[1797102600,3734.8,3734.9,3734.7,3734.8,20.402],[1797102900,3734.8,3734.9,3734.8,3734.8,2.945],[1797103200,3734.9,3734.9,3734.8,3734.9,3.144],[1797103500,3734.9,3734.9,3734.4,3734.5,106.638],[1797103800,3734.5,3734.7,3734.5,3734.6,17.784],[1797104100,3734.7,3734.7,3734.6,3734.6,1.332],[1797104400,3734.6,3734.7,3734.6,3734.6,4.136],[1797104700,3734.6,3734.7,3734.5,3734.5,15.637],[1797105000,3734.5,3734.6,3734.5,3734.5,6.066],[1797105300,3734.6,3734.6,3734.4,3734.4,14.376],[1797105600,3734.4,3734.5,3734.4,3734.4,0.04],[1797105900,3734.5,3734.5,3734.4,3734.4,1.031],[1797106200,3734.5,3734.5,3734.4,3734.4,11.248],[1797106500,3734.4,3734.5,3734.4,3734.5,25.225],[1797106800,3734.5,3734.5,3734.4,3734.5,12.429],[1797107100,3734.4,3734.5,3734.4,3734.4,1.181],[1797107400,3734.5,3734.5,3734.4,3734.5,0.204],[1797107700,3734.4,3734.5,3734.4,3734.5,0.785],[1797108000,3734.4,3734.5,3734.4,3734.5,0.733],[1797108300,3734.5,3734.5,3734.4,3734.4,5.525],[1797108600,3734.4,3734.5,3734.4,3734.5,1.265],[1797108900,3734.4,3734.5,3734.4,3734.5,10.417],[1797109200,3734.5,3734.5,3734.5,3734.5,3.669],[1797109500,3734.5,3734.5,3734.4,3734.5,1.612],[1797109800,3734.5,3734.5,3734.4,3734.5,0.028],[1797110100,3734.5,3734.5,3734.4,3734.4,3.375],[1797110400,3734.5,3734.5,3734.4,3734.5,4.979],[1797110700,3734.5,3734.5,3734.4,3734.5,4.911],[1797111000,3734.4,3734.5,3734.4,3734.4,5.954],[1797111300,3734.5,3734.5,3734.4,3734.4,9.854],[1797111600,3734.5,3734.5,3734.5,3734.5,0.006],[1797111900,3734.5,3734.5,3734.4,3734.5,1.048],[1797112200,3734.5,3734.5,3734.4,3734.4,2.569],[1797112500,3734.5,3734.5,3734.5,3734.5,0.236],[1797112800,3734.5,3734.5,3734.4,3734.5,3.476],[1797113100,3734.5,3734.5,3734.5,3734.5,0.516],[1797113400,3734.5,3734.5,3734.4,3734.5,27.035],[1797113700,3734.5,3734.5,3734.4,3734.5,1.036],[1797114000,3734.5,3734.5,3734.5,3734.5,5.49],[1797114300,3734.5,3734.8,3734.4,3734.7,17.998],[1797114600,3734.8,3734.8,3734.7,3734.7,2.375],[1797114900,3734.7,3734.8,3734.7,3734.7,4.802],[1797115200,3734.7,3734.8,3734.4,3734.7,28.138],[1797115500,3734.7,3734.8,3734.2,3734.3,1.667],[1797115800,3734.3,3734.7,3734.3,3734.7,3.093],[1797116100,3734.8,3734.8,3734.7,3734.7,36.839],[1797116400,3734.7,3734.7,3732.2,3733.1,91.014],[1797116700,3733.1,3734.0,3733.1,3734.0,29.713],[1797117000,3734.0,3734.0,3733.0,3733.0,67.311],[1797117300,3733.0,3733.7,3733.0,3733.7,15.366],[1797117600,3733.7,3733.7,3732.7,3732.7,62.067],[1797117900,3732.7,3733.0,3732.7,3733.0,8.485],[1797118200,3733.0,3733.0,3732.9,3732.9,23.414],[1797118500,3732.9,3732.9,3731.4,3731.6,28.706],[1797118800,3731.6,3731.7,3731.6,3731.7,2.626],[1797119100,3731.6,3731.7,3731.6,3731.7,2.931],[1797119400,3731.7,3731.7,3731.6,3731.7,1.723],[1797119700,3731.7,3731.7,3731.6,3731.6,6.197],[1797120000,3731.6,3731.7,3731.6,3731.6,8.968],[1797120300,3731.6,3731.6,3730.2,3730.8,66.593],[1797120600,3730.7,3731.6,3730.7,3731.6,7.936],[1797120900,3731.6,3731.6,3731.5,3731.6,3.654],[1797121200,3731.6,3731.6,3731.5,3731.5,0.345],[1797121500,3731.5,3731.5,3730.4,3730.4,21.048],[1797121800,3730.4,3730.6,3730.4,3730.6,6.996],[1797122100,3730.5,3730.7,3730.5,3730.6,51.627],[1797122400,3730.6,3730.7,3730.6,3730.6,1.17],[1797122700,3730.6,3731.0,3730.6,3731.0,21.743],[1797123000,3731.0,3731.0,3730.9,3731.0,1.113],[1797123300,3731.0,3731.0,3730.9,3730.9,5.411],[1797123600,3731.0,3731.0,3730.9,3731.0,1.086],[1797123900,3730.9,3731.0,3730.9,3731.0,1.394],[1797124200,3731.0,3731.0,3730.9,3731.0,3.471],[1797124500,3731.0,3731.0,3730.9,3731.0,4.737],[1797124800,3731.0,3731.1,3730.9,3731.1,14.342],[1797125100,3731.2,3731.2,3731.1,3731.1,6.361],[1797125400,3731.2,3731.2,3731.1,3731.1,2.269],[1797125700,3731.2,3731.2,3731.1,3731.2,3.309],[1797126000,3731.1,3731.2,3731.1,3731.2,1.954],[1797126300,3731.2,3731.2,3731.1,3731.2,3.381],[1797126600,3731.2,3731.7,3731.1,3731.7,30.873],[1797126900,3731.6,3731.7,3731.6,3731.6,6.485],[1797127200,3731.7,3731.7,3731.6,3731.6,1.197],[1797127500,3731.6,3731.7,3731.5,3731.6,15.578],[1797127800,3731.5,3731.6,3731.5,3731.6,4.899],[1797128100,3731.6,3731.8,3731.5,3731.8,5.489],[1797128400,3731.9,3732.0,3731.9,3732.0,4.546],[1797128700,3732.0,3732.0,3731.9,3731.9,5.467],[1797129000,3732.0,3732.0,3731.9,3731.9,22.974],[1797129300,3732.0,3732.0,3731.9,3732.0,2.041],[1797129600,3731.9,3732.7,3731.9,3732.6,30.178],[1797129900,3732.6,3732.7,3732.6,3732.6,26.318],[1797130200,3732.6,3733.0,3732.6,3733.0,9.484],[1797130500,3733.0,3733.1,3733.0,3733.1,1.782],[1797130800,3733.0,3734.2,3733.0,3734.2,8.896],[1797131100,3734.1,3734.8,3734.1,3734.8,53.42],[1797131400,3734.7,3734.8,3734.0,3734.0,19.565],[1797131700,3734.0,3734.6,3734.0,3734.5,138.188],[1797132000,3734.5,3734.5,3734.1,3734.1,34.959],[1797132300,3734.1,3734.2,3734.1,3734.1,18.185],[1797132600,3734.1,3734.2,3734.1,3734.1,2.118],[1797132900,3734.2,3734.2,3734.1,3734.2,6.63],[1797133200,3734.2,3734.3,3734.1,3734.2,51.719],[1797133500,3734.3,3734.4,3734.2,3734.4,20.29],[1797133800,3734.4,3734.5,3734.3,3734.4,4.858],[1797134100,3734.4,3734.5,3733.9,3734.0,13.771],[1797134400,3734.0,3734.0,3733.9,3733.9,32.365],[1797134700,3733.9,3734.0,3733.3,3733.6,87.013],[1797135000,3733.7,3734.0,3733.6,3734.0,24.431],[1797135300,3734.1,3734.2,3734.1,3734.2,1.301],[1797135600,3734.2,3734.2,3733.9,3733.9,19.144],[1797135900,3733.9,3734.0,3733.8,3733.8,18.75],[1797136200,3733.8,3733.9,3733.8,3733.8,3.428],[1797136500,3733.8,3733.9,3733.8,3733.8,7.345],[1797136800,3733.9,3733.9,3733.8,3733.8,1.218],[1797137100,3733.8,3733.9,3733.8,3733.8,20.811],[1797137400,3733.8,3733.9,3733.8,3733.8,4.991],[1797137700,3733.8,3733.9,3733.8,3733.8,3.773],[1797138000,3733.8,3735.0,3733.8,3734.4,66.224],[1797138300,3734.5,3734.5,3734.3,3734.3,17.098],[1797138600,3734.3,3734.4,3734.3,3734.4,10.584],[1797138900,3734.3,3734.4,3734.3,3734.4,25.76],[1797139200,3734.4,3734.4,3734.3,3734.3,6.906],[1797139500,3734.4,3734.4,3734.3,3734.3,1.652],[1797139800,3734.4,3734.4,3734.3,3734.3,33.433],[1797140100,3734.4,3734.4,3734.3,3734.4,2.664]],"15m":[[1796942700,3686.8,3687.6,3686.3,3687.0,289.908],[1796943600,3687.0,3695.0,3687.0,3688.7,1213.221],[1796944500,3688.7,3690.8,3685.5,3686.5,491.064],[1796945400,3686.6,3686.6,3675.8,3676.7,2930.929],[1796946300,3676.4,3679.1,3668.8,3670.1,1887.093],[1796947200,3669.9,3676.7,3666.6,3670.6,1552.493],[1796948100,3670.6,3674.1,3658.5,3661.7,3394.424],[1796949000,3661.8,3667.8,3659.0,3667.8,2441.124],[1796949900,3667.7,3687.5,3666.4,3679.0,2406.407],[1796950800,3679.0,3683.1,3665.9,3668.1,6047.227],[1796951700,3668.1,3670.6,3661.6,3663.1,1660.108],[1796952600,3663.2,3677.9,3663.2,3671.5,917.82],[1796953500,3671.6,3672.3,3659.3,3667.8,1550.443],[1796954400,3667.8,3671.1,3650.5,3655.4,7511.674],[1796955300,3655.5,3662.1,3654.3,3658.5,723.965],[1796956200,3658.5,3658.6,3650.2,3653.7,2210.829],[1796957100,3653.7,3655.4,3649.6,3651.6,992.321],[1796958000,3651.6,3658.4,3645.3,3651.1,3351.932],[1796958900,3651.0,3655.7,3651.0,3655.6,1076.81],[1796959800,3655.7,3663.5,3652.1,3652.1,1217.568],[1796960700,3652.0,3654.2,3646.9,3650.9,2154.858],[1796961600,3650.9,3652.5,3644.9,3651.5,1591.381],[1796962500,3651.5,3654.4,3650.9,3654.0,605.649],[1796963400,3654.0,3659.7,3653.6,3657.2,449.406],[1796964300,3657.3,3657.8,3652.2,3657.0,705.229],[1796965200,3657.0,3662.0,3657.0,3658.8,762.727],[1796966100,3658.8,3662.0,3655.7,3659.7,567.107],[1796967000,3659.8,3662.0,3651.5,3653.4,1553.149],[1796967900,3653.5,3662.0,3652.1,3658.1,1074.835],[1796968800,3658.2,3661.3,3650.8,3654.6,899.641],[1796969700,3654.6,3657.5,3653.8,3654.7,738.962],[1796970600,3654.7,3671.5,3653.7,3671.4,1779.158],[1796971500,3671.5,3674.6,3666.6,3668.7,1019.104],[1796972400,3668.8,3678.3,3666.5,3677.4,1509.844],[1796973300,3677.3,3684.3,3676.0,3680.9,1982.168],[1796974200,3680.8,3691.8,3679.4,3688.0,2188.289],[1796975100,3687.9,3705.9,3687.9,3703.4,3588.821],[1796976000,3703.5,3717.6,3702.9,3714.2,3347.698],[1796976900,3714.3,3716.6,3709.6,3712.7,2980.404],[1796977800,3712.6,3718.7,3711.4,3712.6,1626.104],[1796978700,3712.5,3721.2,3712.5,3715.4,2198.801],[1796979600,3715.4,3732.2,3715.3,3732.2,2963.614],[1796980500,3732.3,3737.0,3728.6,3729.8,2732.034],[1796981400,3729.9,3732.6,3723.0,3728.3,1937.932],[1796982300,3728.3,3735.4,3728.1,3733.2,1098.069],[1796983200,3733.1,3738.0,3728.7,3728.8,1835.901],[1796984100,3728.7,3729.7,3721.9,3724.9,1654.648],[1796985000,3724.8,3732.9,3724.8,3731.9,1490.805],[1796985900,3731.9,3736.3,3731.9,3732.3,707.592],[1796986800,3732.2,3739.3,3732.0,3736.9,821.104],[1796987700,3736.9,3738.7,3731.3,3732.8,1544.752],[1796988600,3732.9,3739.0,3732.9,3738.8,1211.106],[1796989500,3738.8,3743.9,3738.7,3741.1,2060.461],[1796990400,3741.0,3741.0,3733.4,3735.3,1135.534],[1796991300,3735.2,3735.3,3729.5,3729.7,1274.961],[1796992200,3729.7,3733.0,3723.5,3723.6,973.367],[1796993100,3723.6,3726.5,3717.5,3718.3,1657.917],[1796994000,3718.3,3727.0,3710.0,3727.0,1920.211],[1796994900,3727.0,3732.0,3724.1,3731.9,1312.051],[1796995800,3731.9,3737.6,3723.6,3726.0,1335.155],[1796996700,3726.0,3728.7,3723.0,3723.0,948.428],[1796997600,3723.1,3726.9,3715.6,3721.8,1310.932],[1796998500,3721.9,3736.4,3721.7,3730.0,1403.551],[1796999400,3730.1,3734.0,3715.0,3718.6,1697.147],[1797000300,3718.7,3718.7,3691.5,3691.6,4197.786],[1797001200,3691.5,3702.9,3687.4,3695.0,3204.163],[1797002100,3694.9,3702.8,3687.3,3701.2,3117.859],[1797003000,3701.2,3711.3,3699.1,3700.1,1986.833],[1797003900,3700.0,3705.0,3696.3,3697.9,637.342],[1797004800,3697.7,3710.0,3695.5,3709.5,1061.094],[1797005700,3709.5,3725.1,3709.0,3715.8,4145.176],[1797006600,3715.8,3720.6,3714.0,3715.4,1226.525],[1797007500,3715.4,3727.0,3711.6,3725.4,891.082],[1797008400,3725.4,3726.8,3720.0,3720.9,995.765],[1797009300,3720.8,3720.8,3716.6,3717.8,321.957],[1797010200,3717.8,3721.4,3714.2,3721.0,319.981],[1797011100,3721.1,3725.6,3719.4,3723.9,408.936],[1797012000,3723.9,3731.3,3723.9,3726.2,1080.928],[1797012900,3726.1,3728.1,3724.0,3725.0,349.743],[1797013800,3725.0,3730.9,3725.0,3730.3,379.204],[1797014700,3730.3,3731.1,3726.5,3730.7,449.725],[1797015600,3730.7,3731.7,3726.5,3726.7,160.321],[1797016500,3726.8,3726.8,3720.0,3726.0,419.985],[1797017400,3725.9,3726.2,3720.3,3720.8,261.335],[1797018300,3720.8,3725.9,3719.9,3725.3,126.121],[1797019200,3725.3,3727.0,3721.3,3721.8,128.54],[1797020100,3721.8,3725.5,3721.8,3723.7,204.713],[1797021000,3723.7,3729.2,3723.7,3724.5,318.998],[1797021900,3724.5,3725.8,3722.3,3724.1,151.055],[1797022800,3724.1,3730.0,3723.6,3729.9,130.246],[1797023700,3729.9,3733.9,3728.3,3730.0,485.484],[1797024600,3730.0,3734.4,3729.6,3732.5,160.598],[1797025500,3732.5,3736.8,3732.0,3735.5,405.096],[1797026400,3735.4,3736.2,3732.8,3732.9,259.411],[1797027300,3732.9,3733.0,3731.0,3732.8,405.952],[1797028200,3732.8,3733.0,3730.3,3731.2,158.918],[1797029100,3731.2,3731.5,3730.5,3731.2,201.859],[1797030000,3731.3,3731.3,3730.1,3730.6,128.624],[1797030900,3730.7,3730.7,3730.6,3730.7,55.189],[1797031800,3730.7,3730.7,3727.4,3728.1,87.156],[1797032700,3728.2,3729.0,3728.1,3728.9,23.138],[1797033600,3729.0,3730.5,3728.7,3729.5,216.054],[1797034500,3729.4,3729.5,3728.6,3729.2,60.832],[1797035400,3729.2,3730.0,3728.6,3729.8,103.334],[1797036300,3729.8,3729.8,3729.7,3729.7,39.391],[1797037200,3729.8,3731.2,3729.7,3731.1,228.452],[1797038100,3731.2,3731.2,3729.8,3731.2,101.153],[1797039000,3731.1,3731.2,3730.3,3730.3,202.925],[1797039900,3730.2,3730.4,3729.2,3730.4,51.205],[1797040800,3730.4,3731.1,3730.4,3730.8,124.357],[1797041700,3730.8,3731.0,3730.7,3730.9,54.09],[1797042600,3731.0,3731.0,3730.6,3730.7,76.727],[1797043500,3730.7,3730.7,3730.6,3730.7,29.695],[1797044400,3730.7,3730.7,3730.6,3730.6,42.07],[1797045300,3730.6,3730.7,3730.6,3730.6,35.398],[1797046200,3730.6,3730.7,3730.6,3730.7,47.844],[1797047100,3730.7,3731.0,3730.6,3730.9,66.759],[1797048000,3730.9,3733.0,3730.9,3731.9,159.883],[1797048900,3731.9,3732.0,3731.9,3732.0,31.869],[1797049800,3731.9,3732.0,3731.9,3731.9,81.564],[1797050700,3732.0,3732.6,3732.0,3732.0,83.48],[1797051600,3732.2,3732.2,3730.6,3730.9,92.562],[1797052500,3731.0,3732.3,3730.9,3732.2,44.815],[1797053400,3732.3,3732.4,3732.2,3732.3,41.159],[1797054300,3732.3,3732.5,3731.8,3732.4,218.906],[1797055200,3732.4,3733.0,3732.4,3732.9,54.426],[1797056100,3732.9,3733.0,3732.9,3732.9,30.262],[1797057000,3732.9,3734.4,3732.9,3734.3,155.324],[1797057900,3734.3,3734.6,3734.1,3734.2,89.73],[1797058800,3734.2,3734.2,3733.3,3733.3,81.027],[1797059700,3733.3,3733.8,3733.3,3733.7,73.217],[1797060600,3733.7,3734.6,3733.3,3734.4,97.083],[1797061500,3734.4,3734.5,3733.7,3733.7,96.661],[1797062400,3733.7,3733.8,3731.0,3731.6,204.861],[1797063300,3731.7,3731.7,3729.1,3729.1,123.331],[1797064200,3729.1,3731.0,3727.8,3730.4,321.879],[1797065100,3730.4,3730.6,3730.0,3730.0,37.809],[1797066000,3730.0,3731.4,3730.0,3731.4,88.512],[1797066900,3731.3,3731.4,3730.2,3730.2,108.097],[1797067800,3730.2,3730.3,3730.2,3730.2,44.995],[1797068700,3730.2,3730.3,3730.1,3730.2,41.245],[1797069600,3730.2,3730.2,3730.1,3730.1,52.948],[1797070500,3730.1,3730.2,3730.1,3730.1,50.348],[1797071400,3730.1,3730.2,3730.1,3730.1,15.897],[1797072300,3730.1,3730.2,3728.8,3729.2,192.863],[1797073200,3729.2,3729.3,3729.2,3729.3,26.429],[1797074100,3729.3,3729.3,3729.2,3729.3,29.492],[1797075000,3729.2,3729.5,3729.2,3729.4,61.226],[1797075900,3729.4,3729.5,3729.4,3729.5,29.252],[1797076800,3729.4,3729.9,3729.4,3729.9,78.73],[1797077700,3729.9,3729.9,3729.8,3729.9,35.605],[1797078600,3729.8,3729.9,3728.8,3728.9,38.35],[1797079500,3728.8,3730.0,3728.8,3730.0,34.277],[1797080400,3730.0,3730.0,3729.9,3730.0,8.557],[1797081300,3729.9,3730.0,3729.9,3730.0,32.008],[1797082200,3730.0,3730.0,3729.9,3730.0,32.758],[1797083100,3729.9,3730.0,3729.8,3729.8,36.015],[1797084000,3729.8,3729.9,3729.8,3729.8,41.222],[1797084900,3729.9,3732.4,3729.9,3732.3,388.983],[1797085800,3732.4,3732.4,3731.3,3732.3,104.057],[1797086700,3732.4,3733.3,3732.3,3732.5,60.499],[1797087600,3732.5,3732.5,3732.4,3732.5,43.708],[1797088500,3732.5,3732.5,3732.4,3732.5,35.756],[1797089400,3732.4,3732.5,3732.4,3732.5,37.825],[1797090300,3732.4,3732.5,3732.4,3732.4,20.383],[1797091200,3732.5,3733.6,3732.4,3733.6,69.625],[1797092100,3733.5,3733.6,3733.1,3733.1,25.989],[1797093000,3733.1,3733.2,3733.1,3733.1,45.644],[1797093900,3733.2,3733.2,3733.1,3733.1,21.999],[1797094800,3733.1,3733.3,3733.1,3733.3,39.37],[1797095700,3733.2,3733.8,3733.2,3733.7,54.585],[1797096600,3733.8,3733.8,3733.7,3733.8,39.831],[1797097500,3733.7,3734.2,3733.7,3734.1,164.586],[1797098400,3734.1,3734.2,3734.1,3734.1,48.985],[1797099300,3734.2,3734.2,3734.1,3734.1,32.75],[1797100200,3734.2,3734.2,3734.1,3734.1,11.803],[1797101100,3734.1,3734.2,3734.1,3734.2,46.635],[1797102000,3734.2,3734.9,3734.1,3734.8,83.53],[1797102900,3734.8,3734.9,3734.4,3734.5,112.727],[1797103800,3734.5,3734.7,3734.5,3734.6,23.252],[1797104700,3734.6,3734.7,3734.4,3734.4,36.079],[1797105600,3734.4,3734.5,3734.4,3734.4,12.319],[1797106500,3734.4,3734.5,3734.4,3734.4,38.835],[1797107400,3734.5,3734.5,3734.4,3734.5,1.722],[1797108300,3734.5,3734.5,3734.4,3734.5,17.207],[1797109200,3734.5,3734.5,3734.4,3734.5,5.309],[1797110100,3734.5,3734.5,3734.4,3734.5,13.265],[1797111000,3734.4,3734.5,3734.4,3734.5,15.814],[1797111900,3734.5,3734.5,3734.4,3734.5,3.853],[1797112800,3734.5,3734.5,3734.4,3734.5,31.027],[1797113700,3734.5,3734.8,3734.4,3734.7,24.524],[1797114600,3734.8,3734.8,3734.4,3734.7,35.315],[1797115500,3734.7,3734.8,3734.2,3734.7,41.599],[1797116400,3734.7,3734.7,3732.2,3733.0,188.038],[1797117300,3733.0,3733.7,3732.7,3733.0,85.918],[1797118200,3733.0,3733.0,3731.4,3731.7,54.746],[1797119100,3731.6,3731.7,3731.6,3731.6,10.851],[1797120000,3731.6,3731.7,3730.2,3731.6,83.497],[1797120900,3731.6,3731.6,3730.4,3730.4,25.047],[1797121800,3730.4,3730.7,3730.4,3730.6,59.793],[1797122700,3730.6,3731.0,3730.6,3730.9,28.267],[1797123600,3731.0,3731.0,3730.9,3731.0,5.951],[1797124500,3731.0,3731.2,3730.9,3731.1,25.44],[1797125400,3731.2,3731.2,3731.1,3731.2,7.532],[1797126300,3731.2,3731.7,3731.1,3731.6,40.739],[1797127200,3731.7,3731.7,3731.5,3731.6,21.674],[1797128100,3731.6,3732.0,3731.5,3731.9,15.502],[1797129000,3732.0,3732.7,3731.9,3732.6,55.193],[1797129900,3732.6,3733.1,3732.6,3733.1,37.584],[1797130800,3733.0,3734.8,3733.0,3734.0,81.881],[1797131700,3734.0,3734.6,3734.0,3734.1,191.332],[1797132600,3734.1,3734.3,3734.1,3734.2,60.467],[1797133500,3734.3,3734.5,3733.9,3734.0,38.919],[1797134400,3734.0,3734.0,3733.3,3734.0,143.809],[1797135300,3734.1,3734.2,3733.8,3733.8,39.195],[1797136200,3733.8,3733.9,3733.8,3733.8,11.991],[1797137100,3733.8,3733.9,3733.8,3733.8,29.575],[1797138000,3733.8,3735.0,3733.8,3734.4,93.906],[1797138900,3734.3,3734.4,3734.3,3734.3,34.318],[1797139800,3734.4,3734.4,3734.3,3734.4,36.097]],"30m":[[1796745600,3778.8,3786.8,3776.0,3783.5,1378.803],[1796747400,3783.5,3785.0,3772.2,3774.3,735.129],[1796749200,3774.2,3783.0,3774.2,3782.0,1930.408],[1796751000,3781.9,3781.9,3773.6,3773.6,571.729],[1796752800,3773.6,3781.5,3772.1,3776.8,1317.662],[1796754600,3776.8,3776.8,3771.8,3772.3,576.688],[1796756400,3772.2,3774.7,3770.3,3771.7,640.319],[1796758200,3771.6,3775.2,3765.5,3767.5,908.324],[1796760000,3767.4,3770.4,3764.0,3768.6,492.538],[1796761800,3768.7,3772.1,3766.6,3766.8,128.52],[1796763600,3766.7,3766.7,3761.1,3763.3,392.976],[1796765400,3763.2,3764.4,3759.5,3763.5,437.643],[1796767200,3763.5,3764.9,3761.5,3763.8,490.876],[1796769000,3763.7,3765.7,3763.7,3765.1,260.219],[1796770800,3765.2,3765.6,3755.8,3759.6,1078.275],[1796772600,3759.6,3762.9,3756.0,3757.1,756.45],[1796774400,3757.2,3774.6,3757.1,3772.8,1397.174],[1796776200,3772.8,3776.9,3767.1,3767.1,1027.182],[1796778000,3767.1,3776.0,3748.2,3759.3,3942.536],[1796779800,3759.3,3761.0,3742.8,3749.9,2001.714],[1796781600,3749.9,3760.2,3746.0,3751.7,1713.508],[1796783400,3751.7,3758.0,3738.6,3756.7,3670.812],[1796785200,3756.6,3778.9,3754.6,3764.8,3363.198],[1796787000,3764.8,3781.3,3764.1,3780.9,1709.27],[1796788800,3780.9,3788.2,3780.5,3785.1,2168.35],[1796790600,3785.2,3787.7,3783.5,3784.7,724.427],[1796792400,3784.7,3784.9,3766.0,3766.6,1997.301],[1796794200,3766.5,3778.0,3759.5,3760.6,2216.158],[1796796000,3760.6,3764.7,3758.4,3762.4,1046.56],[1796797800,3762.3,3762.7,3755.5,3757.9,1235.303],[1796799600,3757.9,3765.0,3754.8,3763.7,1658.586],[1796801400,3763.7,3777.8,3762.0,3772.9,1604.002],[1796803200,3772.9,3772.9,3761.1,3761.6,1178.386],[1796805000,3761.6,3780.5,3761.4,3779.9,1221.436],[1796806800,3780.0,3787.2,3778.6,3780.4,2098.605],[1796808600,3780.4,3786.0,3780.3,3785.6,1651.383],[1796810400,3785.7,3791.3,3780.2,3782.0,2515.401],[1796812200,3782.1,3789.0,3777.7,3784.8,847.976],[1796814000,3784.8,3785.5,3778.6,3780.9,661.068],[1796815800,3780.8,3782.3,3777.7,3781.4,688.805],[1796817600,3781.4,3781.8,3773.3,3774.3,837.868],[1796819400,3774.4,3783.5,3774.0,3781.3,1568.057],[1796821200,3781.2,3786.3,3774.1,3780.1,1635.603],[1796823000,3780.0,3787.9,3777.4,3782.4,1216.303],[1796824800,3782.6,3788.6,3781.4,3787.4,1447.802],[1796826600,3787.5,3799.9,3785.1,3796.3,3203.738],[1796828400,3796.5,3820.6,3795.0,3799.4,6591.284],[1796830200,3799.3,3803.3,3787.7,3803.2,2795.078],[1796832000,3802.9,3803.9,3785.1,3787.3,1784.375],[1796833800,3787.3,3796.5,3787.0,3790.6,739.541],[1796835600,3790.6,3793.5,3785.3,3786.0,504.151],[1796837400,3786.0,3790.6,3784.4,3784.5,922.637],[1796839200,3784.5,3786.4,3776.9,3781.1,1099.488],[1796841000,3781.1,3790.2,3779.0,3788.6,2105.393],[1796842800,3788.5,3797.5,3721.4,3735.5,35849.026],[1796844600,3735.5,3799.3,3730.9,3792.9,26266.462],[1796846400,3792.9,3808.2,3744.9,3771.6,10706.922],[1796848200,3771.7,3854.2,3771.7,3852.2,22073.34],[1796850000,3852.3,3856.9,3829.2,3836.1,9299.816],[1796851800,3836.2,3847.6,3817.8,3834.3,4093.688],[1796853600,3834.3,3837.4,3833.3,3834.7,554.456],[1796855400,3834.6,3836.2,3831.1,3831.1,497.994],[1796857200,3831.0,3836.2,3817.4,3828.2,2969.647],[1796859000,3828.2,3845.1,3826.1,3826.2,1797.062],[1796860800,3826.2,3832.8,3815.0,3819.4,1848.539],[1796862600,3819.2,3830.3,3816.3,3818.9,2398.263],[1796864400,3818.9,3820.1,3780.8,3793.7,4969.362],[1796866200,3793.7,3798.3,3757.4,3764.3,8038.691],[1796868000,3764.2,3771.4,3761.0,3768.9,3182.963],[1796869800,3769.0,3792.4,3768.1,3785.3,2675.577],[1796871600,3785.3,3792.6,3781.8,3792.3,1153.103],[1796873400,3792.3,3793.3,3779.5,3781.5,1148.236],[1796875200,3781.5,3792.4,3777.5,3787.7,928.765],[1796877000,3787.7,3804.5,3786.2,3798.0,1867.467],[1796878800,3797.9,3805.5,3797.6,3803.1,1254.364],[1796880600,3803.1,3804.3,3780.6,3783.1,2600.939],[1796882400,3783.1,3786.5,3773.0,3779.7,1909.498],[1796884200,3779.7,3789.0,3775.8,3787.4,1026.412],[1796886000,3787.4,3788.4,3777.0,3784.8,1129.972],[1796887800,3784.8,3785.6,3769.0,3769.8,1671.332],[1796889600,3769.7,3771.6,3760.5,3768.1,2438.443],[1796891400,3768.2,3779.6,3767.9,3773.8,1778.525],[1796893200,3773.8,3775.0,3762.8,3768.9,1635.683],[1796895000,3768.9,3771.5,3763.3,3765.2,1648.158],[1796896800,3765.1,3778.6,3764.0,3775.4,915.844],[1796898600,3775.3,3784.6,3771.9,3782.3,1261.056],[1796900400,3782.2,3792.8,3778.1,3785.6,1409.037],[1796902200,3785.6,3790.6,3780.0,3784.4,961.59],[1796904000,3784.3,3793.7,3776.8,3789.4,2161.195],[1796905800,3789.4,3791.9,3779.6,3780.5,1879.448],[1796907600,3780.4,3810.4,3776.5,3803.2,4609.483],[1796909400,3803.2,3840.0,3771.2,3787.1,22823.734],[1796911200,3787.1,3793.8,3772.3,3789.4,4427.623],[1796913000,3789.2,3799.0,3765.1,3769.9,7216.539],[1796914800,3769.9,3769.9,3748.0,3753.3,8656.661],[1796916600,3753.2,3756.6,3734.0,3739.7,7190.948],[1796918400,3739.7,3759.4,3738.2,3742.7,2753.515],[1796920200,3742.5,3745.6,3730.4,3739.6,3048.367],[1796922000,3739.6,3743.0,3719.4,3721.8,3180.878],[1796923800,3721.8,3738.1,3720.5,3726.3,2260.121],[1796925600,3726.3,3733.0,3723.3,3727.1,2224.718],[1796927400,3727.1,3730.5,3717.2,3717.2,1335.704],[1796929200,3717.1,3717.5,3706.6,3711.7,3208.14],[1796931000,3711.6,3714.6,3700.4,3704.0,2413.266],[1796932800,3703.8,3708.0,3701.0,3702.2,1873.67],[1796934600,3701.8,3705.7,3694.1,3697.0,2384.781],[1796936400,3697.1,3700.3,3689.1,3689.2,1920.49],[1796938200,3689.2,3691.6,3684.1,3687.7,1807.229],[1796940000,3687.7,3691.6,3687.7,3690.6,530.427],[1796941800,3690.6,3690.6,3686.3,3687.0,737.878],[1796943600,3687.0,3695.0,3685.5,3686.5,1704.285],[1796945400,3686.6,3686.6,3668.8,3670.1,4818.022],[1796947200,3669.9,3676.7,3658.5,3661.7,4946.917],[1796949000,3661.8,3687.5,3659.0,3679.0,4847.531],[1796950800,3679.0,3683.1,3661.6,3663.1,7707.335],[1796952600,3663.2,3677.9,3659.3,3667.8,2468.263],[1796954400,3667.8,3671.1,3650.5,3658.5,8235.639],[1796956200,3658.5,3658.6,3649.6,3651.6,3203.15],[1796958000,3651.6,3658.4,3645.3,3655.6,4428.742],[1796959800,3655.7,3663.5,3646.9,3650.9,3372.426],[1796961600,3650.9,3654.4,3644.9,3654.0,2197.03],[1796963400,3654.0,3659.7,3652.2,3657.0,1154.635],[1796965200,3657.0,3662.0,3655.7,3659.7,1329.834],[1796967000,3659.8,3662.0,3651.5,3658.1,2627.984],[1796968800,3658.2,3661.3,3650.8,3654.7,1638.603],[1796970600,3654.7,3674.6,3653.7,3668.7,2798.262],[1796972400,3668.8,3684.3,3666.5,3680.9,3492.012],[1796974200,3680.8,3705.9,3679.4,3703.4,5777.11],[1796976000,3703.5,3717.6,3702.9,3712.7,6328.102],[1796977800,3712.6,3721.2,3711.4,3715.4,3824.905],[1796979600,3715.4,3737.0,3715.3,3729.8,5695.648],[1796981400,3729.9,3735.4,3723.0,3733.2,3036.001],[1796983200,3733.1,3738.0,3721.9,3724.9,3490.549],[1796985000,3724.8,3736.3,3724.8,3732.3,2198.397],[1796986800,3732.2,3739.3,3731.3,3732.8,2365.856],[1796988600,3732.9,3743.9,3732.9,3741.1,3271.567],[1796990400,3741.0,3741.0,3729.5,3729.7,2410.495],[1796992200,3729.7,3733.0,3717.5,3718.3,2631.284],[1796994000,3718.3,3732.0,3710.0,3731.9,3232.262],[1796995800,3731.9,3737.6,3723.0,3723.0,2283.583],[1796997600,3723.1,3736.4,3715.6,3730.0,2714.483],[1796999400,3730.1,3734.0,3691.5,3691.6,5894.933],[1797001200,3691.5,3702.9,3687.3,3701.2,6322.022],[1797003000,3701.2,3711.3,3696.3,3697.9,2624.175],[1797004800,3697.7,3725.1,3695.5,3715.8,5206.27],[1797006600,3715.8,3727.0,3711.6,3725.4,2117.607],[1797008400,3725.4,3726.8,3716.6,3717.8,1317.722],[1797010200,3717.8,3725.6,3714.2,3723.9,728.917],[1797012000,3723.9,3731.3,3723.9,3725.0,1430.671],[1797013800,3725.0,3731.1,3725.0,3730.7,828.929],[1797015600,3730.7,3731.7,3720.0,3726.0,580.306],[1797017400,3725.9,3726.2,3719.9,3725.3,387.456],[1797019200,3725.3,3727.0,3721.3,3723.7,333.253],[1797021000,3723.7,3729.2,3722.3,3724.1,470.053],[1797022800,3724.1,3733.9,3723.6,3730.0,615.73],[1797024600,3730.0,3736.8,3729.6,3735.5,565.694],[1797026400,3735.4,3736.2,3731.0,3732.8,665.363],[1797028200,3732.8,3733.0,3730.3,3731.2,360.777],[1797030000,3731.3,3731.3,3730.1,3730.7,183.813],[1797031800,3730.7,3730.7,3727.4,3728.9,110.294],[1797033600,3729.0,3730.5,3728.6,3729.2,276.886],[1797035400,3729.2,3730.0,3728.6,3729.7,142.725],[1797037200,3729.8,3731.2,3729.7,3731.2,329.605],[1797039000,3731.1,3731.2,3729.2,3730.4,254.13],[1797040800,3730.4,3731.1,3730.4,3730.9,178.447],[1797042600,3731.0,3731.0,3730.6,3730.7,106.422],[1797044400,3730.7,3730.7,3730.6,3730.6,77.468],[1797046200,3730.6,3731.0,3730.6,3730.9,114.603],[1797048000,3730.9,3733.0,3730.9,3732.0,191.752],[1797049800,3731.9,3732.6,3731.9,3732.0,165.044],[1797051600,3732.2,3732.3,3730.6,3732.2,137.377],[1797053400,3732.3,3732.5,3731.8,3732.4,260.065],[1797055200,3732.4,3733.0,3732.4,3732.9,84.688],[1797057000,3732.9,3734.6,3732.9,3734.2,245.054],[1797058800,3734.2,3734.2,3733.3,3733.7,154.244],[1797060600,3733.7,3734.6,3733.3,3733.7,193.744],[1797062400,3733.7,3733.8,3729.1,3729.1,328.192],[1797064200,3729.1,3731.0,3727.8,3730.0,359.688],[1797066000,3730.0,3731.4,3730.0,3730.2,196.609],[1797067800,3730.2,3730.3,3730.1,3730.2,86.24],[1797069600,3730.2,3730.2,3730.1,3730.1,103.296],[1797071400,3730.1,3730.2,3728.8,3729.2,208.76],[1797073200,3729.2,3729.3,3729.2,3729.3,55.921],[1797075000,3729.2,3729.5,3729.2,3729.5,90.478],[1797076800,3729.4,3729.9,3729.4,3729.9,114.335],[1797078600,3729.8,3730.0,3728.8,3730.0,72.627],[1797080400,3730.0,3730.0,3729.9,3730.0,40.565],[1797082200,3730.0,3730.0,3729.8,3729.8,68.773],[1797084000,3729.8,3732.4,3729.8,3732.3,430.205],[1797085800,3732.4,3733.3,3731.3,3732.5,164.556],[1797087600,3732.5,3732.5,3732.4,3732.5,79.464],[1797089400,3732.4,3732.5,3732.4,3732.4,58.208],[1797091200,3732.5,3733.6,3732.4,3733.1,95.614],[1797093000,3733.1,3733.2,3733.1,3733.1,67.643],[1797094800,3733.1,3733.8,3733.1,3733.7,93.955],[1797096600,3733.8,3734.2,3733.7,3734.1,204.417],[1797098400,3734.1,3734.2,3734.1,3734.1,81.735],[1797100200,3734.2,3734.2,3734.1,3734.2,58.438],[1797102000,3734.2,3734.9,3734.1,3734.5,196.257],[1797103800,3734.5,3734.7,3734.4,3734.4,59.331],[1797105600,3734.4,3734.5,3734.4,3734.4,51.154],[1797107400,3734.5,3734.5,3734.4,3734.5,18.929],[1797109200,3734.5,3734.5,3734.4,3734.5,18.574],[1797111000,3734.4,3734.5,3734.4,3734.5,19.667],[1797112800,3734.5,3734.8,3734.4,3734.7,55.551],[1797114600,3734.8,3734.8,3734.2,3734.7,76.914],[1797116400,3734.7,3734.7,3732.2,3733.0,273.956],[1797118200,3733.0,3733.0,3731.4,3731.6,65.597],[1797120000,3731.6,3731.7,3730.2,3730.4,108.544],[1797121800,3730.4,3731.0,3730.4,3730.9,88.06],[1797123600,3731.0,3731.2,3730.9,3731.1,31.391],[1797125400,3731.2,3731.7,3731.1,3731.6,48.271],[1797127200,3731.7,3732.0,3731.5,3731.9,37.176],[1797129000,3732.0,3733.1,3731.9,3733.1,92.777],[1797130800,3733.0,3734.8,3733.0,3734.1,273.213],[1797132600,3734.1,3734.5,3733.9,3734.0,99.386],[1797134400,3734.0,3734.2,3733.3,3733.8,183.004],[1797136200,3733.8,3733.9,3733.8,3733.8,41.566],[1797138000,3733.8,3735.0,3733.8,3734.3,128.224],[1797139800,3734.4,3734.4,3734.3,3734.4,36.097]],"1H":[[1796349600,3740.7,3741.9,3704.4,3704.4,5359.844],[1796353200,3704.4,3710.7,3693.2,3696.8,6952.562],[1796356800,3696.8,3698.7,3680.0,3680.0,3599.67],[1796360400,3680.0,3683.2,3651.8,3652.7,8400.292],[1796364000,3652.6,3661.6,3650.1,3654.4,6727.317],[1796367600,3654.2,3654.2,3638.1,3638.5,5147.002],[1796371200,3638.4,3658.1,3637.2,3649.4,6195.154],[1796374800,3649.5,3651.9,3642.1,3648.1,2608.579],[1796378400,3648.1,3654.4,3643.1,3653.5,2532.183],[1796382000,3653.5,3667.1,3651.7,3663.7,4052.997],[1796385600,3663.6,3666.6,3651.5,3656.9,3643.572],[1796389200,3657.0,3722.5,3638.5,3715.2,34937.105],[1796392800,3715.3,3742.5,3712.6,3732.3,16561.672],[1796396400,3732.3,3748.5,3719.1,3738.8,12602.141],[1796400000,3738.8,3776.0,3738.6,3772.6,14681.441],[1796403600,3772.7,3779.9,3766.8,3770.5,5261.722],[1796407200,3770.3,3775.1,3761.4,3773.3,4353.93],[1796410800,3773.4,3795.6,3772.6,3789.9,8103.316],[1796414400,3789.9,3796.8,3784.8,3794.0,3100.84],[1796418000,3793.7,3804.6,3787.2,3802.6,3218.976],[1796421600,3802.6,3812.8,3771.4,3785.4,7651.541],[1796425200,3785.5,3795.7,3769.0,3787.8,6982.018],[1796428800,3787.8,3800.5,3785.0,3796.7,2586.09],[1796432400,3796.4,3803.9,3793.4,3794.4,3113.99],[1796436000,3794.4,3800.5,3789.8,3795.3,1702.097],[1796439600,3795.3,3798.8,3794.4,3796.0,890.792],[1796443200,3796.1,3797.3,3790.7,3792.3,875.578],[1796446800,3792.4,3793.7,3790.0,3790.0,679.515],[1796450400,3790.1,3794.6,3790.0,3791.7,742.985],[1796454000,3791.7,3791.8,3784.3,3784.3,1603.662],[1796457600,3784.3,3792.4,3784.3,3792.0,822.261],[1796461200,3791.9,3792.5,3789.7,3791.9,531.681],[1796464800,3791.9,3797.8,3788.2,3792.9,2186.114],[1796468400,3792.9,3793.4,3788.2,3788.7,532.28],[1796472000,3788.7,3789.8,3785.6,3786.7,1387.041],[1796475600,3786.6,3791.2,3786.2,3788.3,1092.721],[1796479200,3788.3,3792.2,3788.2,3790.2,788.928],[1796482800,3790.2,3793.0,3789.1,3791.8,550.586],[1796486400,3791.8,3793.3,3788.7,3793.0,481.6],[1796490000,3793.0,3794.2,3790.0,3791.0,769.791],[1796493600,3791.2,3792.3,3789.9,3790.4,359.024],[1796497200,3790.4,3793.3,3790.3,3793.2,222.831],[1796500800,3793.3,3793.9,3792.9,3793.5,148.298],[1796504400,3793.6,3794.9,3793.2,3794.8,180.577],[1796508000,3794.9,3795.5,3792.4,3792.7,319.241],[1796511600,3792.7,3795.0,3791.5,3793.3,276.435],[1796515200,3793.2,3794.6,3791.7,3793.4,221.352],[1796518800,3793.4,3795.0,3791.0,3794.1,1033.295],[1796522400,3794.2,3794.6,3791.4,3793.3,784.332],[1796526000,3793.3,3794.6,3791.9,3793.6,188.211],[1796529600,3793.5,3793.8,3793.5,3793.6,310.503],[1796533200,3793.6,3794.4,3793.5,3794.0,191.178],[1796536800,3794.1,3794.1,3794.0,3794.0,129.378],[1796540400,3794.1,3794.8,3793.9,3794.7,367.087],[1796544000,3794.8,3796.4,3794.7,3795.2,508.384],[1796547600,3795.3,3802.0,3795.2,3800.2,1462.557],[1796551200,3800.3,3800.6,3795.8,3796.4,722.447],[1796554800,3796.4,3799.0,3796.3,3796.8,450.125],[1796558400,3796.9,3798.6,3796.6,3798.5,714.279],[1796562000,3798.6,3800.4,3797.4,3798.1,747.149],[1796565600,3798.1,3800.0,3798.0,3798.8,598.497],[1796569200,3798.8,3800.8,3798.3,3798.5,773.258],[1796572800,3798.6,3803.6,3798.5,3803.0,679.888],[1796576400,3803.1,3807.9,3802.2,3807.1,515.243],[1796580000,3807.2,3811.4,3802.2,3802.9,1095.115],[1796583600,3803.0,3810.6,3802.9,3810.2,287.92],[1796587200,3810.2,3810.2,3798.4,3799.1,1423.803],[1796590800,3799.1,3802.8,3797.4,3801.7,2281.094],[1796594400,3801.7,3808.3,3795.7,3801.7,1209.277],[1796598000,3801.7,3824.2,3790.9,3816.0,7271.753],[1796601600,3816.0,3828.5,3795.9,3798.9,4959.694],[1796605200,3798.9,3805.1,3757.6,3771.2,16543.706],[1796608800,3771.1,3781.0,3770.1,3777.6,5176.514],[1796612400,3777.7,3784.7,3766.7,3769.4,4169.519],[1796616000,3769.4,3774.9,3765.3,3769.9,1915.484],[1796619600,3770.0,3773.4,3756.8,3758.4,4094.046],[1796623200,3758.3,3777.0,3756.3,3767.5,4871.944],[1796626800,3767.6,3776.4,3767.3,3771.6,1955.293],[1796630400,3771.6,3801.4,3771.6,3796.7,9607.351],[1796634000,3796.8,3798.3,3773.9,3778.9,4805.918],[1796637600,3778.9,3786.7,3768.6,3773.9,7367.162],[1796641200,3773.8,3778.0,3762.8,3763.0,3057.972],[1796644800,3763.1,3770.3,3757.3,3763.9,4872.172],[1796648400,3764.0,3772.0,3752.0,3760.0,6731.785],[1796652000,3760.1,3792.0,3754.0,3786.5,8011.488],[1796655600,3786.5,3790.9,3760.0,3760.3,7221.349],[1796659200,3760.3,3766.3,3757.3,3760.9,3168.753],[1796662800,3760.9,3766.6,3750.2,3753.1,2895.508],[1796666400,3753.0,3770.7,3752.8,3760.8,2120.126],[1796670000,3760.7,3773.1,3760.1,3771.7,1682.283],[1796673600,3771.7,3786.1,3771.7,3783.4,2006.809],[1796677200,3783.5,3784.2,3778.6,3783.6,755.215],[1796680800,3783.6,3784.1,3780.8,3781.9,1178.344],[1796684400,3781.8,3798.8,3776.9,3780.7,4649.445],[1796688000,3780.8,3786.6,3764.3,3765.5,2739.059],[1796691600,3765.6,3793.0,3765.6,3787.7,4534.21],[1796695200,3787.8,3805.9,3775.0,3784.9,8660.244],[1796698800,3784.8,3794.3,3782.3,3792.8,2324.447],[1796702400,3792.8,3792.8,3770.7,3779.9,2338.303],[1796706000,3779.8,3790.0,3773.0,3782.5,2258.519],[1796709600,3782.6,3792.0,3781.9,3790.1,1183.074],[1796713200,3790.1,3794.7,3777.5,3784.9,2410.65],[1796716800,3785.0,3788.9,3777.0,3779.1,1875.853],[1796720400,3779.1,3786.8,3776.0,3782.5,1860.95],[1796724000,3782.6,3788.7,3779.3,3784.6,1024.402],[1796727600,3784.5,3790.0,3782.2,3786.2,2104.279],[1796731200,3786.2,3786.7,3769.4,3775.5,3127.207],[1796734800,3775.6,3780.5,3761.0,3772.8,3346.39],[1796738400,3772.8,3804.9,3770.2,3789.7,8688.842],[1796742000,3789.8,3794.3,3773.0,3778.8,4106.096],[1796745600,3778.8,3786.8,3772.2,3774.3,2113.932],[1796749200,3774.2,3783.0,3773.6,3773.6,2502.137],[1796752800,3773.6,3781.5,3771.8,3772.3,1894.35],[1796756400,3772.2,3775.2,3765.5,3767.5,1548.643],[1796760000,3767.4,3772.1,3764.0,3766.8,621.058],[1796763600,3766.7,3766.7,3759.5,3763.5,830.619],[1796767200,3763.5,3765.7,3761.5,3765.1,751.095],[1796770800,3765.2,3765.6,3755.8,3757.1,1834.725],[1796774400,3757.2,3776.9,3757.1,3767.1,2424.356],[1796778000,3767.1,3776.0,3742.8,3749.9,5944.25],[1796781600,3749.9,3760.2,3738.6,3756.7,5384.32],[1796785200,3756.6,3781.3,3754.6,3780.9,5072.468],[1796788800,3780.9,3788.2,3780.5,3784.7,2892.777],[1796792400,3784.7,3784.9,3759.5,3760.6,4213.459],[1796796000,3760.6,3764.7,3755.5,3757.9,2281.863],[1796799600,3757.9,3777.8,3754.8,3772.9,3262.588],[1796803200,3772.9,3780.5,3761.1,3779.9,2399.822],[1796806800,3780.0,3787.2,3778.6,3785.6,3749.988],[1796810400,3785.7,3791.3,3777.7,3784.8,3363.377],[1796814000,3784.8,3785.5,3777.7,3781.4,1349.873],[1796817600,3781.4,3783.5,3773.3,3781.3,2405.925],[1796821200,3781.2,3787.9,3774.1,3782.4,2851.906],[1796824800,3782.6,3799.9,3781.4,3796.3,4651.54],[1796828400,3796.5,3820.6,3787.7,3803.2,9386.362],[1796832000,3802.9,3803.9,3785.1,3790.6,2523.916],[1796835600,3790.6,3793.5,3784.4,3784.5,1426.788],[1796839200,3784.5,3790.2,3776.9,3788.6,3204.881],[1796842800,3788.5,3799.3,3721.4,3792.9,62115.488],[1796846400,3792.9,3854.2,3744.9,3852.2,32780.262],[1796850000,3852.3,3856.9,3817.8,3834.3,13393.504],[1796853600,3834.3,3837.4,3831.1,3831.1,1052.45],[1796857200,3831.0,3845.1,3817.4,3826.2,4766.709],[1796860800,3826.2,3832.8,3815.0,3818.9,4246.802],[1796864400,3818.9,3820.1,3757.4,3764.3,13008.053],[1796868000,3764.2,3792.4,3761.0,3785.3,5858.54],[1796871600,3785.3,3793.3,3779.5,3781.5,2301.339],[1796875200,3781.5,3804.5,3777.5,3798.0,2796.232],[1796878800,3797.9,3805.5,3780.6,3783.1,3855.303],[1796882400,3783.1,3789.0,3773.0,3787.4,2935.91],[1796886000,3787.4,3788.4,3769.0,3769.8,2801.304],[1796889600,3769.7,3779.6,3760.5,3773.8,4216.968],[1796893200,3773.8,3775.0,3762.8,3765.2,3283.841],[1796896800,3765.1,3784.6,3764.0,3782.3,2176.9],[1796900400,3782.2,3792.8,3778.1,3784.4,2370.627],[1796904000,3784.3,3793.7,3776.8,3780.5,4040.643],[1796907600,3780.4,3840.0,3771.2,3787.1,27433.217],[1796911200,3787.1,3799.0,3765.1,3769.9,11644.162],[1796914800,3769.9,3769.9,3734.0,3739.7,15847.609],[1796918400,3739.7,3759.4,3730.4,3739.6,5801.882],[1796922000,3739.6,3743.0,3719.4,3726.3,5440.999],[1796925600,3726.3,3733.0,3717.2,3717.2,3560.422],[1796929200,3717.1,3717.5,3700.4,3704.0,5621.406],[1796932800,3703.8,3708.0,3694.1,3697.0,4258.451],[1796936400,3697.1,3700.3,3684.1,3687.7,3727.719],[1796940000,3687.7,3691.6,3686.3,3687.0,1268.305],[1796943600,3687.0,3695.0,3668.8,3670.1,6522.307],[1796947200,3669.9,3687.5,3658.5,3679.0,9794.448],[1796950800,3679.0,3683.1,3659.3,3667.8,10175.598],[1796954400,3667.8,3671.1,3649.6,3651.6,11438.789],[1796958000,3651.6,3663.5,3645.3,3650.9,7801.168],[1796961600,3650.9,3659.7,3644.9,3657.0,3351.665],[1796965200,3657.0,3662.0,3651.5,3658.1,3957.818],[1796968800,3658.2,3674.6,3650.8,3668.7,4436.865],[1796972400,3668.8,3705.9,3666.5,3703.4,9269.122],[1796976000,3703.5,3721.2,3702.9,3715.4,10153.007],[1796979600,3715.4,3737.0,3715.3,3733.2,8731.649],[1796983200,3733.1,3738.0,3721.9,3732.3,5688.946],[1796986800,3732.2,3743.9,3731.3,3741.1,5637.423],[1796990400,3741.0,3741.0,3717.5,3718.3,5041.779],[1796994000,3718.3,3737.6,3710.0,3723.0,5515.845],[1796997600,3723.1,3736.4,3691.5,3691.6,8609.416],[1797001200,3691.5,3711.3,3687.3,3697.9,8946.197],[1797004800,3697.7,3727.0,3695.5,3725.4,7323.877],[1797008400,3725.4,3726.8,3714.2,3723.9,2046.639],[1797012000,3723.9,3731.3,3723.9,3730.7,2259.6],[1797015600,3730.7,3731.7,3719.9,3725.3,967.762],[1797019200,3725.3,3729.2,3721.3,3724.1,803.306],[1797022800,3724.1,3736.8,3723.6,3735.5,1181.424],[1797026400,3735.4,3736.2,3730.3,3731.2,1026.14],[1797030000,3731.3,3731.3,3727.4,3728.9,294.107],[1797033600,3729.0,3730.5,3728.6,3729.7,419.611],[1797037200,3729.8,3731.2,3729.2,3730.4,583.735],[1797040800,3730.4,3731.1,3730.4,3730.7,284.869],[1797044400,3730.7,3731.0,3730.6,3730.9,192.071],[1797048000,3730.9,3733.0,3730.9,3732.0,356.796],[1797051600,3732.2,3732.5,3730.6,3732.4,397.442],[1797055200,3732.4,3734.6,3732.4,3734.2,329.742],[1797058800,3734.2,3734.6,3733.3,3733.7,347.988],[1797062400,3733.7,3733.8,3727.8,3730.0,687.88],[1797066000,3730.0,3731.4,3730.0,3730.2,282.849],[1797069600,3730.2,3730.2,3728.8,3729.2,312.056],[1797073200,3729.2,3729.5,3729.2,3729.5,146.399],[1797076800,3729.4,3730.0,3728.8,3730.0,186.962],[1797080400,3730.0,3730.0,3729.8,3729.8,109.338],[1797084000,3729.8,3733.3,3729.8,3732.5,594.761],[1797087600,3732.5,3732.5,3732.4,3732.4,137.672],[1797091200,3732.5,3733.6,3732.4,3733.1,163.257],[1797094800,3733.1,3734.2,3733.1,3734.1,298.372],[1797098400,3734.1,3734.2,3734.1,3734.2,140.173],[1797102000,3734.2,3734.9,3734.1,3734.4,255.588],[1797105600,3734.4,3734.5,3734.4,3734.5,70.083],[1797109200,3734.5,3734.5,3734.4,3734.5,38.241],[1797112800,3734.5,3734.8,3734.2,3734.7,132.465],[1797116400,3734.7,3734.7,3731.4,3731.6,339.553],[1797120000,3731.6,3731.7,3730.2,3730.9,196.604],[1797123600,3731.0,3731.7,3730.9,3731.6,79.662],[1797127200,3731.7,3733.1,3731.5,3733.1,129.953],[1797130800,3733.0,3734.8,3733.0,3734.0,372.599],[1797134400,3734.0,3734.2,3733.3,3733.8,224.57],[1797138000,3733.8,3735.0,3733.8,3734.4,164.321]],"4H":[[1793980800,4062.2,4086.0,4061.3,4071.8,7618.914],[1793995200,4071.8,4083.0,4068.3,4080.6,2170.2],[1794009600,4080.6,4084.9,4080.6,4083.5,1561.189],[1794024000,4083.4,4083.5,4081.1,4081.6,1117.169],[1794038400,4081.6,4081.7,4078.8,4079.9,1047.988],[1794052800,4079.8,4079.9,4076.2,4076.9,1133.471],[1794067200,4077.0,4079.8,4076.9,4079.3,663.589],[1794081600,4079.3,4080.2,4076.7,4079.3,990.197],[1794096000,4079.3,4079.3,4074.3,4074.8,1257.323],[1794110400,4074.8,4075.4,4071.7,4072.2,1235.257],[1794124800,4072.2,4072.9,4071.0,4071.3,982.64],[1794139200,4071.3,4071.4,4064.5,4066.5,2339.213],[1794153600,4066.5,4072.5,4061.6,4072.0,2518.582],[1794168000,4071.9,4080.7,4045.7,4063.4,9070.304],[1794182400,4063.3,4141.1,4062.8,4121.7,19734.352],[1794196800,4121.7,4138.5,4092.4,4094.3,12509.067],[1794211200,4094.2,4121.3,4094.2,4116.9,13657.833],[1794225600,4116.9,4137.2,4115.0,4128.5,15672.908],[1794240000,4128.5,4146.9,4107.9,4143.7,10864.966],[1794254400,4143.7,4156.2,4140.6,4145.5,8303.076],[1794268800,4145.5,4148.8,4116.1,4118.5,9595.615],[1794283200,4118.5,4135.0,4116.9,4120.5,6382.545],[1794297600,4120.5,4128.6,4077.0,4081.4,17120.584],[1794312000,4081.4,4097.5,4041.0,4049.5,33842.034],[1794326400,4049.5,4052.5,4020.8,4036.5,10291.367],[1794340800,4036.5,4046.4,4033.3,4046.3,3661.856],[1794355200,4046.3,4060.0,4034.2,4053.6,8338.714],[1794369600,4053.6,4073.7,4048.5,4066.6,10068.845],[1794384000,4066.6,4068.4,4051.0,4051.3,8003.233],[1794398400,4051.3,4054.4,4007.6,4012.5,22437.871],[1794412800,4012.4,4017.4,3990.5,3993.8,16365.472],[1794427200,3993.8,4001.4,3984.4,3985.3,7882.107],[1794441600,3985.4,4009.9,3975.7,3991.1,18196.552],[1794456000,3991.1,3991.3,3963.0,3972.8,15518.262],[1794470400,3972.7,3972.7,3932.7,3951.4,25366.445],[1794484800,3951.3,3958.4,3860.7,3878.5,60719.47],[1794499200,3878.6,3895.1,3874.3,3892.6,11145.473],[1794513600,3892.6,3894.9,3880.6,3889.0,4974.626],[1794528000,3889.0,3929.5,3887.3,3927.0,20201.058],[1794542400,3927.1,3928.4,3894.2,3904.9,21189.802],[1794556800,3904.9,3911.8,3891.8,3899.2,8826.718],[1794571200,3899.2,3913.0,3878.1,3879.7,31011.88],[1794585600,3879.9,3897.1,3874.1,3882.1,6909.084],[1794600000,3882.0,3893.4,3877.4,3889.0,5209.498],[1794614400,3889.1,3891.7,3878.3,3878.8,4503.877],[1794628800,3878.9,3886.0,3874.1,3884.3,3017.111],[1794643200,3884.4,3887.5,3882.5,3884.4,2009.826],[1794657600,3884.3,3889.3,3826.8,3853.9,28448.066],[1794672000,3854.0,3855.5,3832.9,3849.6,7526.016],[1794686400,3849.7,3850.3,3776.1,3819.0,27812.068],[1794700800,3818.9,3855.0,3801.7,3840.3,13135.217],[1794715200,3840.3,3848.4,3826.1,3834.9,5451.454],[1794729600,3835.2,3850.5,3831.1,3841.1,3939.273],[1794744000,3841.1,3847.8,3834.3,3839.9,4079.362],[1794758400,3840.0,3858.8,3838.0,3855.6,6176.53],[1794772800,3855.7,3904.8,3853.0,3904.0,13975.89],[1794787200,3903.9,3903.9,3863.9,3878.8,15757.708],[1794801600,3878.7,3883.6,3836.7,3861.6,17769.174],[1794816000,3861.5,3882.4,3856.2,3879.4,8431.246],[1794830400,3879.2,3895.0,3864.2,3864.3,16589.326],[1794844800,3864.4,3877.4,3848.0,3870.9,6528.467],[1794859200,3870.8,3871.3,3854.5,3868.5,3962.673],[1794873600,3868.5,3885.3,3849.3,3876.7,8424.105],[1794888000,3876.8,3892.4,3870.0,3877.7,7370.143],[1794902400,3877.7,3880.0,3859.6,3874.7,8630.285],[1794916800,3874.8,3896.8,3843.4,3881.6,27063.894],[1794931200,3881.6,3881.6,3853.9,3854.2,6913.496],[1794945600,3854.1,3864.7,3849.5,3855.1,5560.175],[1794960000,3855.1,3855.6,3793.3,3796.5,31166.197],[1794974400,3796.5,3804.8,3772.4,3781.6,23568.379],[1794988800,3781.5,3793.0,3765.0,3771.8,23110.588],[1795003200,3771.8,3796.8,3750.4,3761.1,41660.725],[1795017600,3761.0,3762.5,3726.2,3729.9,24142.797],[1795032000,3729.8,3751.7,3727.5,3747.3,8807.822],[1795046400,3747.2,3764.8,3700.4,3726.5,30695.351],[1795060800,3726.6,3749.8,3726.0,3743.5,21396.447],[1795075200,3743.4,3748.2,3726.2,3726.4,11103.147],[1795089600,3726.5,3734.4,3678.3,3680.6,36136.048],[1795104000,3680.5,3698.8,3672.2,3674.2,26721.053],[1795118400,3674.1,3679.6,3594.9,3613.5,43814.798],[1795132800,3613.4,3632.8,3525.1,3556.4,105234.721],[1795147200,3556.4,3582.4,3521.2,3574.1,53797.265],[1795161600,3574.0,3601.7,3572.5,3580.5,35360.251],[1795176000,3580.4,3591.9,3532.9,3556.2,54650.459],[1795190400,3556.2,3564.0,3509.3,3531.5,35107.016],[1795204800,3531.1,3554.6,3511.1,3548.9,11925.131],[1795219200,3548.8,3552.2,3510.2,3528.4,12206.292],[1795233600,3528.5,3546.8,3503.8,3536.9,13240.545],[1795248000,3536.9,3546.0,3532.6,3542.2,3392.889],[1795262400,3542.2,3575.4,3541.1,3563.6,11929.906],[1795276800,3563.5,3579.6,3558.6,3573.6,4603.458],[1795291200,3573.6,3577.3,3557.3,3563.8,2894.322],[1795305600,3563.9,3566.0,3540.7,3549.0,4770.011],[1795320000,3549.0,3552.4,3541.4,3550.0,5044.69],[1795334400,3550.0,3569.7,3549.1,3568.1,5517.688],[1795348800,3568.1,3574.7,3560.4,3567.9,6461.983],[1795363200,3567.9,3573.9,3562.3,3563.4,4647.115],[1795377600,3563.5,3596.4,3552.6,3592.0,17101.236],[1795392000,3591.9,3637.3,3575.4,3615.4,37863.921],[1795406400,3615.6,3643.6,3610.6,3625.2,18369.11],[1795420800,3625.3,3633.5,3608.0,3625.9,13411.853],[1795435200,3625.9,3696.3,3618.3,3676.1,42900.175],[1795449600,3676.0,3682.0,3645.0,3649.5,16452.424],[1795464000,3649.5,3653.3,3627.0,3638.1,8313.128],[1795478400,3638.0,3684.9,3632.3,3640.7,24752.6],[1795492800,3640.6,3647.8,3620.4,3627.7,14857.84],[1795507200,3627.6,3644.4,3614.0,3641.9,11760.101],[1795521600,3641.9,3653.4,3573.2,3575.1,34108.644],[1795536000,3575.1,3582.1,3559.2,3562.6,16132.85],[1795550400,3562.5,3575.0,3553.2,3557.7,9818.892],[1795564800,3557.8,3581.3,3540.6,3555.8,26101.236],[1795579200,3555.7,3565.0,3520.0,3530.3,21206.848],[1795593600,3530.4,3546.6,3487.0,3498.2,28704.921],[1795608000,3498.2,3537.0,3434.1,3452.6,110251.025],[1795622400,3452.5,3564.1,3451.2,3554.1,63272.918],[1795636800,3554.1,3596.3,3551.9,3582.9,23992.337],[1795651200,3582.8,3614.2,3557.2,3581.0,33529.94],[1795665600,3581.0,3610.9,3568.1,3571.8,20568.829],[1795680000,3571.8,3583.5,3558.3,3572.8,11328.179],[1795694400,3572.9,3593.7,3568.4,3579.4,13416.045],[1795708800,3579.5,3584.8,3572.0,3578.1,3525.473],[1795723200,3578.0,3583.3,3569.8,3574.3,3397.03],[1795737600,3574.4,3643.0,3565.1,3635.6,24228.172],[1795752000,3635.7,3673.6,3633.2,3664.2,28665.529],[1795766400,3664.2,3691.2,3664.2,3679.4,23870.011],[1795780800,3679.5,3680.4,3622.0,3634.1,31003.932],[1795795200,3634.0,3662.7,3625.0,3658.1,13444.996],[1795809600,3658.2,3668.7,3657.5,3666.3,2882.698],[1795824000,3666.3,3675.0,3660.6,3668.1,3491.711],[1795838400,3668.2,3668.8,3659.0,3666.4,3148.012],[1795852800,3666.4,3668.0,3662.5,3664.4,1911.464],[1795867200,3664.5,3666.3,3657.0,3661.0,2751.389],[1795881600,3661.0,3661.0,3657.4,3660.3,1002.084],[1795896000,3660.3,3666.0,3657.9,3665.3,995.26],[1795910400,3665.4,3667.2,3662.4,3664.0,1182.884],[1795924800,3664.0,3667.0,3663.2,3664.0,1111.901],[1795939200,3664.1,3664.3,3655.6,3661.2,5454.411],[1795953600,3661.2,3673.7,3661.2,3672.0,4326.606],[1795968000,3672.0,3684.7,3668.8,3678.2,3512.871],[1795982400,3678.3,3709.7,3655.8,3700.8,16092.535],[1795996800,3700.7,3711.1,3665.1,3670.4,24000.132],[1796011200,3670.4,3682.5,3652.0,3659.3,13672.545],[1796025600,3659.3,3672.2,3653.9,3658.3,8277.661],[1796040000,3658.3,3667.0,3615.5,3647.4,30409.658],[1796054400,3647.3,3650.7,3630.9,3636.7,7073.944],[1796068800,3636.6,3642.5,3626.0,3626.3,4949.185],[1796083200,3626.4,3647.8,3594.4,3646.5,27654.436],[1796097600,3646.5,3657.0,3629.9,3656.0,14903.699],[1796112000,3656.0,3676.9,3647.2,3665.7,14609.177],[1796126400,3665.7,3684.6,3610.6,3612.4,33082.921],[1796140800,3612.3,3623.9,3602.3,3623.0,13764.328],[1796155200,3623.1,3626.2,3600.8,3602.0,6007.484],[1796169600,3602.0,3609.9,3577.4,3594.0,18108.005],[1796184000,3594.0,3625.0,3593.2,3619.2,16876.152],[1796198400,3619.2,3642.4,3619.0,3638.9,14586.238],[1796212800,3638.8,3687.5,3636.2,3654.9,34798.061],[1796227200,3654.9,3671.5,3644.6,3668.8,8645.519],[1796241600,3668.5,3675.7,3647.6,3648.0,6439.273],[1796256000,3648.3,3685.7,3643.5,3674.3,18228.241],[1796270400,3674.3,3696.7,3651.4,3670.2,20959.142],[1796284800,3670.3,3755.9,3654.0,3744.8,43379.128],[1796299200,3744.8,3786.0,3730.3,3755.8,53269.437],[1796313600,3755.7,3773.8,3743.2,3763.4,14291.281],[1796328000,3763.4,3767.8,3732.8,3735.5,7743.054],[1796342400,3735.5,3761.5,3693.2,3696.8,21243.723],[1796356800,3696.8,3698.7,3638.1,3638.5,23874.281],[1796371200,3638.4,3667.1,3637.2,3663.7,15388.913],[1796385600,3663.6,3748.5,3638.5,3738.8,67744.49],[1796400000,3738.8,3795.6,3738.6,3789.9,32400.409],[1796414400,3789.9,3812.8,3769.0,3787.8,20953.375],[1796428800,3787.8,3803.9,3785.0,3796.0,8292.969],[1796443200,3796.1,3797.3,3784.3,3784.3,3901.74],[1796457600,3784.3,3797.8,3784.3,3788.7,4072.336],[1796472000,3788.7,3793.0,3785.6,3791.8,3819.276],[1796486400,3791.8,3794.2,3788.7,3793.2,1833.246],[1796500800,3793.3,3795.5,3791.5,3793.3,924.551],[1796515200,3793.2,3795.0,3791.0,3793.6,2227.19],[1796529600,3793.5,3794.8,3793.5,3794.7,998.146],[1796544000,3794.8,3802.0,3794.7,3796.8,3143.513],[1796558400,3796.9,3800.8,3796.6,3798.5,2833.183],[1796572800,3798.6,3811.4,3798.5,3810.2,2578.166],[1796587200,3810.2,3824.2,3790.9,3816.0,12185.927],[1796601600,3816.0,3828.5,3757.6,3769.4,30849.433],[1796616000,3769.4,3777.0,3756.3,3771.6,12836.767],[1796630400,3771.6,3801.4,3762.8,3763.0,24838.403],[1796644800,3763.1,3792.0,3752.0,3760.3,26836.794],[1796659200,3760.3,3773.1,3750.2,3771.7,9866.67],[1796673600,3771.7,3798.8,3771.7,3780.7,8589.813],[1796688000,3780.8,3805.9,3764.3,3792.8,18257.96],[1796702400,3792.8,3794.7,3770.7,3784.9,8190.546],[1796716800,3785.0,3790.0,3776.0,3786.2,6865.484],[1796731200,3786.2,3804.9,3761.0,3778.8,19268.535],[1796745600,3778.8,3786.8,3765.5,3767.5,8059.062],[1796760000,3767.4,3772.1,3755.8,3757.1,4037.497],[1796774400,3757.2,3781.3,3738.6,3780.9,18825.394],[1796788800,3780.9,3788.2,3754.8,3772.9,12650.687],[1796803200,3772.9,3791.3,3761.1,3781.4,10863.06],[1796817600,3781.4,3820.6,3773.3,3803.2,19295.733],[1796832000,3802.9,3803.9,3721.4,3792.9,69271.073],[1796846400,3792.9,3856.9,3744.9,3826.2,51992.925],[1796860800,3826.2,3832.8,3757.4,3781.5,25414.734],[1796875200,3781.5,3805.5,3769.0,3769.8,12388.749],[1796889600,3769.7,3792.8,3760.5,3784.4,12048.336],[1796904000,3784.3,3840.0,3734.0,3739.7,58965.631],[1796918400,3739.7,3759.4,3700.4,3704.0,20424.709],[1796932800,3703.8,3708.0,3668.8,3670.1,15776.782],[1796947200,3669.9,3687.5,3645.3,3650.9,39210.003],[1796961600,3650.9,3705.9,3644.9,3703.4,21015.47],[1796976000,3703.5,3743.9,3702.9,3741.1,30211.025],[1796990400,3741.0,3741.0,3687.3,3697.9,28113.237],[1797004800,3697.7,3731.7,3695.5,3725.3,12597.878],[1797019200,3725.3,3736.8,3721.3,3728.9,3304.977],[1797033600,3729.0,3731.2,3728.6,3730.9,1480.286],[1797048000,3730.9,3734.6,3730.6,3733.7,1431.968],[1797062400,3733.7,3733.8,3727.8,3729.5,1429.184],[1797076800,3729.4,3733.3,3728.8,3732.4,1028.733],[1797091200,3732.5,3734.9,3732.4,3734.4,857.39],[1797105600,3734.4,3734.8,3731.4,3731.6,580.342],[1797120000,3731.6,3734.8,3730.2,3734.0,778.818],[1797134400,3734.0,3735.0,3733.3,3734.4,388.891]],"1D":[[1778169600,4726.0,4748.2,4675.8,4709.8,51350.169],[1778256000,4709.8,4729.2,4708.5,4714.5,10439.935],[1778342400,4714.4,4734.5,4714.0,4734.0,8367.458],[1778428800,4734.0,4748.8,4652.3,4734.4,56552.008],[1778515200,4734.5,4777.3,4645.7,4672.0,58648.275],[1778601600,4672.0,4729.8,4670.4,4698.3,38848.929],[1778688000,4698.4,4721.0,4673.0,4690.5,37403.723],[1778774400,4690.4,4691.4,4517.0,4544.3,84241.948],[1778860800,4544.4,4569.0,4526.4,4542.0,29348.63],[1778947200,4542.1,4544.9,4532.6,4543.3,12062.466],[1779033600,4543.3,4586.9,4483.5,4548.1,59330.326],[1779120000,4548.2,4591.3,4472.8,4513.5,65282.092],[1779206400,4513.4,4556.6,4459.7,4531.6,75176.311],[1779292800,4531.5,4571.7,4495.0,4516.1,46759.896],[1779379200,4516.2,4561.9,4496.0,4523.8,38970.693],[1779465600,4523.7,4531.8,4500.0,4515.5,14678.145],[1779552000,4515.6,4558.4,4512.7,4531.4,20912.065],[1779638400,4531.3,4584.9,4513.0,4573.3,34275.446],[1779724800,4573.3,4584.0,4508.3,4513.8,38617.445],[1779811200,4513.9,4534.5,4411.3,4446.2,81848.999],[1779897600,4446.3,4488.7,4378.1,4485.3,87291.187],[1779984000,4485.3,4592.7,4481.3,4573.0,64367.49],[1780070400,4573.1,4576.0,4534.0,4543.1,15140.858],[1780156800,4543.0,4548.5,4535.0,4543.2,7491.638],[1780243200,4543.1,4549.9,4455.4,4481.8,45024.763],[1780329600,4481.8,4544.3,4468.6,4507.2,42633.302],[1780416000,4507.3,4507.5,4430.3,4446.8,43285.995],[1780502400,4446.8,4518.7,4427.0,4482.0,42866.702],[1780588800,4482.1,4488.5,4339.0,4339.9,60090.882],[1780675200,4340.0,4353.9,4306.2,4310.2,25412.271],[1780761600,4310.2,4334.8,4309.0,4321.5,13074.624],[1780848000,4321.4,4358.4,4272.4,4344.6,55621.637],[1780934400,4344.7,4368.0,4267.5,4278.0,44493.654],[1781020800,4277.9,4284.9,4113.4,4135.3,110277.243],[1781107200,4135.3,4142.0,4027.8,4095.4,110343.204],[1781193600,4095.3,4249.4,4077.1,4215.8,89242.443],[1781280000,4215.9,4237.0,4205.0,4228.5,13879.157],[1781366400,4228.6,4240.6,4210.1,4226.6,8901.765],[1781452800,4226.6,4370.6,4225.0,4358.9,63036.364],[1781539200,4358.8,4360.0,4308.5,4339.4,38788.951],[1781625600,4339.5,4366.0,4318.0,4365.4,29805.946],[1781712000,4365.6,4384.8,4224.6,4230.5,100204.846],[1781798400,4230.5,4237.7,4126.4,4157.2,60485.441],[1781884800,4157.5,4168.1,4151.3,4163.5,13378.424],[1781971200,4163.5,4178.1,4158.0,4171.8,7769.099],[1782057600,4171.7,4225.0,4141.0,4187.8,39978.822],[1782144000,4187.8,4203.0,4096.8,4142.9,55439.076],[1782230400,4142.9,4147.7,3974.0,4009.0,119493.39],[1782316800,4009.0,4048.8,3965.9,4047.1,88393.143],[1782403200,4047.1,4099.9,3988.7,4096.1,62381.607],[1782489600,4096.1,4099.1,4070.0,4091.7,13624.634],[1782576000,4091.6,4093.9,4081.1,4084.7,7890.84],[1782662400,4084.7,4093.8,4006.7,4033.4,44024.832],[1782748800,4033.2,4070.0,3950.8,4036.3,74006.608],[1782835200,4036.3,4117.3,3967.5,4083.7,85747.516],[1782921600,4083.7,4146.8,4033.0,4132.5,77003.87],[1783008000,4132.4,4197.4,4105.2,4168.8,50441.455],[1783094400,4168.8,4183.0,4167.0,4181.7,8755.052],[1783180800,4181.8,4183.6,4175.5,4179.7,8216.104],[1783267200,4179.7,4206.3,4132.1,4153.1,46176.951],[1783353600,4153.1,4183.6,4122.2,4143.7,50368.325],[1783440000,4143.6,4151.8,4028.4,4040.7,81187.235],[1783526400,4040.6,4141.8,4040.0,4130.1,59465.592],[1783612800,4130.2,4140.8,4074.9,4117.1,46150.446],[1783699200,4117.1,4124.7,4102.7,4118.5,9983.1],[1783785600,4118.4,4119.8,4104.0,4111.3,8621.209],[1783872000,4111.3,4111.3,4006.2,4021.3,54177.951],[1783958400,4021.3,4107.6,3990.1,4072.0,78187.362],[1784044800,4071.9,4077.9,4022.9,4050.7,52165.663],[1784131200,4050.7,4086.7,3982.3,4013.2,70515.395],[1784217600,4013.3,4026.9,3967.7,4024.6,69460.968],[1784304000,4024.7,4029.6,4009.4,4023.0,15964.061],[1784390400,4023.0,4027.2,4014.7,4018.5,8561.672],[1784476800,4018.4,4046.9,3990.2,4018.8,46117.77],[1784563200,4018.8,4088.1,4006.0,4078.0,51762.057],[1784649600,4078.1,4168.8,4071.8,4161.5,64754.51],[1784736000,4161.5,4161.5,4045.3,4055.0,75954.047],[1784822400,4055.0,4087.5,4028.1,4082.6,44967.735],[1784908800,4082.7,4082.7,4055.9,4064.5,14166.015],[1784995200,4064.5,4074.1,4062.9,4072.7,11078.595],[1785081600,4072.7,4119.9,4070.2,4084.9,51177.793],[1785168000,4084.9,4099.2,4018.6,4052.5,39959.414],[1785254400,4052.5,4054.8,4005.1,4018.8,49208.789],[1785340800,4018.8,4125.0,4017.3,4112.3,127339.48],[1785427200,4112.4,4124.2,4029.7,4052.8,59334.454],[1785513600,4052.8,4062.3,4049.8,4052.7,9074.845],[1785600000,4052.7,4074.0,4046.4,4067.3,15567.021],[1785686400,4067.4,4089.0,4028.4,4045.3,48581.349],[1785772800,4045.4,4099.7,4039.0,4092.8,55488.916],[1785859200,4092.9,4264.9,4072.0,4234.7,130747.901],[1785945600,4234.6,4304.3,4216.2,4237.6,117628.59],[1786032000,4237.6,4370.0,4227.3,4340.2,133846.606],[1786118400,4340.1,4352.5,4329.0,4351.8,27974.554],[1786204800,4351.9,4361.5,4346.4,4361.2,13452.539],[1786291200,4361.1,4367.0,4314.7,4359.3,64298.944],[1786377600,4359.4,4436.0,4350.7,4385.5,130635.654],[1786464000,4385.5,4450.5,4363.3,4423.3,118617.042],[1786550400,4423.3,4452.3,4360.2,4369.8,100653.19],[1786636800,4369.8,4399.5,4318.0,4393.3,101991.516],[1786723200,4393.3,4398.6,4375.1,4384.6,16969.024],[1786809600,4384.5,4389.6,4381.5,4384.6,6591.0],[1786896000,4384.6,4429.9,4370.4,4428.2,69642.57],[1786982400,4428.2,4439.1,4356.8,4371.1,68308.622],[1787068800,4371.0,4498.0,4332.0,4494.5,130210.014],[1787155200,4494.5,4542.7,4454.4,4524.0,106935.625],[1787241600,4523.9,4619.3,4505.8,4617.7,103201.221],[1787328000,4617.7,4632.9,4592.8,4608.4,34159.009],[1787414400,4608.5,4617.5,4605.9,4617.0,10907.869],[1787500800,4617.1,4682.9,4598.6,4652.3,86279.693],[1787587200,4652.4,4698.8,4605.0,4655.1,103947.842],[1787673600,4655.2,4677.6,4586.2,4599.6,82072.338],[1787760000,4599.6,4644.5,4565.8,4613.2,78751.332],[1787846400,4613.2,4634.0,4527.7,4528.7,105924.992],[1787932800,4528.7,4533.8,4453.3,4471.5,58105.264],[1788019200,4471.5,4485.3,4470.0,4481.3,10775.349],[1788105600,4481.3,4492.6,4405.0,4431.2,89795.266],[1788192000,4431.1,4465.6,4335.2,4376.9,102493.17],[1788278400,4376.9,4401.2,4288.0,4378.5,156805.118],[1788364800,4378.6,4513.5,4370.7,4496.1,125064.993],[1788451200,4496.2,4498.3,4369.7,4438.3,118173.585],[1788537600,4438.7,4445.3,4415.4,4436.5,15350.391],[1788624000,4436.5,4441.6,4429.2,4433.7,11380.2],[1788710400,4433.7,4437.5,4386.1,4417.8,49115.639],[1788796800,4417.8,4446.6,4390.2,4400.0,49230.762],[1788883200,4400.1,4437.9,4346.1,4402.3,74741.731],[1788969600,4402.2,4439.4,4330.1,4369.8,80675.155],[1789056000,4369.8,4406.7,4291.2,4370.8,114697.646],[1789142400,4370.9,4377.1,4348.3,4357.3,14323.164],[1789228800,4357.3,4364.2,4346.7,4347.8,11516.832],[1789315200,4347.8,4360.4,4258.7,4292.5,76353.663],[1789401600,4292.6,4322.5,4266.6,4294.7,65318.258],[1789488000,4294.7,4369.0,4281.4,4357.9,59656.0],[1789574400,4357.9,4386.3,4245.6,4375.8,144728.906],[1789660800,4375.8,4405.0,4340.6,4362.2,70645.407],[1789747200,4362.2,4401.5,4361.4,4382.8,19576.169],[1789833600,4382.8,4383.6,4372.9,4375.5,8677.914],[1789920000,4375.5,4388.5,4326.6,4350.9,60177.006],[1790006400,4350.9,4380.5,4296.0,4335.0,78744.135],[1790092800,4335.0,4373.9,4282.3,4286.6,64299.071],[1790179200,4286.6,4307.1,4251.1,4261.6,64973.802],[1790265600,4261.6,4319.0,4259.3,4294.1,62386.215],[1790352000,4294.2,4303.9,4285.8,4287.4,18057.065],[1790438400,4287.4,4291.1,4285.1,4286.5,7328.463],[1790524800,4286.5,4289.7,4117.0,4127.8,137969.82],[1790611200,4127.8,4178.2,4118.3,4162.0,81628.434],[1790697600,4162.1,4223.2,4147.4,4163.0,81344.123],[1790784000,4163.1,4196.8,4145.3,4173.7,63974.729],[1790870400,4173.8,4229.7,4131.5,4133.3,120867.218],[1790956800,4133.2,4154.5,4133.2,4144.7,27781.828],[1791043200,4144.8,4149.3,4144.0,4144.6,13161.095],[1791129600,4144.6,4173.5,4128.6,4140.5,61053.801],[1791216000,4140.4,4182.0,4109.1,4167.0,77807.67],[1791302400,4167.1,4187.0,4074.1,4109.3,96806.401],[1791388800,4109.4,4146.7,4106.8,4116.7,74733.494],[1791475200,4116.7,4211.8,4110.9,4194.3,83337.425],[1791561600,4194.3,4207.4,4189.4,4196.3,15577.879],[1791648000,4196.2,4200.3,4193.4,4200.0,7568.767],[1791734400,4200.0,4220.7,4160.6,4172.9,61549.158],[1791820800,4173.0,4206.1,4156.6,4165.5,57433.337],[1791907200,4165.6,4175.4,4087.5,4088.0,102039.471],[1791993600,4088.0,4175.2,4082.2,4156.8,96795.019],[1792080000,4156.7,4204.5,4151.1,4175.6,58807.823],[1792166400,4175.6,4179.8,4163.5,4167.4,18436.768],[1792252800,4167.3,4170.1,4155.4,4159.4,13349.568],[1792339200,4159.5,4196.5,4147.4,4149.7,53955.418],[1792425600,4149.7,4161.7,4121.0,4139.9,66593.298],[1792512000,4140.0,4148.5,4114.0,4139.0,63506.087],[1792598400,4139.0,4147.9,4044.9,4060.4,130000.721],[1792684800,4060.5,4061.4,3986.8,4011.8,116750.254],[1792771200,4011.8,4015.5,3980.0,3990.5,32064.103],[1792857600,3990.5,4004.1,3987.8,4000.4,13427.063],[1792944000,4000.4,4035.5,3987.2,4025.5,52155.227],[1793030400,4025.5,4072.7,4000.5,4071.7,64682.443],[1793116800,4071.7,4078.9,4038.0,4050.0,46655.782],[1793203200,4049.9,4088.0,4025.0,4030.8,91019.645],[1793289600,4030.8,4039.0,3901.6,3910.4,134450.021],[1793376000,3910.4,3915.3,3880.6,3890.1,45295.914],[1793462400,3890.1,3896.0,3887.3,3892.0,10299.095],[1793548800,3892.1,3973.1,3888.3,3965.2,79572.268],[1793635200,3965.3,3978.4,3905.0,3945.4,91286.84],[1793721600,3945.5,4059.5,3925.6,4055.5,139129.465],[1793808000,4055.4,4151.8,4045.8,4090.0,118643.01],[1793894400,4090.2,4133.9,4028.0,4062.1,99557.768],[1793980800,4062.2,4086.0,4061.3,4076.9,14648.931],[1794067200,4077.0,4080.2,4064.5,4066.5,7468.219],[1794153600,4066.5,4141.1,4045.7,4128.5,73163.046],[1794240000,4128.5,4156.2,4041.0,4049.5,86108.82],[1794326400,4049.5,4073.7,4007.6,4012.5,62801.886],[1794412800,4012.4,4017.4,3860.7,3878.5,144048.308],[1794499200,3878.6,3929.5,3874.3,3879.7,97349.557],[1794585600,3879.9,3897.1,3826.8,3853.9,50097.462],[1794672000,3854.0,3855.5,3776.1,3839.9,61943.39],[1794758400,3840.0,3904.8,3836.7,3864.3,78699.874],[1794844800,3864.4,3896.8,3843.4,3881.6,61979.567],[1794931200,3881.6,3881.6,3750.4,3761.1,131979.56],[1795017600,3761.0,3764.8,3678.3,3680.6,132281.612],[1795104000,3680.5,3698.8,3521.2,3556.2,319578.547],[1795190400,3556.2,3575.4,3503.8,3563.6,87801.779],[1795276800,3563.5,3579.6,3540.7,3567.9,29292.152],[1795363200,3567.9,3696.3,3552.6,3676.1,134293.41],[1795449600,3676.0,3684.9,3573.2,3575.1,110244.737],[1795536000,3575.1,3582.1,3434.1,3452.6,212215.772],[1795622400,3452.5,3614.2,3451.2,3579.4,166108.248],[1795708800,3579.5,3691.2,3565.1,3634.1,114690.147],[1795795200,3634.0,3675.0,3625.0,3661.0,27630.27],[1795881600,3661.0,3673.7,3655.6,3672.0,14073.146],[1795968000,3672.0,3711.1,3615.5,3647.4,95965.402],[1796054400,3647.3,3684.6,3594.4,3612.4,102273.362],[1796140800,3612.3,3687.5,3577.4,3654.9,104140.268],[1796227200,3654.9,3786.0,3643.5,3755.8,150920.74],[1796313600,3755.7,3773.8,3637.2,3738.8,150285.742],[1796400000,3738.8,3812.8,3738.6,3791.8,73440.105],[1796486400,3791.8,3802.0,3788.7,3798.5,11959.829],[1796572800,3798.6,3828.5,3752.0,3760.3,110125.49],[1796659200,3760.3,3805.9,3750.2,3778.8,71039.008],[1796745600,3778.8,3820.6,3738.6,3803.2,73731.433],[1796832000,3802.9,3856.9,3721.4,3739.7,230081.448],[1796918400,3739.7,3759.4,3644.9,3697.9,154751.226],[1797004800,3697.7,3736.8,3695.5,3732.4,21273.026],[1797091200,3732.5,3735.0,3730.2,3734.4,2605.441]]};
+function snapRows(tf){
+  var rows=SNAP[tf];
+  if(!rows||!rows.length){ /* 缺该周期时由更细周期快照真实聚合 */
+    var order=["1m","5m","15m","30m","1H","4H"];
+    for(var i=0;i<order.length;i++){ if(SNAP[order[i]]&&tfSec(order[i])<tfSec(tf)){ var agg=aggregateCandles(mapRows(SNAP[order[i]]),tf); if(agg.length>=10) return agg; } }
+    return [];
+  }
+  return mapRows(rows);
+}
+function mapRows(rows){ return rows.map(function(r){ return {time:r[0],open:r[1],high:r[2],low:r[3],close:r[4],vol:r[5]}; }).sort(function(a,b){return a.time-b.time;}); }
+function snapBanner(){
+  var wrap=$("chartMainWrap"); if(!wrap) return;
+  var el=$("candleBanner");
+  if(!el){ el=document.createElement("div"); el.id="candleBanner"; wrap.appendChild(el); }
+  el.style.cssText="position:absolute;top:52px;left:50%;transform:translateX(-50%);z-index:6;background:rgba(20,16,4,.88);color:#ffb224;border:1px solid rgba(255,178,36,.55);border-radius:8px;padding:5px 10px;font-size:12px;white-space:normal;max-width:92%;box-sizing:border-box;text-align:center;pointer-events:none";
+  el.textContent=window.__snapshotBanner(); el.style.display="block";
+}
+window.__snapshotBanner=function(){ return "在线K线源暂无响应 · 显示离线快照（"+SNAP_SRC+" "+S.candles.length+"根 · 快照 "+SNAP_TIME+"）· 在线源恢复自动刷新"; };
+window.__applySnapshot=function(tf){
+  tf=tf||S.tf;
+  if(S.symbol!=="XAUUSD") return false;
+  var rows=snapRows(tf);
+  if(rows.length<10) return false;
+  S.candles=rows; S.candleSource="snapshot"; S._candleTf=tf;
+  snapBanner();
+  try{ updateSourceUI(); drawChart(); updateOHLC(S.candles[S.candles.length-1]); renderAI(); scheduleDraw(); }catch(e){}
+  try{ if(candleSeries) candleSeries.priceScale().applyOptions({autoScale:true,scaleMargins:{top:0.08,bottom:0.18}});
+       if(chart&&rows.length>30) chart.timeScale().setVisibleLogicalRange({from:rows.length-62,to:rows.length+7}); }catch(e){}
+  return true;
+};
+window.__snapshotCandles=snapRows;
+window.__snapshotInfo={time:SNAP_TIME,src:SNAP_SRC,counts:Object.keys(SNAP).reduce(function(a,k){a[k]=SNAP[k].length;return a;},{})};
+/* 来源标注：快照不冒充在线行情 */
+var prevUSUI=updateSourceUI;
+updateSourceUI=function(){ var r=prevUSUI();
+  if(S.candleSource==="snapshot"){ var note=$("srcNote");
+    if(note) note.innerHTML='行情源：<b style="color:var(--amber)">离线K线快照（兜底）</b> — '+SNAP_SRC+'（'+S.candles.length+'根，快照时间 '+SNAP_TIME+'）。网关K线暂无响应时先用快照满图，在线源恢复后自动刷新替换为实时K线；报价仍为网关交易商 XAUUSD.c。持仓线全套显示。'; }
+  return r; };
+var prevAiSrc=aiSrcLbl;
+aiSrcLbl=function(){ return S.candleSource==="snapshot"? "离线快照" : prevAiSrc(); };
+/* 打开即满图：先快照，再后台在线刷新 */
+if(S.candles.length<60) window.__applySnapshot(S.tf);
+if(window.__ensureCandles) window.__ensureCandles();
+})();
 </script>
 
 </body>
