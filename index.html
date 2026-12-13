@@ -404,6 +404,37 @@ nav.tabs{flex:none;touch-action:none;}
 #chartMainWrap,#chartMain,#chartSub,#chartMain canvas,#chartSub canvas{touch-action:none;overscroll-behavior:contain;}
 button,nav.tabs,header{-webkit-touch-callout:none;}
 @media (pointer:coarse){ input.in,select.in,textarea.in{font-size:16px;} }
+
+/* ===== 图表页布局重排（Sophia 2026-12-13：图表占主体，开关收进底部工具栏弹层） ===== */
+.charttools{padding:7px 10px;gap:0}
+.charttools .tfrow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.charttools .tfrow::-webkit-scrollbar{display:none}
+.charttools .seg{flex-wrap:nowrap;flex:none}
+.charttools .seg button{padding:0 12px;min-height:2.1rem}
+#chartMain{height:calc(55dvh + 68px);min-height:468px}
+.chartwrap.has-sub #chartMain{height:55dvh;min-height:400px}
+#chartSub{display:none}
+#chartSub{height:68px}
+@media(min-width:900px){#chartMain{height:58dvh;min-height:480px}}
+.ohlc{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none;padding:6px 10px}
+.ohlc::-webkit-scrollbar{display:none}
+.market-banner{margin:5px 8px;padding:5px 9px;font-size:11px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chartbar{padding:7px 8px;border-top:1px solid var(--line);background:var(--bg2)}
+#aiModes{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+#aiModes::-webkit-scrollbar{display:none}
+#aiModes button{flex:none;min-height:2.3rem}
+.subpanel.open{position:fixed;left:8px;right:8px;bottom:calc(var(--nav-h) + 58px);z-index:35;max-height:52dvh;overflow-y:auto;overscroll-behavior:contain;background:#0a1322;box-shadow:0 18px 50px rgba(0,0,0,.65)}
+.subpanel .layers{margin-left:0;flex-wrap:wrap}
+.chartwrap.fs .charttools{max-height:none;overflow:visible}
+.chartwrap.fs #chartMainWrap{flex:1;min-height:0}
+.chartwrap.fs #chartSub{height:68px}
+.chartwrap.fs{touch-action:none}
+.chartwrap.fs #chartMainWrap,.chartwrap.fs #chartMain,.chartwrap.fs #chartMain canvas,.chartwrap.fs #chartSub,.chartwrap.fs #chartSub canvas{touch-action:none!important;overscroll-behavior:none}
+.chartwrap.fs #structCanvas,.chartwrap.fs #crossBubble,.chartwrap.fs #candleBanner{pointer-events:none!important}
+body.chart-fs main{overflow:hidden!important}
+.chartwrap.fs #candleBanner{right:124px}
+#candleBanner{top:5px!important;left:102px!important;right:6px;transform:none!important;font-size:10px!important;line-height:1.35;padding:2px 7px!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;max-width:none!important;text-align:left}
+#levBannerChart{margin:0;border-radius:0;border-left:0;border-right:0;font-size:11.5px;padding:7px 10px}
 </style>
   </head>
   <body>
@@ -537,27 +568,18 @@ button,nav.tabs,header{-webkit-touch-callout:none;}
                 <button data-tf="4H">H4</button>
                 <button data-tf="1D">D1</button>
               </div>
-              <div class="layers">
-                <button class="lchip on" data-layer="pos">均价·保本线</button>
-                <button class="lchip on" id="chipPerOrder">逐单线</button>
-                <button class="lchip on" data-layer="ema">EMA</button>
-                <button class="lchip on" data-layer="vol">成交量</button>
-                <button class="lchip on" data-layer="rsi">RSI</button>
-                <button class="lchip" data-layer="macd">MACD</button>
-              </div>
             </div>
-            <div class="tfrow">
-              <span class="layerlbl">结构层（单选 · 只看结构不当信号）</span>
-              <div class="seg" id="structSeg">
-                <button data-struct="fvg" class="on">FVG</button>
-                <button data-struct="ob">订单块</button>
-                <button data-struct="irl">IRL·ERL·CRT</button>
-                <button data-struct="off">关</button>
-              </div>
-            </div>
-            <div class="tfrow">
-              <span class="layerlbl">AI 画图</span>
-              <div class="aimodes" id="aiModes">
+          </div>
+          <div id="marketBanner" role="status" class="market-banner" style="display:none"></div>
+          <div class="ohlc mono" id="ohlcBar"><span id="ohlcTime"></span>
+            <span>O <b id="oO">—</b></span><span>H <b id="oH">—</b></span><span>L <b id="oL">—</b></span><span>C <b id="oC">—</b></span>
+            <span>涨跌 <b id="oChg">—</b></span>
+            <span style="margin-left:auto" id="posPnlLegend"></span>
+          </div>
+          <div id="markerDetail"></div>
+          <div id="chartMainWrap"><div id="chartMain"></div><canvas id="structCanvas"></canvas><div id="crossBubble" class="mono"></div><button id="btnFs" aria-label="全屏图表">⛶ 全屏</button><button id="btnExitFs">✕ 退出全屏</button><button id="aiFab" aria-label="打开 AI 图表助手"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/><path d="M19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z"/></svg>AI 助手</button></div>
+          <div id="chartSub"></div>
+          <div class="chartbar"><div class="aimodes" id="aiModes">
                 <button data-mode="aidraw">AI画图</button>
                 <button data-mode="sr">支撑压力</button>
                 <button data-mode="pattern">形态</button>
@@ -565,8 +587,7 @@ button,nav.tabs,header{-webkit-touch-callout:none;}
                 <button data-mode="layers">图层</button>
                 <button data-mode="indicators">指标</button>
                 <button data-mode="strategies">策略</button>
-              </div>
-            </div>
+              </div></div>
 
             <div class="subpanel" id="aiDrawPanel">
               <div class="aimodes" id="userDrawTools" style="margin-bottom:8px"><button data-tool="hline">水平线</button><button data-tool="trend">趋势线</button><button data-tool="fib">斐波那契</button><button data-tool="rect">矩形区</button><button data-tool="none" class="on">完成</button></div>
@@ -600,28 +621,25 @@ button,nav.tabs,header{-webkit-touch-callout:none;}
               <p class="muted" id="methodNote" style="margin:8px 0 0"></p>
             </div>
             <div class="subpanel" id="layerPanel">
-              <div class="layergrid" id="layerGrid"></div>
+              <div class="layerlbl" style="margin-bottom:6px">指标 / 持仓线开关</div><div class="layers">
+                <button class="lchip on" data-layer="pos">均价·保本线</button>
+                <button class="lchip on" id="chipPerOrder">逐单线</button>
+                <button class="lchip on" data-layer="ema">EMA</button>
+                <button class="lchip on" data-layer="vol">成交量</button>
+                <button class="lchip" data-layer="rsi">RSI</button>
+                <button class="lchip" data-layer="macd">MACD</button>
+              </div><div class="layerlbl" style="margin:12px 0 6px">结构层（单选 · 只看结构不当信号）</div><div class="seg" id="structSeg">
+                <button data-struct="fvg" class="on">FVG</button>
+                <button data-struct="ob">订单块</button>
+                <button data-struct="irl">IRL·ERL·CRT</button>
+                <button data-struct="off">关</button>
+              </div><div class="layerlbl" style="margin:12px 0 6px">策略信号开关</div><div class="layers" style="margin-left:0" id="sigChips"></div>
+              <span class="muted" id="sigLayerNote" style="font-size:11.5px"></span><div class="layerlbl" style="margin:12px 0 6px">图层</div><div class="layergrid" id="layerGrid"></div>
               <p class="muted" id="layerNote" style="margin:9px 0 0">持仓线 / 信号进出场用网关真实数据；重要事件暂无日历源；清算、挂单、鲸鱼、订单簿、深度、足迹、大额成交是黄金现货没有的数据，点开看说明，不画假图层。</p>
             </div>
-            <div class="levbanner" id="levBannerChart" style="margin-bottom:0"></div>
-            <div class="tfrow">
-              <span class="layerlbl">策略信号</span>
-              <div class="layers" style="margin-left:0" id="sigChips"></div>
-              <span class="muted" id="sigLayerNote" style="font-size:11.5px"></span>
-            </div>
-          </div>
-          <div id="marketBanner" role="status" class="market-banner" style="display:none"></div>
-          <div class="ohlc mono" id="ohlcBar"><span id="ohlcTime"></span>
-            <span>O <b id="oO">—</b></span><span>H <b id="oH">—</b></span><span>L <b id="oL">—</b></span><span>C <b id="oC">—</b></span>
-            <span>涨跌 <b id="oChg">—</b></span>
-            <span style="margin-left:auto" id="posPnlLegend"></span>
-          </div>
-          <div id="markerDetail"></div>
-          <div id="chartMainWrap"><div id="chartMain"></div><canvas id="structCanvas"></canvas><div id="crossBubble" class="mono"></div><button id="btnFs" aria-label="全屏图表">⛶ 全屏</button><button id="btnExitFs">✕ 退出全屏</button></div>
-          <div id="chartSub"></div>
+          <div class="levbanner" id="levBannerChart" style="margin-bottom:0"></div>
           <div id="forecastNote"></div>
           <div class="srcnote" id="srcNote">行情源：<b style="color:var(--green)">交易商行情（主）</b> — 经网关 <span class="mono">GET /api/candles</span>（M1/M5/M15/M30/H1/H4/D1 各周期按对应 tf 独立拉取，一根 K 线就是一个该周期；网关无该周期直出时由 M1 真实 K 线聚合）＋ <span class="mono">GET /api/quotes</span> 取经纪商 XAUUSD.c K 线与 Bid/Ask，与实盘下单同源；顶部「现货参考」为 gold-api 国际现货金价，仅作对照。网关K线暂无时显示 <b>打包历史K线快照（兜底）</b> 并在此标注。持仓线全套画在图上：同品种加权均价线＋保本线常显（均价与保本重合时合并成一条），每单成本线、止损线（标风险金额）、止盈线（标潜在盈利）、挂单灰虚线都在，可用「逐单线」开关收起逐单线、只留均价／保本。AI 画线不覆盖持仓线。持仓明细汇总在图表顶部一行：浮动盈亏 · 单数 · 总手数 · 净方向 · 均价 · 保本，随现价实时跳动；逐单明细在交易页「当前持仓」看。图上只显示行情 K 线与策略信号标记：信号三角＋中文名标签来自网关信号日志，同向同点自动合成「共振×N」，点标记看参与策略。结构层（FVG／订单块／IRL·ERL·CRT）由本页按当前 K 线计算，只作结构参考，不是信号源。</div>
-          <button id="aiFab" aria-label="打开 AI 图表助手"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/><path d="M19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z"/></svg>AI 助手</button>
         </div>
         <div id="aiPanel" role="dialog" aria-label="AI 图表助手">
           <div class="aihead">
@@ -1115,7 +1133,7 @@ function normalizeCandlesToTF(rows, tf){
 var S = {
   symbol:"XAUUSD", tf:"5m", candles:[], lastPrice:null, bid:null, ask:null, prevLast:null,
   quoteSource:"broker", brokerQuote:null, brokerOk:false, candleSource:"broker",
-  layers:{ pos:true, ema:true, vol:true, rsi:true, macd:false },
+  layers:{ pos:true, ema:true, vol:true, rsi:false, macd:false },
   struct:"fvg",
   sigVisible:{}, markerGroups:{},
   gw:{ url:"", token:"", connected:false, lastErr:"" },
@@ -1529,7 +1547,7 @@ function initCharts(){
   chart.priceScale("vol").applyOptions({ scaleMargins:{ top:0.84, bottom:0 } });
   ema20Series = chart.addLineSeries({ color:"#22d3ee", lineWidth:1, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false });
   ema50Series = chart.addLineSeries({ color:"#8b5cf6", lineWidth:1, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false });
-  subChart = LightweightCharts.createChart($("chartSub"), chartOpts(118));
+  subChart = LightweightCharts.createChart($("chartSub"), chartOpts($("chartSub").clientHeight||76));
   rsiSeries = subChart.addLineSeries({ color:"#ffb224", lineWidth:1, priceLineVisible:false });
   rsiSeries.createPriceLine({ price:70, color:"rgba(255,77,94,.5)", lineWidth:1, lineStyle:2, title:"70" });
   rsiSeries.createPriceLine({ price:30, color:"rgba(46,230,168,.5)", lineWidth:1, lineStyle:2, title:"30" });
@@ -1550,8 +1568,8 @@ function initCharts(){
     showMarkerDetail(param.time);
   });
   window.addEventListener("resize", function(){
-    if(chart) chart.applyOptions({ width:$("chartMain").clientWidth });
-    if(subChart) subChart.applyOptions({ width:$("chartSub").clientWidth });
+    if(chart) chart.applyOptions({ width:$("chartMain").clientWidth, height:$("chartMain").clientHeight||340 });
+    if(subChart) subChart.applyOptions({ width:$("chartSub").clientWidth, height:$("chartSub").clientHeight||76 });
     requestAnimationFrame(drawStruct);
   });
 }
@@ -1562,8 +1580,10 @@ function drawChart(){
   ema20Series.setData(S.layers.ema? ema(S.candles,20):[]);
   ema50Series.setData(S.layers.ema? ema(S.candles,50):[]);
   volSeries.applyOptions({ visible:S.layers.vol });
-  var showSub = S.layers.rsi||S.layers.macd;
+  var showSub = S.layers.rsi||S.layers.macd||!!S._subIndicator;
   $("chartSub").style.display = showSub? "block":"none";
+  var _wrap=document.querySelector(".chartwrap"); if(_wrap) _wrap.classList.toggle("has-sub", !!showSub);
+  if(chart) requestAnimationFrame(function(){ chart.applyOptions({ width:$("chartMain").clientWidth, height:$("chartMain").clientHeight||340 }); if(subChart&&showSub) subChart.applyOptions({ width:$("chartSub").clientWidth, height:$("chartSub").clientHeight||68 }); });
   if(S.layers.rsi){ rsiSeries.setData(rsiCalc(S.candles)); macdHist.setData([]); macdLine.setData([]); macdSig.setData([]); }
   else if(S.layers.macd){ var m=macdCalc(S.candles); macdHist.setData(m.hist); macdLine.setData(m.line); macdSig.setData(m.sig); rsiSeries.setData([]); }
   chart.timeScale().scrollToRealTime();
@@ -4239,12 +4259,13 @@ function resizeChartToWrap(){
   var wrap=document.querySelector(".chartwrap"); if(!wrap||!chart) return;
   var main=$("chartMain");
   chart.applyOptions({ width:main.clientWidth, height:main.clientHeight||340 });
-  if(subChart) subChart.applyOptions({ width:$("chartSub").clientWidth });
+  if(subChart) subChart.applyOptions({ width:$("chartSub").clientWidth, height:$("chartSub").clientHeight||76 });
   scheduleDraw();
 }
 function setChartFullscreen(on){
   var wrap=document.querySelector(".chartwrap"); if(!wrap) return;
   wrap.classList.toggle("fs",on);
+  document.body.classList.toggle("chart-fs",on);
   if(on){
     showView("chart");
     try{ if(wrap.requestFullscreen) wrap.requestFullscreen().catch(function(){}); }catch(e){}
@@ -4256,7 +4277,7 @@ function setChartFullscreen(on){
 document.addEventListener("fullscreenchange",function(){
   if(!document.fullscreenElement){
     var wrap=document.querySelector(".chartwrap");
-    if(wrap&&wrap.classList.contains("fs")){ wrap.classList.remove("fs"); setTimeout(resizeChartToWrap,60); }
+    if(wrap&&wrap.classList.contains("fs")){ wrap.classList.remove("fs"); document.body.classList.remove("chart-fs"); setTimeout(resizeChartToWrap,60); }
   }
 });
 /* ---- AI 分析页渲染 ---- */
@@ -4553,6 +4574,7 @@ function applyIndicator(id){
       var obv=0; for(var k=1;k<d.length;k++){ obv+=(d[k].close>d[k-1].close?1:d[k].close<d[k-1].close?-1:0)*(Number(d[k].vol)||0);
         vals.push({ time:d[k].time, value:obv }); } }
     $("chartSub").style.display="block";
+    var _w2=document.querySelector(".chartwrap"); if(_w2) _w2.classList.add("has-sub");
     if(rsiSeries){ rsiSeries.setData(vals); if(macdHist){ macdHist.setData([]); macdLine.setData([]); macdSig.setData([]); } }
     S._subIndicator=id;
   } else if(id==="volume"){ aiSetLayer("vol",true); }
