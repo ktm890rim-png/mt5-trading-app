@@ -412,10 +412,10 @@ button,nav.tabs,header{-webkit-touch-callout:none;}
 .charttools .seg{flex-wrap:nowrap;flex:none}
 .charttools .seg button{padding:0 12px;min-height:2.1rem}
 #chartMain{height:calc(55dvh + 68px);min-height:468px}
-.chartwrap.has-sub #chartMain{height:55dvh;min-height:400px}
-#chartSub{display:none}
-#chartSub{height:68px}
+.chartwrap.has-sub #chartMain{height:calc(55dvh + 68px);min-height:468px}
+#chartSub{display:none!important;height:0!important;border:0!important}
 @media(min-width:900px){#chartMain{height:58dvh;min-height:480px}}
+@media(min-width:900px){.chartwrap.has-sub #chartMain{height:58dvh;min-height:480px}}
 .ohlc{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none;padding:6px 10px}
 .ohlc::-webkit-scrollbar{display:none}
 .market-banner{margin:5px 8px;padding:5px 9px;font-size:11px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1787,19 +1787,39 @@ function refreshPosLines(redraw){
   if(!candleSeries) return;
   if(!S.layers.pos || !S.gw.connected){ if(redraw||!S.layers.pos) clearPosLines(); updatePosLegend(); return; }
   clearPosLines();
-  /* 只画两条汇总线：同品种均价线 + 保本线。不逐单画开仓 / SL / TP，也不画挂单线，图面保持干净。
-     均价与保本重合（同向持仓常见）时合并成一条，避免两条线叠在一起互相遮挡。 */
+  function addLine(price,color,title,lineStyle){
+    var value=Number(price);
+    if(!isFinite(value)||value<=0) return;
+    priceLines.push(candleSeries.createPriceLine({price:value,color:color,lineWidth:1,lineStyle:lineStyle,
+      axisLabelVisible:true,title:title+" "+fmt(value)}));
+  }
   var s=chartPosSummary();
+  s.list.forEach(function(p){
+    var ticket="#"+String(p.ticket||"");
+    addLine(p.price_open,"#fbbf24","成本 "+ticket,1);
+    addLine(p.sl,"#ff4d5e","止损风险 "+ticket,0);
+    addLine(p.tp,"#2ee6a8","止盈目标 "+ticket,0);
+  });
   if(s.count && s.avg!==null){
     var avgR=+s.avg.toFixed(2);
     var beR=(s.be!==null)? +s.be.toFixed(2) : null;
     if(beR!==null && Math.abs(beR-avgR)<0.005){
-      priceLines.push(candleSeries.createPriceLine({ price:avgR, color:"#ffb224", lineWidth:1, lineStyle:1, title:"均价·保本 "+fmt(avgR) }));
+      addLine(avgR,"#ffb224","均价·保本",0);
     } else {
-      priceLines.push(candleSeries.createPriceLine({ price:avgR, color:"#ffb224", lineWidth:1, lineStyle:1, title:"均价 "+fmt(avgR) }));
-      if(beR!==null) priceLines.push(candleSeries.createPriceLine({ price:beR, color:"#7dd3fc", lineWidth:1, lineStyle:2, title:"保本 "+fmt(beR) }));
+      addLine(avgR,"#ffb224","加权均价",0);
+      if(beR!==null) addLine(beR,"#7dd3fc","保本",2);
     }
   }
+  S.orders.forEach(function(o){
+    if(!posMatchesChart(o)) return;
+    var type=String(o.type||o.type_name||o.order_type||"").toLowerCase();
+    var state=String(o.state||o.status||"").toLowerCase();
+    if(/filled|executed|cancelled|canceled|rejected|expired|closed|成交|取消|拒绝|过期/.test(state)) return;
+    var pending=/(limit|stop|pending|限价|止损|挂单)/.test(type)||/^(2|3|4|5)$/.test(type)||/(pending|placed|active|挂单|已挂)/.test(state);
+    if(!pending) return;
+    var label=String(o.type||o.type_name||"挂单");
+    addLine(o.price_open||o.price||o.price_current,"#7d90ad","挂单 "+label+" #"+String(o.ticket||""),2);
+  });
   updatePosLegend();
 }
 function updatePosLegend(){
@@ -2169,6 +2189,8 @@ function tickLivePositions(){
   document.querySelectorAll("[data-live-totalprofit]").forEach(function(el){
     if(tp===null){ el.textContent="—"; } else { el.textContent=acctMoney(tp); if(el.classList){ el.classList.toggle("up",tp>=0); el.classList.toggle("down",tp<0); } }
   });
+  updatePosLegend();
+  if(chart&&S.layers.pos) scheduleDraw();
 }
 /* 已平仓成交：只认真正平掉的单。优先用网关 /api/history 的已平仓持仓（开平价、盈亏、开平时间齐全）；
    没有时把 /api/deals 按 position_id 配对（开仓 deal + 平仓 deal），只取有平仓 deal 的那一组。
@@ -3466,13 +3488,7 @@ function aiHandle(raw){
     aiSay("<b>我能直接做的</b>（不用你逐项点）：<ul><li><b>分析</b>：「分析 H1」「多周期分析」——读真实 K 线算 EMA/RSI/MACD/ATR</li><li><b>画图</b>：「画趋势线」「画支撑阻力」「标出 FVG 和订单块」「打信号标记」「清除画线」</li><li><b>操作图表</b>：「切到 H1」「打开 MACD」「关闭成交量」</li><li><b>交易</b>：「给我一个交易计划」「买入 0.01 手」「平掉多单」「改 #单号 止损到 3750」——风控范围内自动执行，改手动单/超范围才问你</li><li><b>写指标</b>：「写一个 RSI 指标」「写 MQL5 的 EMA 20/50 指标」</li><li><b>查数据</b>：「看我的持仓」「账户怎么样」「最近信号」</li></ul>");
     return;
   }
-  /* 兜底：识别不了也按最可能理解（交易计划）先画并回报，不许只回没听懂 */
-  var _ff=(typeof drawForecast==="function")?drawForecast(30,"30分钟"):null;
-  if(_ff){
-    aiSay("我按<b>交易计划</b>理解画的：入场 <b>"+fmt(_ff.entry)+"</b> · 止损 <b>"+fmt(_ff.sl)+"</b> · TP1 <b>"+fmt(_ff.tp1)+"</b>（"+_ff.rr1.toFixed(1)+"R）· TP2 <b>"+fmt(_ff.tp2)+"</b>（"+_ff.rr2.toFixed(1)+"R），Entry/红止损区/绿止盈区已画到图上。依据："+esc(_ff.basis)+"。失效："+(_ff.dir>0?"跌破":"站上")+" "+fmt(_ff.invalid)+" 作废。不对你说一声，我换口径重画。");
-  } else {
-    aiSay("我按<b>交易计划</b>理解，但现在缺现价和 K 线（行情还没拉到），画不出价位——等行情到位或网关/备用源恢复后我立刻画。也可以先说「画支撑阻力」「看我的持仓」。");
-  }
+  aiSay("你问的是「"+esc(t)+"」。我目前是本地规则引擎、未连接大模型；现有规则无法可靠识别这个请求，因此没有替你猜测、画线或生成交易计划。请说明要分析的周期、图上要标的内容或具体价位。");
 }
 /* ---- panel wiring ---- */
 $("aiFab").onclick=function(){
