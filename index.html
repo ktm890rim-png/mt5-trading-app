@@ -6197,6 +6197,255 @@ drawMyMethod=function(){
   return ret;
 };
 })();
+/* ===== K线兜底链 + 热力图 + 空图禁画预判 2026-12-13 =====
+   实测根因：网关连通有 tick 时，/api/candles 顺序试 tf→timeframe→M1聚合，
+   每步 9 秒超时，图表长时间 0 根；切周期 clearFirst 先清空，拉不到就空图，
+   预判还按现价+ATR 画在空图上、价格轴被拉宽。修：网关 6 秒不回就切 Bitget
+   历史 K 线备用并标注，旧 K 线保留到新数据到，0 根不画预判先补数据。 */
+(function(){
+var prevLoadCandles=loadCandles, prevDrawForecast=drawForecast, prevForecastReply=forecastReply,
+    prevHandleHeat=handleNewIntent, prevDrawAiArtHeat=drawAiArt, prevToggleLayer=toggleLayerRow;
+window.__heat={on:false,vp:[],depth:[],src:"",poc:null};
+var _ensureTimer=null,_ensureBusy=false;
+function candleBanner(txt){
+  var wrap=$("chartMainWrap"); if(!wrap) return;
+  var el=$("candleBanner");
+  if(!el){ el=document.createElement("div"); el.id="candleBanner";
+    el.style.cssText="position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:6;background:rgba(20,16,4,.88);color:#ffb224;border:1px solid rgba(255,178,36,.55);border-radius:8px;padding:5px 10px;font-size:12px;white-space:nowrap;pointer-events:none";
+    wrap.appendChild(el); }
+  if(txt){ el.textContent=txt; el.style.display="block"; } else el.style.display="none";
+}
+function fitPriceAxis(){
+  try{
+    if(candleSeries) candleSeries.priceScale().applyOptions({autoScale:true,scaleMargins:{top:0.08,bottom:0.18}});
+    var n=S.candles.length;
+    if(chart&&n>30) chart.timeScale().setVisibleLogicalRange({from:n-62,to:n+7});
+  }catch(e){}
+}
+function applyLoadedCandles(rows,src,tf){
+  if(tf!==S.tf||!rows||rows.length<10) return false;
+  S.candles=rows; S.candleSource=src;
+  candleBanner(src==="bitget"&&S.gw.connected? "网关K线暂无 · 已切 Bitget XAUUSDT 历史K线备用（"+rows.length+"根）" : null);
+  if(src!=="bitget") candleBanner(null);
+  updateSourceUI(); drawChart(); fitPriceAxis();
+  updateOHLC(S.candles[S.candles.length-1]); renderAI(); scheduleDraw();
+  return true;
+}
+function withTimeout(p,ms){ return Promise.race([p,new Promise(function(_,rej){ setTimeout(function(){ rej(new Error("timeout")); },ms); })]); }
+function bitgetHistoryCandles(tf){
+  return bgFetch("/mix/market/candles?symbol="+S.symbol+"&productType=USDT-FUTURES&granularity="+tf+"&limit=220")
+    .then(function(rows){
+      var mapped=(rows||[]).map(function(r){ return {time:Math.floor(Number(r[0])/1000),open:+r[1],high:+r[2],low:+r[3],close:+r[4],vol:+r[5]}; })
+        .filter(function(c){ return c.time&&c.close>0; }).sort(function(a,b){ return a.time-b.time; });
+      return normalizeCandlesToTF(mapped,tf)||mapped;
+    });
+}
+function ensureCandles(){
+  if(_ensureBusy) return _ensureBusy;
+  var tf=S.tf;
+  if(S.candles.length<60) candleBanner("K线正在拉取…当前 "+S.candles.length+" 根，拉满自动画图");
+  var brokerTry=(S.gw.connected&&TF_TO_BROKER[tf]&&S.symbol==="XAUUSDT")
+    ? withTimeout(fetchBrokerCandles(),6000).then(function(res){ return applyLoadedCandles(res.rows,res.agg?"broker-agg":"broker",tf); })
+    : Promise.resolve(false);
+  _ensureBusy=brokerTry.catch(function(){ return false; }).then(function(ok){
+    if(ok) return true;
+    /* 网关有 tick 无 K 线 / 超时：立刻切 Bitget 历史 K 线备用，绝不空图 */
+    return bitgetHistoryCandles(tf).then(function(rows){ return applyLoadedCandles(rows,"bitget",tf); });
+  }).catch(function(){ return false; }).then(function(ok){
+    _ensureBusy=null;
+    if(!ok){
+      candleBanner("K线拉取失败（网关/Bitget备用均无响应）· 5秒后自动重试");
+      if(_ensureTimer) clearTimeout(_ensureTimer);
+      _ensureTimer=setTimeout(function(){ ensureCandles(); },5000);
+    }
+    return ok;
+  });
+  return _ensureBusy;
+}
+window.__ensureCandles=ensureCandles;
+loadCandles=function(opts){
+  /* 不再 clearFirst 清空：旧 K 线保留到新数据到，拉不到也不空图 */
+  return ensureCandles();
+};
+/* 0 根/不足 60 根：不画预判计划图，先补数据，拉满自动画 */
+drawForecast=function(m,label,bars){
+  if(S.candles.length<60){
+    aiSay("K线还没拉满（当前 "+S.candles.length+" 根真实K线），先补数据，拉满自动按你说的画——不在空图上画预判。");
+    ensureCandles().then(function(ok){
+      if(ok&&S.candles.length>=60) prevDrawForecast(m,label,bars);
+      else aiSay("K线还没拉到，正在自动重试（网关优先、Bitget备用），数据一到自动画。");
+    });
+    return null;
+  }
+  return prevDrawForecast(m,label,bars);
+};
+forecastReply=function(f,prefix){
+  if(!f&&S.candles.length<60){
+    aiSay((prefix||"")+"K线还没拉满（当前 "+S.candles.length+" 根），先补数据再画计划，不在空图上画。");
+    ensureCandles().then(function(ok){ if(ok&&S.candles.length>=60) prevForecastReply(prevDrawForecast(30,"30分钟"),prefix); });
+    return;
+  }
+  return prevForecastReply(f,prefix);
+};
+/* ---- 热力图：成交量分布热力带 + Bitget XAUUSDT 订单簿深度热力 ---- */
+function volumeProfileHeat(candles,bins){
+  bins=Math.max(4,Math.min(60,Math.floor(Number(bins))||24));
+  var data=[],min=Infinity,max=-Infinity;
+  (candles||[]).forEach(function(c){
+    var low=Number(c.low),high=Number(c.high),vol=Number(c.vol);
+    if(!isFinite(low)||!isFinite(high)||!isFinite(vol)||high<low||vol<0) return;
+    data.push({low:low,high:high,vol:vol});
+    if(low<min)min=low; if(high>max)max=high;
+  });
+  if(!data.length) return [];
+  if(min===max){ var tv=data.reduce(function(s,c){return s+c.vol;},0); return [{top:max,bot:min,vol:tv,ratio:tv>0?1:0}]; }
+  var width=(max-min)/bins,result=[],i;
+  for(i=0;i<bins;i++) result.push({top:i===bins-1?max:min+(i+1)*width,bot:min+i*width,vol:0,ratio:0});
+  data.forEach(function(c){
+    if(c.high===c.low){
+      var idx=Math.max(0,Math.min(bins-1,Math.floor((c.low-min)/width)));
+      result[idx].vol+=c.vol; return;
+    }
+    var start=Math.max(0,Math.floor((c.low-min)/width)),end=Math.min(bins-1,Math.floor((c.high-min)/width));
+    for(var j=start;j<=end;j++){
+      var overlap=Math.max(0,Math.min(c.high,result[j].top)-Math.max(c.low,result[j].bot));
+      result[j].vol+=c.vol*(overlap/(c.high-c.low));
+    }
+  });
+  var maxVol=result.reduce(function(m,b){return Math.max(m,b.vol);},0);
+  result.forEach(function(b){ b.ratio=maxVol>0?b.vol/maxVol:0; });
+  return result;
+}
+function depthHeat(asks,bids,binSize){
+  binSize=Number(binSize); if(!isFinite(binSize)||binSize<=0) return [];
+  var buckets={};
+  function agg(levels,side){
+    (levels||[]).forEach(function(lv){
+      if(!lv||lv.length<2) return;
+      var price=Number(lv[0]),size=Number(lv[1]);
+      if(!isFinite(price)||!isFinite(size)||price<=0||size<0) return;
+      var idx=Math.floor(price/binSize);
+      if(!buckets[idx]) buckets[idx]={price:idx*binSize,bidVol:0,askVol:0,total:0,ratio:0};
+      buckets[idx][side]+=size; buckets[idx].total+=size;
+    });
+  }
+  agg(asks,"askVol"); agg(bids,"bidVol");
+  var result=Object.keys(buckets).map(function(k){return buckets[k];}).sort(function(a,b){return a.price-b.price;});
+  var maxTotal=result.reduce(function(m,b){return Math.max(m,b.total);},0);
+  result.forEach(function(b){ b.ratio=maxTotal>0?b.total/maxTotal:0; });
+  return result;
+}
+window.__volumeProfileHeat=volumeProfileHeat; window.__depthHeat=depthHeat;
+function heatColor(ratio,alpha){
+  /* 蓝→青→黄→红 热力色阶 */
+  var stops=[[43,108,255],[23,216,178],[255,214,64],[255,45,80]];
+  var x=Math.max(0,Math.min(1,ratio))*3,i=Math.min(2,Math.floor(x)),f=x-i;
+  var c=stops[i].map(function(v,k){ return Math.round(v+(stops[i+1][k]-v)*f); });
+  return "rgba("+c[0]+","+c[1]+","+c[2]+","+alpha+")";
+}
+function drawHeatmap(){
+  function render(depth,depthSrc){
+    var vp=volumeProfileHeat(S.candles.slice(-220),24);
+    if(!vp.length) return null;
+    var poc=vp.reduce(function(m,b){return b.vol>m.vol?b:m;},vp[0]);
+    window.__heat={on:true,vp:vp,depth:depth||[],src:depthSrc||"",poc:poc};
+    scheduleDraw();
+    return window.__heat;
+  }
+  if(S.candles.length<10){
+    aiSay("K线还没拉到（当前 "+S.candles.length+" 根），热力图要按真实K线成交量算，先补数据，拉满自动画热力图。");
+    return ensureCandles().then(function(ok){
+      if(ok&&S.candles.length>=10){ var h=drawHeatmap(); return h; }
+      aiSay("K线还没拉到，热力图先不画假的，数据一到再说「画热力图」。");
+      return null;
+    });
+  }
+  return bgFetch("/mix/market/orderbook?symbol=XAUUSDT&productType=USDT-FUTURES&limit=100")
+    .then(function(d){
+      var bin=0.5;
+      return render(depthHeat(d&&d.asks,d&&d.bids,bin),"Bitget XAUUSDT 订单簿深度");
+    })
+    .catch(function(){ return render([],"订单簿深度拉取失败，仅成交量分布"); });
+}
+window.__drawHeatmap=drawHeatmap;
+drawAiArt=function(ctx,W,H){
+  prevDrawAiArtHeat(ctx,W,H);
+  var heat=window.__heat;
+  if(!heat||!heat.on||!candleSeries) return;
+  ctx.save();
+  /* 成交量分布热力带：左侧横条，越热越长越红 */
+  heat.vp.forEach(function(b){
+    var yTop=candleSeries.priceToCoordinate(b.top),yBot=candleSeries.priceToCoordinate(b.bot);
+    if(yTop===null||yBot===null) return;
+    var h=Math.max(2,Math.abs(yBot-yTop)-1),w=Math.max(4,b.ratio*W*0.34);
+    ctx.fillStyle=heatColor(b.ratio,0.16+0.5*b.ratio);
+    ctx.fillRect(0,Math.min(yTop,yBot),w,h);
+  });
+  if(heat.poc){
+    var yPoc=candleSeries.priceToCoordinate((heat.poc.top+heat.poc.bot)/2);
+    if(yPoc!==null){
+      ctx.fillStyle="#ffd640"; ctx.font="bold 11px sans-serif";
+      ctx.fillText("POC 成交最密 "+fmt((heat.poc.top+heat.poc.bot)/2),6,Math.max(12,yPoc-3));
+    }
+  }
+  /* 订单簿深度热力：右侧横条，买盘绿、卖盘红，越厚越亮 */
+  (heat.depth||[]).forEach(function(b){
+    var y=candleSeries.priceToCoordinate(b.price);
+    if(y===null) return;
+    var w=Math.max(3,b.ratio*W*0.26);
+    if(b.bidVol>0){ ctx.fillStyle="rgba(46,230,168,"+(0.15+0.55*b.ratio)+")"; ctx.fillRect(W-w,y-2,w,4); }
+    if(b.askVol>0){ ctx.fillStyle="rgba(255,45,80,"+(0.15+0.55*b.ratio)+")"; ctx.fillRect(W-w,y+2,w,4); }
+  });
+  ctx.fillStyle="rgba(230,238,250,.85)"; ctx.font="11px sans-serif";
+  ctx.fillText("热力图：左=成交量分布（"+S.candles.length+"根K线） 右=Bitget XAUUSDT深度",6,14);
+  ctx.restore();
+};
+/* 大白话「热力图」意图 */
+handleNewIntent=function(raw){
+  var t=String(raw||"");
+  if(/热力图|热地图|热力|heatmap/i.test(t)){
+    _intentSaid=true; aiUserSay(raw);
+    if(/关|去掉|取消|不要/.test(t)){
+      window.__heat.on=false; scheduleDraw();
+      aiSay("热力图已关。");
+      return true;
+    }
+    Promise.resolve(drawHeatmap()).then(function(h){
+      if(!h) return;
+      aiSay("<b>热力图已画</b>：黄金现货没有清算热力，我画的是两种真实热力——左边<b>成交量分布热力带</b>（按当前 "+S.candles.length+" 根真实K线成交量算，越红越长成交越密，黄色 POC "+fmt((h.poc.top+h.poc.bot)/2)+" 是成交最密价位）；右边<b>订单簿深度热力</b>（"+esc(h.src||"Bitget XAUUSDT 订单簿")+"，绿=买盘挂单、红=卖盘挂单，越亮挂单越厚）。说「关热力图」可去掉。");
+    });
+    return true;
+  }
+  return prevHandleHeat(raw);
+};
+/* 图层面板：清算热力/挂单热力改真实热力图层 */
+try{
+  LAYER_DEFS.forEach(function(l){
+    if(l.id==="liqheat"){ l.name="成交量热力"; delete l.na; l.real=true; }
+    if(l.id==="orderheat"){ l.name="深度热力图"; delete l.na; l.real=true; }
+  });
+  renderLayerPanel();
+}catch(e){}
+toggleLayerRow=function(id){
+  if(id==="liqheat"||id==="orderheat"){
+    if(window.__heat.on){ window.__heat.on=false; scheduleDraw(); toast("热力图已关闭","",""); }
+    else Promise.resolve(drawHeatmap()).then(function(h){ if(h) toast("热力图已打开","左成交量分布热力带，右 Bitget XAUUSDT 深度热力。","ok"); });
+    return;
+  }
+  return prevToggleLayer(id);
+};
+var prevUpdateSourceUI=updateSourceUI;
+updateSourceUI=function(){ var r=prevUpdateSourceUI();
+  if(S.gw.connected&&S.candleSource==="bitget"){ var note=$("srcNote");
+    if(note) note.innerHTML='行情源：<b style="color:var(--amber)">Bitget XAUUSDT 历史K线（备用）</b> — 网关已连接、报价为交易商 XAUUSD.c，但网关 K 线接口暂无数据，图表 K 线自动切 Bitget 历史 K 线备用（'+S.candles.length+'根），网关 K 线恢复后自动切回交易商。持仓线全套显示（均价／保本常显，逐单线可开关）。'; }
+  return r; };
+var prevShowView=showView;
+showView=function(v){ var r=prevShowView(v); if(v==="chart"){ setTimeout(fitPriceAxis,60); setTimeout(fitPriceAxis,350); } return r; };
+/* 进图先补 K 线：网关连通但 0 根时立即兜底，不等 30 秒轮询 */
+if(S.candles.length<60) ensureCandles();
+setInterval(function(){ if(S.candles.length<60) ensureCandles(); },8000);
+})();
+
 </script>
 
 </body>
