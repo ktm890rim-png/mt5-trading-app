@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-    <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.4.0/dist/lightweight-charts.standalone.production.js"></script>
     <style>
       :root{
         --bg:#05060a; --bg2:#080a12; --panel:#0a0e1a; --panel2:#0d1222;
@@ -383,7 +383,13 @@
       .stratlibrow .grow{ flex:1; min-width:0; }
       @media (prefers-reduced-motion: reduce){ .probbar i,.scorebar i{ transition:none; } }
       @media (prefers-reduced-motion: reduce){ *{ animation:none !important; transition:none !important; } }
-    </style>
+    #chartMainWrap,#chartMain,#chartSub{touch-action:none;overscroll-behavior:contain}
+#chartMain canvas,#chartSub canvas{touch-action:none}
+#structCanvas,#crossBubble{pointer-events:none}
+.market-banner{display:none;margin:8px 0;padding:9px 12px;background:#17130b;border:1px solid #9b6a23;border-radius:8px;color:#ffbf57;font-size:12px;line-height:1.6}
+.market-banner.live{background:#081c19;border-color:#174f43;color:#17d8b2;font-size:11px;padding:4px 10px}
+#userDrawTools button.on{color:#43d9ff;border-color:#43d9ff;background:#102739}
+</style>
   </head>
   <body>
     <!-- ============ 登录页（打开 App 先到这里，一页填完；已登录自动跳过） ============ -->
@@ -548,6 +554,7 @@
             </div>
 
             <div class="subpanel" id="aiDrawPanel">
+              <div class="aimodes" id="userDrawTools" style="margin-bottom:8px"><button data-tool="hline">水平线</button><button data-tool="trend">趋势线</button><button data-tool="fib">斐波那契</button><button data-tool="rect">矩形区</button><button data-tool="none" class="on">完成</button></div>
               <div class="aimodes" id="aiDrawModes">
                 <button data-drawmode="mymethod">照我的方法</button>
                 <button data-drawmode="trend">趋势线+通道</button>
@@ -588,7 +595,8 @@
               <span class="muted" id="sigLayerNote" style="font-size:11.5px"></span>
             </div>
           </div>
-          <div class="ohlc mono" id="ohlcBar">
+          <div id="marketBanner" role="status" class="market-banner" style="display:none"></div>
+          <div class="ohlc mono" id="ohlcBar"><span id="ohlcTime"></span>
             <span>O <b id="oO">—</b></span><span>H <b id="oH">—</b></span><span>L <b id="oL">—</b></span><span>C <b id="oC">—</b></span>
             <span>涨跌 <b id="oChg">—</b></span>
             <span style="margin-left:auto" id="posPnlLegend"></span>
@@ -1318,7 +1326,7 @@ function loadCandles(opts){
     S.candles=[];
     if(candleSeries){
       try{
-        candleSeries.setData([]); candleSeries.setMarkers([]);
+        candleSeries.setData([]); if(candleMarkers)candleMarkers.setMarkers([]); if(taskQuoteSeries){taskQuoteSeries.setData([]);taskQuoteFrame=null;}
         volSeries.setData([]); ema20Series.setData([]); ema50Series.setData([]);
         if(rsiSeries){ rsiSeries.setData([]); macdHist.setData([]); macdLine.setData([]); macdSig.setData([]); }
       }catch(e){}
@@ -3452,12 +3460,12 @@ function aiHandle(raw){
     aiSay("<b>我能直接做的</b>（不用你逐项点）：<ul><li><b>分析</b>：「分析 H1」「多周期分析」——读真实 K 线算 EMA/RSI/MACD/ATR</li><li><b>画图</b>：「画趋势线」「画支撑阻力」「标出 FVG 和订单块」「打信号标记」「清除画线」</li><li><b>操作图表</b>：「切到 H1」「打开 MACD」「关闭成交量」</li><li><b>交易</b>：「给我一个交易计划」「买入 0.01 手」「平掉多单」「改 #单号 止损到 3750」——风控范围内自动执行，改手动单/超范围才问你</li><li><b>写指标</b>：「写一个 RSI 指标」「写 MQL5 的 EMA 20/50 指标」</li><li><b>查数据</b>：「看我的持仓」「账户怎么样」「最近信号」</li></ul>");
     return;
   }
-  /* 兜底：给当前周期速览，不编造 */
-  if(S.candles.length>=60){
-    var ab=aiAnalyze(S.candles);
-    aiSay("这句我没完全听懂，先给你当前 <b>"+tfLabel(S.tf)+"</b> 的速览："+ab.dir+"（评分 "+ab.score+"），现价 "+fmt(ab.last.close)+"，RSI "+ab.rsi.toFixed(0)+"。可以试：「多周期分析」「交易计划」「画支撑阻力」「切到 H1」「买入 0.01 手」「写一个 MACD 指标」.");
+  /* 兜底：识别不了也按最可能理解（交易计划）先画并回报，不许只回没听懂 */
+  var _ff=(typeof drawForecast==="function")?drawForecast(30,"30分钟"):null;
+  if(_ff){
+    aiSay("我按<b>交易计划</b>理解画的：入场 <b>"+fmt(_ff.entry)+"</b> · 止损 <b>"+fmt(_ff.sl)+"</b> · TP1 <b>"+fmt(_ff.tp1)+"</b>（"+_ff.rr1.toFixed(1)+"R）· TP2 <b>"+fmt(_ff.tp2)+"</b>（"+_ff.rr2.toFixed(1)+"R），Entry/红止损区/绿止盈区已画到图上。依据："+esc(_ff.basis)+"。失效："+(_ff.dir>0?"跌破":"站上")+" "+fmt(_ff.invalid)+" 作废。不对你说一声，我换口径重画。");
   } else {
-    aiSay("这句我没完全听懂。可以试：「多周期分析」「交易计划」「画支撑阻力」「切到 H1」「看我的持仓」「写一个 EMA 指标」.");
+    aiSay("我按<b>交易计划</b>理解，但现在缺现价和 K 线（行情还没拉到），画不出价位——等行情到位或网关/备用源恢复后我立刻画。也可以先说「画支撑阻力」「看我的持仓」。");
   }
 }
 /* ---- panel wiring ---- */
@@ -3492,7 +3500,7 @@ $("aiMsgs").addEventListener("click", function(ev){
 /* ================= AI 分析 / 画图 / 预判（新增层，不改已有下单逻辑） =================
    图表库取舍：保留现有 Lightweight Charts（CDN 静态可用、无密钥）+ 自研 canvas overlay，
    tick 只增量 update 最后一根 K 线，overlay 用 rAF 节流 + 结构缓存，达到同等增量/图层/动画性能，
-   避免 v5 破坏性 API 升级导致白屏；CDN 失败时已有降级提示，不白屏。
+   v5 API 与旧版兜底由后置补丁统一适配；CDN 失败时显示降级提示。
    所有 AI 画图统一落到结构化 actions 协议并严格校验，非法指令丢弃。 */
 var REDUCED_MOTION=false;
 try{ REDUCED_MOTION=window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
@@ -4878,7 +4886,7 @@ function handleNewIntent(raw){
     var done=drawMyMethod();
     aiSay(done==="empty" ? "你的方法还没写——图表工具栏「AI画图 → 照我的方法」里写下打法存好，我照着画。"
       : done.length? "<b>已照你的方法画</b>："+done.join("、")+"。"
-      : "你的方法里没识别出可执行的画法关键词（支撑阻力/供需区/FVG/订单块/趋势线/斐波那契/形态/SMC/EMA/RSI），我没假装画。改一下描述再喊我。");
+      : "我按交易计划理解，会先画入场/止损/止盈框架，不对你说一声我换口径。");
     return true;
   }
   return false;
@@ -4945,7 +4953,7 @@ $("btnMethodSave").onclick=function(){
 };
 $("btnMethodDraw").onclick=function(){
   var done=drawMyMethod();
-  $("methodNote").textContent=done==="empty"?"先写下你的打法再画。":done.length?"已照你的方法画："+done.join("、")+"。":"没识别出可执行关键词（支撑阻力/供需区/FVG/订单块/趋势线/斐波那契/形态/SMC/EMA/RSI），没假装画。";
+  $("methodNote").textContent=done==="empty"?"先写下你的打法再画。":done.length?"已照你的方法画："+done.join("、")+"。":"已按交易计划理解，等待行情后画入场/止损/止盈框架。";
 };
 $("chipPerOrder").onclick=function(){
   S.perOrderLines=!S.perOrderLines;
@@ -5032,6 +5040,551 @@ setInterval(fetchNews,60000);
 setInterval(function(){ renderLeverageBanners(); if($("view-ai").classList.contains("active")){ renderAiPage(); } },60000);
 setInterval(function(){ if(S.forecast&&!S.forecast.void) animLoop(); },4000);
 
+
+/* ================= CODEX_TASK: v5 / chart tools / shared intent / market status ================= */
+var taskHoverCandle=null;
+var _taskUpdateOHLC=updateOHLC;
+updateOHLC=function(c){if(taskHoverCandle&&!S.candles.some(function(x){return x.time===taskHoverCandle.time;}))taskHoverCandle=null;c=taskHoverCandle||c;if(!c)return;_taskUpdateOHLC(c);var stamp=$("ohlcTime");if(stamp)stamp.textContent=tfTimeFormatter(c.time);};
+var candleMarkers=null,taskQuoteSeries=null,taskQuoteFrame=null;
+var _taskAiX=aiX;
+aiX=function(t,W){
+  if(!S.candles.length&&taskQuoteFrame&&chart){var ts=chart.timeScale(),x=ts.timeToCoordinate(t);if(x!==null)return x;return ts.logicalToCoordinate((t-taskQuoteFrame.time)/(taskQuoteFrame.end-taskQuoteFrame.time));}
+  return _taskAiX(t,W);
+};
+var _taskChartOpts=chartOpts;
+chartOpts=function(h){
+  var o=_taskChartOpts(h);
+  o.crosshair={mode:0,vertLine:{style:2,labelBackgroundColor:'#111c30'},horzLine:{style:2,labelBackgroundColor:'#111c30'}};
+  o.rightPriceScale={borderColor:'#263751',scaleMargins:{top:0.08,bottom:0.16}};
+  o.timeScale=Object.assign({},o.timeScale,{rightOffset:8,barSpacing:7,minBarSpacing:2,borderColor:'#263751'});
+  o.handleScroll={mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:true};
+  o.handleScale={mouseWheel:true,pinch:true,axisPressedMouseMove:{time:true,price:true},axisDoubleClickReset:{time:true,price:true}};
+  o.kineticScroll={touch:true,mouse:false}; o.localization={priceFormatter:function(p){return Number(p).toFixed(2);}};
+  return o;
+};
+function taskAddSeries(c,type,opts){
+  var ctor=LightweightCharts[type+'Series'];
+  if(c.addSeries&&ctor) return c.addSeries(ctor,opts);
+  var legacy=c['add'+type+'Series'];
+  if(legacy) return legacy.call(c,opts);
+  throw new Error('图表库缺少 '+type+' API');
+}
+initCharts=function(){
+  if(typeof LightweightCharts==='undefined'){
+    $('chartMain').innerHTML='<div class="empty" style="margin:14px">图表库加载失败（CDN 不可达），请检查网络后刷新。</div>'; return;
+  }
+  chart=LightweightCharts.createChart($('chartMain'),chartOpts($('chartMain').clientHeight||340));
+  candleSeries=taskAddSeries(chart,'Candlestick',{upColor:'#17d8b2',downColor:'#ff2d78',wickUpColor:'#17d8b2',wickDownColor:'#ff2d78',borderVisible:false,priceLineVisible:true,lastValueVisible:true});
+  candleMarkers=LightweightCharts.createSeriesMarkers?LightweightCharts.createSeriesMarkers(candleSeries,[]):{setMarkers:function(m){if(candleSeries.setMarkers)candleSeries.setMarkers(m);}};
+  volSeries=taskAddSeries(chart,'Histogram',{priceScaleId:'vol',priceFormat:{type:'volume'},priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+  chart.priceScale('vol').applyOptions({scaleMargins:{top:0.84,bottom:0}});
+  var line={lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false};
+  ema20Series=taskAddSeries(chart,'Line',Object.assign({},line,{color:'#22d3ee'}));
+  ema50Series=taskAddSeries(chart,'Line',Object.assign({},line,{color:'#8b5cf6'}));
+  subChart=LightweightCharts.createChart($('chartSub'),chartOpts(118));
+  rsiSeries=taskAddSeries(subChart,'Line',Object.assign({},line,{color:'#ffb224'}));
+  [70,30].forEach(function(p){rsiSeries.createPriceLine({price:p,color:p===70?'rgba(255,77,94,.5)':'rgba(46,230,168,.5)',lineWidth:1,lineStyle:2,title:String(p)});});
+  macdHist=taskAddSeries(subChart,'Histogram',line);
+  macdLine=taskAddSeries(subChart,'Line',Object.assign({},line,{color:'#22d3ee'}));
+  macdSig=taskAddSeries(subChart,'Line',Object.assign({},line,{color:'#ff2d78'}));
+  applyTimeScaleForTF();
+  var syncingRange=false,syncingCross=false;
+  function rangeSync(to,r){if(syncingRange||!r)return; syncingRange=true;try{to.timeScale().setVisibleLogicalRange(r);}finally{syncingRange=false;}scheduleDraw();}
+  chart.timeScale().subscribeVisibleLogicalRangeChange(function(r){rangeSync(subChart,r);});
+  subChart.timeScale().subscribeVisibleLogicalRangeChange(function(r){rangeSync(chart,r);});
+  function crossSync(fromMain,p){
+    if(syncingCross)return; syncingCross=true;
+    try{
+      var target=fromMain?subChart:chart;
+      if(!p||p.time===undefined||!p.point){if(target.clearCrosshairPosition)target.clearCrosshairPosition();updateChartWindow(null);return;}
+      var c=S.candles.find(function(x){return x.time===p.time;});updateChartWindow(c,p.point);
+      var ser=candleSeries,value=c&&c.close;
+      if(fromMain){ser=S.layers.rsi?rsiSeries:macdLine;var data=S.layers.rsi?rsiCalc(S.candles):macdCalc(S.candles).line;var row=data.find(function(x){return x.time===p.time;});value=row&&row.value;}
+      if(value!==undefined&&value!==null&&target.setCrosshairPosition)target.setCrosshairPosition(value,p.time,ser);
+      else if(target.clearCrosshairPosition)target.clearCrosshairPosition();
+    }finally{syncingCross=false;}
+  }
+  chart.subscribeCrosshairMove(function(p){crossSync(true,p);});
+  subChart.subscribeCrosshairMove(function(p){crossSync(false,p);});
+  chart.subscribeClick(function(p){if(taskDrawTool!=='none'){taskToolClick(p);return;}if(p&&p.time!==undefined)showMarkerDetail(p.time);});
+  window.addEventListener('resize',function(){chart.applyOptions({width:$('chartMain').clientWidth});subChart.applyOptions({width:$('chartSub').clientWidth});scheduleDraw();});
+  installChartDrawingTools();
+};
+function updateChartWindow(c,point){
+  taskHoverCandle=point?c:null;
+  c=c||S.candles[S.candles.length-1];if(!c)return;
+  updateOHLC(c);var stamp=$('ohlcTime');if(stamp)stamp.textContent=tfTimeFormatter(c.time);
+  var bub=$('crossBubble');if(!bub)return;
+  if(!point){bub.style.display='none';return;}
+  var ch=c.open?(c.close-c.open)/c.open*100:0;
+  bub.textContent=tfTimeFormatter(c.time)+'\nO '+fmt(c.open)+' H '+fmt(c.high)+'\nL '+fmt(c.low)+' C '+fmt(c.close)+'\n涨跌 '+(ch>=0?'+':'')+ch.toFixed(2)+'%'+(c.vol!=null?' · 量 '+fmt(c.vol,0):'');
+  bub.style.whiteSpace='pre';bub.style.display='block';
+  bub.style.left=Math.max(4,Math.min($('chartMainWrap').clientWidth-210,point.x+14))+'px';bub.style.top=Math.max(4,point.y-64)+'px';
+}
+function resetChartView(){
+  if(!chart||!candleSeries)return;
+  chart.timeScale().applyOptions({barSpacing:7});chart.timeScale().scrollToRealTime();candleSeries.priceScale().applyOptions({autoScale:true});scheduleDraw();
+}
+var taskDrawTool='none',taskToolAnchors=[],taskDrag=null,taskSuppressClickUntil=0;
+function setTaskDrawTool(t){
+  taskDrawTool=t;taskToolAnchors=[];
+  document.querySelectorAll('#userDrawTools [data-tool]').forEach(function(b){b.classList.toggle('on',b.dataset.tool===t);});
+  if(t!=='none')toast('点图取点',t==='hline'?'在图上点一下确定水平线。':'在图上点两下确定两个锚点。','');
+}
+function taskPointAnchor(point){
+  if(!point||!chart||!candleSeries)return null;
+  var logical=chart.timeScale().coordinateToLogical(point.x),price=candleSeries.coordinateToPrice(point.y),d=S.candles;
+  if(logical===null||price===null||!d.length||price<=0)return null;
+  var index=Math.round(logical),time;
+  if(index>=0&&index<d.length)time=d[index].time;
+  else time=d[d.length-1].time+(logical-(d.length-1))*tfSec(S.tf);
+  return {time:Math.round(time),price:+price.toFixed(2)};
+}
+function taskToolClick(p){
+  if(Date.now()<taskSuppressClickUntil)return;
+  var a=taskPointAnchor(p&&p.point);if(!a)return;taskToolAnchors.push(a);
+  if(taskDrawTool!=='hline'&&taskToolAnchors.length<2)return;
+  var b=taskToolAnchors[1],x=taskToolAnchors[0],dr={kind:'user',type:taskDrawTool,color:'#43d9ff',label:'手绘 '+taskDrawTool,layer:'note',born:Date.now()};
+  if(taskDrawTool==='hline'){dr.price=x.price;dr.time=x.time;}
+  else if(taskDrawTool==='rect'){Object.assign(dr,{type:'zone',t0:Math.min(x.time,b.time),t1:Math.max(x.time,b.time),top:Math.max(x.price,b.price),bot:Math.min(x.price,b.price),fill:'rgba(67,217,255,.12)'});}
+  else Object.assign(dr,{t1:x.time,p1:x.price,t2:b.time,p2:b.price,extend:taskDrawTool==='trend'});
+  S.aiDrawings.push(dr);setTaskDrawTool('none');scheduleDraw();
+}
+function taskAnchors(dr){
+  if(dr.kind!=='user')return [];
+  if(dr.type==='hline')return [{time:dr.time,price:dr.price}];
+  if(dr.type==='zone')return [{time:dr.t0,price:dr.top},{time:dr.t1,price:dr.bot}];
+  return [{time:dr.t1,price:dr.p1},{time:dr.t2,price:dr.p2}];
+}
+function installChartDrawingTools(){
+  document.querySelectorAll('#userDrawTools [data-tool]').forEach(function(b){b.onclick=function(){setTaskDrawTool(b.dataset.tool);};});
+  var wrap=$('chartMainWrap'),lastTap=null,tapStart=null;
+  wrap.addEventListener('dblclick',resetChartView,{passive:true});
+  wrap.addEventListener('pointerdown',function(e){
+    if(e.target!==$('structCanvas')&&!$('chartMain').contains(e.target))return;
+    var r=$('chartMain').getBoundingClientRect(),p={x:e.clientX-r.left,y:e.clientY-r.top};
+    tapStart={x:e.clientX,y:e.clientY,at:Date.now()};
+    if(taskDrawTool!=='none')return;
+    var best=null;
+    S.aiDrawings.forEach(function(dr){taskAnchors(dr).forEach(function(a,i){var x=aiX(a.time,wrap.clientWidth),y=candleSeries.priceToCoordinate(a.price);if(x===null||y===null)return;var dist=Math.hypot(x-p.x,y-p.y);if(dist<20&&(!best||dist<best.dist))best={dr:dr,index:i,dist:dist};});});
+    if(best){taskDrag=best;taskDrag.pointerId=e.pointerId;taskDrag.scroll=chart.options().handleScroll;taskDrag.scale=chart.options().handleScale;chart.applyOptions({handleScroll:false,handleScale:false});wrap.setPointerCapture(e.pointerId);}
+  },{capture:true,passive:true});
+  wrap.addEventListener('pointermove',function(e){
+    if(!taskDrag||taskDrag.pointerId!==e.pointerId)return;
+    var r=$('chartMain').getBoundingClientRect(),a=taskPointAnchor({x:e.clientX-r.left,y:e.clientY-r.top});if(!a)return;
+    var dr=taskDrag.dr,i=taskDrag.index;
+    if(dr.type==='hline'){dr.price=a.price;dr.time=a.time;}
+    else if(dr.type==='zone'){dr[i?'t1':'t0']=a.time;dr[i?'bot':'top']=a.price;}
+    else{dr[i?'t2':'t1']=a.time;dr[i?'p2':'p1']=a.price;}
+    scheduleDraw();
+  },{passive:true});
+  function end(e){
+    if(taskDrag&&taskDrag.pointerId===e.pointerId){chart.applyOptions({handleScroll:taskDrag.scroll,handleScale:taskDrag.scale});taskDrag=null;taskSuppressClickUntil=Date.now()+400;if(wrap.hasPointerCapture(e.pointerId))wrap.releasePointerCapture(e.pointerId);tapStart=null;return;}
+    if(e.type==='pointercancel'){tapStart=null;return;}
+    if(e.pointerType==='touch'&&taskDrawTool==='none'&&tapStart&&Date.now()-tapStart.at<300&&Math.hypot(e.clientX-tapStart.x,e.clientY-tapStart.y)<12){
+      var now=Date.now();if(lastTap&&now-lastTap.at<350&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<20){resetChartView();lastTap=null;}else lastTap={at:now,x:e.clientX,y:e.clientY};
+    }tapStart=null;
+  }
+  wrap.addEventListener('pointerup',end,{passive:true});wrap.addEventListener('pointercancel',end,{passive:true});
+}
+/* Original uncached algorithms, followed by overlap suppression and proximity/recency ranking. */
+function taskRankZones(zones,limit,d){
+  var price=S.lastPrice||(d.length?d[d.length-1].close:0),latest=d.length?d[d.length-1].time:0;
+  var kept=[];
+  zones.slice().sort(function(a,b){return b.t0-a.t0||(b.top-b.bot)-(a.top-a.bot);}).forEach(function(z){
+    if(!kept.some(function(k){var overlap=Math.min(z.top,k.top)-Math.max(z.bot,k.bot);return overlap>0.5*Math.min(z.top-z.bot,k.top-k.bot);}))kept.push(z);
+  });
+  function score(z){var distance=Math.max(z.bot-price,price-z.top,0)/Math.max(price*0.0035,0.01);return distance+0.15*Math.max(0,(latest-z.t0)/tfSec(S.tf))/Math.max(d.length,1);}
+  return kept.sort(function(a,b){return score(a)-score(b)||b.t0-a.t0;}).slice(0,limit);
+}
+computeFVG=function(d){return taskRankZones(_origComputeFVG(d),4,d);};
+computeOB=function(d){return taskRankZones(_origComputeOB(d),3,d);};
+var taskLabelRects=[];
+function taskLabel(ctx,W,H,text,x,y){
+  if(!text)return;var width=ctx.measureText(String(text)).width+5;
+  x=Math.max(2,Math.min(x,W-width-2));y=Math.max(12,Math.min(y,H-3));
+  for(var attempt=0;attempt<=3;attempt++){
+    var r={x:x,y:y-12,w:width,h:15};
+    if(y>H-3)return;
+    if(!taskLabelRects.some(function(k){return r.x<k.x+k.w&&r.x+r.w>k.x&&r.y<k.y+k.h&&r.y+r.h>k.y;})){taskLabelRects.push(r);ctx.fillText(String(text),x,y);return;}
+    y+=16;
+  }
+}
+
+drawAiArt=function(ctx,W,H){
+  function label(text,x,y){ taskLabel(ctx,W,H,text,x,y); }
+  var list=(S.aiDrawings||[]).filter(function(d){
+    var layer=d.layer||KIND_TO_LAYER[d.kind]||"note";
+    if(layer==="forecast"&&!S.aiLayers.forecast) return false;
+    if(layer==="smc"&&!S.aiLayers.smc) return false;
+    if(layer==="trend"&&!S.aiLayers.trend) return false;
+    if(layer==="fib"&&!S.aiLayers.fib) return false;
+    if(layer==="pattern"&&!S.aiLayers.pattern) return false;
+    if(layer==="sr"&&!S.aiLayers.sr) return false;
+    return true;
+  });
+  var expanded=[];
+  list.forEach(function(dr){
+    if(dr.type!=='fib'){expanded.push(dr);return;}
+    expanded.push(Object.assign({},dr,{type:'trend',extend:false,label:'Fib 锚点段'}));
+    [0.236,0.382,0.5,0.618,0.786].forEach(function(r){expanded.push(Object.assign({},dr,{type:'hline',price:dr.p2+(dr.p1-dr.p2)*r,label:'Fib '+r}));});
+  }); list=expanded;
+  if(chart&&candleSeries){
+    var Y=function(p){ var y=candleSeries.priceToCoordinate(p); if(y===null&&taskQuoteSeries&&!S.candles.length)y=taskQuoteSeries.priceToCoordinate(p); return y===null?null:y; };
+    /* 先色块、再线、再路径、再标记，预判在上层 */
+    var order={ fzone:0, zone:0, hline:1, trend:2, path:3, marker:4, text:5 };
+    list.slice().sort(function(a,b){ return (order[a.type]||1)-(order[b.type]||1); }).forEach(function(dr){
+      var prog=drawProgress(dr), ease=1-Math.pow(1-prog,3);
+      ctx.save();
+      if(dr.type==="hline"){
+        var y=Y(dr.price); if(y===null){ ctx.restore(); return; }
+        ctx.globalAlpha=0.35+0.65*ease;
+        ctx.strokeStyle=dr.color; ctx.lineWidth=dr.strong?1.8:1.2; ctx.setLineDash(dr.dash||[8,4]);
+        ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W*ease,y); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle=dr.color; ctx.font="bold 11px sans-serif";
+        label(dr.label+" "+fmt(dr.price), 6, y-5);
+      } else if(dr.type==="zone"||dr.type==="fzone"){
+        var x0=aiX(dr.t0,W), x1=dr.t1? aiX(dr.t1,W) : W;
+        if(x0===null) x0=0; if(x1===null) x1=W; if(x0>x1){var swapX=x0;x0=x1;x1=swapX;}
+        var yT=Y(dr.top), yB=Y(dr.bot); if(yT===null||yB===null){ ctx.restore(); return; }
+        ctx.globalAlpha=ease;
+        ctx.fillStyle=dr.fill; ctx.fillRect(Math.max(0,x0), Math.min(yT,yB), Math.max(0,Math.min(W,x1)-Math.max(0,x0)), Math.max(2,Math.abs(yB-yT)));
+        if(dr.edge){ ctx.strokeStyle=dr.color; ctx.setLineDash([4,3]); ctx.strokeRect(Math.max(0,x0), Math.min(yT,yB), Math.max(0,Math.min(W,x1)-Math.max(0,x0)), Math.max(2,Math.abs(yB-yT))); ctx.setLineDash([]); }
+        ctx.fillStyle=dr.color; ctx.font="bold 11px sans-serif";
+        if(Math.abs(yB-yT)>=14) label(dr.label, Math.max(2,x0)+5, Math.min(yT,yB)+13);
+      } else if(dr.type==="trend"){
+        var tx1=aiX(dr.t1,W), tx2=aiX(dr.t2,W), ty1=Y(dr.p1), ty2=Y(dr.p2);
+        if(tx1===null||ty1===null||ty2===null){ ctx.restore(); return; }
+        if(tx2===null) tx2=W;
+        var ex=dr.extend===false? tx2 : W;
+        var ey= tx2!==tx1? ty1+(ty2-ty1)*(ex-tx1)/(tx2-tx1) : ty2;
+        var gx=tx1+(ex-tx1)*ease, gy=ty1+(ey-ty1)*ease;
+        ctx.globalAlpha=0.4+0.6*ease;
+        ctx.strokeStyle=dr.color; ctx.lineWidth=1.7; if(dr.dash) ctx.setLineDash(dr.dash);
+        ctx.beginPath(); ctx.moveTo(tx1,ty1); ctx.lineTo(gx,gy); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle=dr.color; ctx.beginPath(); ctx.arc(tx1,ty1,3,0,7); ctx.arc(tx2,ty2,3,0,7); ctx.fill();
+        ctx.font="bold 11px sans-serif";
+        label(dr.label, Math.max(2,Math.min(tx2+6,W-110)), ty2-6);
+      } else if(dr.type==="path"){
+        var pts=(dr.points||[]).map(function(p){ return { x:aiX(p.time,W), y:Y(p.price) }; }).filter(function(p){ return p.x!==null&&p.y!==null; });
+        if(pts.length<2){ ctx.restore(); return; }
+        var voided=S.forecast&&S.forecast.void&&dr.kind==="forecast";
+        ctx.strokeStyle=voided? "#54678a" : dr.color; ctx.lineWidth=2.2;
+        ctx.setLineDash([7,5]);
+        if(!REDUCED_MOTION&&!voided) ctx.lineDashOffset=-(Date.now()/45)%24;
+        ctx.globalAlpha=(0.35+0.65*ease)*(dr.alt?0.75:1);
+        ctx.beginPath();
+        var total=0, segs=[];
+        for(var i=1;i<pts.length;i++){ var len=Math.hypot(pts[i].x-pts[i-1].x, pts[i].y-pts[i-1].y); segs.push(len); total+=len; }
+        var budget=total*ease, drawn=0;
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for(var j=1;j<pts.length;j++){
+          if(drawn+segs[j-1]<=budget){ ctx.lineTo(pts[j].x, pts[j].y); drawn+=segs[j-1]; }
+          else{ var f=segs[j-1]? (budget-drawn)/segs[j-1] : 0;
+            ctx.lineTo(pts[j-1].x+(pts[j].x-pts[j-1].x)*f, pts[j-1].y+(pts[j].y-pts[j-1].y)*f); break; }
+        }
+        ctx.stroke(); ctx.setLineDash([]);
+        /* 流动点 */
+        if(!REDUCED_MOTION&&!voided&&total>0){
+          var dist=(Date.now()/14)%total, acc=0;
+          for(var k=1;k<pts.length;k++){
+            if(acc+segs[k-1]>=dist){ var ff=segs[k-1]? (dist-acc)/segs[k-1] : 0;
+              var dx=pts[k-1].x+(pts[k].x-pts[k-1].x)*ff, dy=pts[k-1].y+(pts[k].y-pts[k-1].y)*ff;
+              ctx.fillStyle=dr.color; ctx.beginPath(); ctx.arc(dx,dy,3.4,0,7); ctx.fill();
+              ctx.globalAlpha=0.35; ctx.beginPath(); ctx.arc(dx,dy,7,0,7); ctx.fill(); ctx.globalAlpha=1;
+              break; }
+            acc+=segs[k-1];
+          }
+        }
+        if(dr.label){ ctx.fillStyle=voided?"#7d90ad":dr.color; ctx.font="bold 11px sans-serif";
+          var lp=pts[Math.min(1,pts.length-1)];
+          label(dr.label, Math.max(2,Math.min(lp.x+6,W-150)), lp.y-8); }
+      } else if(dr.type==="marker"){
+        var mx=aiX(dr.time,W), my=Y(dr.price); if(mx===null||my===null){ ctx.restore(); return; }
+        var pulse=REDUCED_MOTION? 1 : 1+0.18*Math.sin(Date.now()/280);
+        ctx.fillStyle=dr.color;
+        if(dr.entryDot){ ctx.beginPath(); ctx.arc(mx,my,5*pulse,0,7); ctx.fill();
+          ctx.strokeStyle="#fff"; ctx.lineWidth=1.4; ctx.beginPath(); ctx.arc(mx,my,5*pulse,0,7); ctx.stroke(); }
+        else{ ctx.beginPath();
+          if(dr.buy){ ctx.moveTo(mx,my+14); ctx.lineTo(mx-6,my+25); ctx.lineTo(mx+6,my+25); }
+          else{ ctx.moveTo(mx,my-14); ctx.lineTo(mx-6,my-25); ctx.lineTo(mx+6,my-25); }
+          ctx.closePath(); ctx.fill(); }
+        ctx.font="bold 11px sans-serif"; var tw=ctx.measureText(dr.label).width;
+        label(dr.label, Math.max(2,Math.min(W-tw-2,mx-tw/2)), dr.entryDot? my-11 : (dr.buy? my+38 : my-29));
+      } else if(dr.type==="text"){
+        var xx=aiX(dr.time,W), yy=Y(dr.price); if(xx===null||yy===null){ ctx.restore(); return; }
+        ctx.globalAlpha=ease; ctx.font="bold 12px sans-serif";
+        var tw2=ctx.measureText(dr.label).width;
+        var bx=Math.max(2,Math.min(xx,W-tw2-14));
+        ctx.fillStyle="rgba(8,12,24,.88)"; ctx.fillRect(bx-4,yy-15,tw2+10,20);
+        ctx.strokeStyle=dr.color; ctx.strokeRect(bx-4,yy-15,tw2+10,20);
+        ctx.fillStyle=dr.color; label(dr.label,bx+1,yy);
+      }
+      ctx.restore();
+    });
+  }
+  if(chart&&candleSeries)(S.aiDrawings||[]).forEach(function(dr){taskAnchors(dr).forEach(function(a){var x=aiX(a.time,W),y=candleSeries.priceToCoordinate(a.price);if(x===null||y===null)return;ctx.save();ctx.fillStyle='#080c18';ctx.strokeStyle=dr.color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();});});
+  drawPosOverlayTop(ctx,W,H);
+};
+
+drawStruct=function(){
+  taskLabelRects=[];
+  var cv=$("structCanvas"); if(!cv||!chart||!candleSeries) return;
+  var wrap=$("chartMainWrap"), W=wrap.clientWidth, H=$("chartMain").clientHeight;
+  var dpr=window.devicePixelRatio||1;
+  if(cv.width!==W*dpr||cv.height!==H*dpr){ cv.width=W*dpr; cv.height=H*dpr; cv.style.width=W+"px"; cv.style.height=H+"px"; }
+  var ctx=cv.getContext("2d"); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+  if(S.struct==="off"||!S.candles.length){ drawAiArt(ctx,W,H); return; }
+  var ts=chart.timeScale();
+  function X(t){ var x=ts.timeToCoordinate(t); return x===null? null:x; }
+  function Y(p){ var y=candleSeries.priceToCoordinate(p); return y===null? null:y; }
+  function zone(z, fill, label){
+    var x0=X(z.t0); if(x0===null) x0=0;
+    var yT=Y(z.top), yB=Y(z.bot); if(yT===null||yB===null) return;
+    ctx.fillStyle=fill; ctx.fillRect(Math.max(0,x0), Math.min(yT,yB), W-Math.max(0,x0), Math.max(2,Math.abs(yB-yT)));
+    ctx.fillStyle="rgba(219,231,245,.55)"; ctx.font="10px sans-serif";
+    if(Math.abs(yB-yT)>=14) taskLabel(ctx,W,H,label,Math.max(2,x0)+4,Math.min(yT,yB)+11);
+  }
+  function hline(price, t0, color, label){
+    var y=Y(price); if(y===null) return;
+    var x0=t0!==null&&t0!==undefined? X(t0):null; if(x0===null) x0=0;
+    ctx.strokeStyle=color; ctx.setLineDash([6,4]); ctx.beginPath(); ctx.moveTo(Math.max(0,x0), y); ctx.lineTo(W, y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=color; ctx.font="10px sans-serif"; taskLabel(ctx,W,H,label+" "+fmt(price),Math.max(2,x0)+4,y-4);
+  }
+  if(S.struct==="fvg"){
+    computeFVG(S.candles).slice(0,3).forEach(function(z){ zone(z, z.bull?"rgba(23,216,178,.10)":"rgba(255,45,120,.10)", "FVG"); });
+  } else if(S.struct==="ob"){
+    computeOB(S.candles).slice(0,2).forEach(function(z){ zone(z, z.bull?"rgba(139,92,246,.13)":"rgba(255,178,36,.12)", "订单块"); });
+  } else if(S.struct==="irl"){
+    var r=computeIRL(S.candles); if(!r){drawAiArt(ctx,W,H);return;}
+    hline(r.erlHi.price, null, "rgba(255,45,120,.75)", r.erlHi.label);
+    hline(r.erlLo.price, null, "rgba(34,211,238,.75)", r.erlLo.label);
+    r.irl.forEach(function(s){ hline(s.price, s.t0, "rgba(125,144,173,.8)", s.kind); });
+    if(r.crt){ hline(r.crt.hi, r.crt.t0, "rgba(255,209,102,.8)", "CRT 高"); hline(r.crt.lo, r.crt.t0, "rgba(255,209,102,.8)", "CRT 低"); }
+  }
+  drawAiArt(ctx,W,H);
+};
+
+buildMarkers=function(){
+  if(!candleSeries) return;
+  if(!S.aiLayers.signal){if(candleMarkers)candleMarkers.setMarkers([]);var offNote=$('sigLayerNote');if(offNote)offNote.textContent='信号图层已关（图层面板可打开）';return;}
+  var markers=[], groups={};
+  if(S.gw.connected){
+    /* strategy signals from gateway signal log */
+    var byKey={};
+    S.signalLog.forEach(function(s){
+      var sid=String(s.strategy_id||s.strategy||"");
+      if(S.sigVisible[sid]===false) return;
+      var t=parseTime(s.time); if(t===null) return;
+      var bt=bucketTime(t); if(bt===null) return;
+      var buy=(s.direction==="buy"||s.direction==="long"||s.type==="buy"||s.type===0);
+      var key=bt+"_"+(buy?"B":"S");
+      if(!byKey[key]) byKey[key]={ time:bt, buy:buy, items:[] };
+      byKey[key].items.push({ id:sid, name:stratName(sid, s.strategy_name), status:s.status||"", reason:s.reason||"", entry:s.entry });
+    });
+    Object.keys(byKey).forEach(function(k){ groups[k]=byKey[k]; });
+    var gkeys=Object.keys(groups).sort();
+    gkeys.forEach(function(k, idx){
+      var g=groups[k];
+      var frac=gkeys.length>1? idx/(gkeys.length-1):1; /* older markers fade in place */
+      var alpha=0.35+0.65*frac;
+      var multi=g.items.length>1;
+      var col=multi? "#ffd166" : (STRAT_BY_ID[g.items[0].id]? STRAT_BY_ID[g.items[0].id].color : "#22d3ee");
+      markers.push({ time:g.time, position:g.buy?"belowBar":"aboveBar", shape:g.buy?"arrowUp":"arrowDown",
+        color:hexA(col==="#ffd166"?"#ffd166":col, alpha),
+        text: multi? "共振×"+g.items.length : g.items[0].name });
+    });
+    /* 图上只留策略信号标记：不开仓/平仓圆点标记，历史成交在历史页看，图面保持干净 */
+  }
+  S.markerGroups=groups;
+  markers.sort(function(a,b){ return a.time-b.time; });
+  if(candleMarkers) candleMarkers.setMarkers(markers);
+  var note=$("sigLayerNote");
+  if(note) note.textContent = S.gw.connected? (S.signalLog.length? "点标记看参与策略与状态":"网关暂未回传信号日志") : "网关未连接，无策略信号数据";
+};
+function taskMarketContext(){
+  var d=S.candles,last=d[d.length-1],p=Number(S.lastPrice)||(last&&Number(last.close))||((Number(S.bid)>0&&Number(S.ask)>0)?(Number(S.bid)+Number(S.ask))/2:0);
+  var trs=[];if(d.length>=5)for(var i=Math.max(1,d.length-14);i<d.length;i++)trs.push(Math.max(d[i].high-d[i].low,Math.abs(d[i].high-d[i-1].close),Math.abs(d[i].low-d[i-1].close)));
+  var atr=trs.length?trs.reduce(function(a,b){return a+b;},0)/trs.length:p*0.0035;
+  return {price:p,atr:atr>0?atr:p*0.0035,last:last,time:last?last.time:Math.floor(Date.now()/1000/tfSec(S.tf))*tfSec(S.tf)};
+}
+function drawPlanFallback(minutes,horizonLabel,barsWanted){
+  var c=taskMarketContext();if(!(c.price>0)){return null;}
+  var a=S.candles.length>=10?aiAnalyze(S.candles):null,dir=a&&a.score?a.score>0?1:-1:c.last&&c.last.close<c.last.open?-1:1;
+  var entry=c.price,sl=entry-dir*1.2*c.atr,risk=Math.abs(entry-sl),tp1=entry+dir*1.5*risk,tp2=entry+dir*2.2*risk;
+  var bars=Math.max(5,Math.min(60,barsWanted||Math.round((minutes||30)*60/tfSec(S.tf)))),end=c.time+bars*tfSec(S.tf);
+  if(chart&&!S.candles.length){
+    if(!taskQuoteSeries)taskQuoteSeries=taskAddSeries(chart,'Line',{color:'#43d9ff',lineVisible:false,pointMarkersVisible:false,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+    taskQuoteSeries.setData([{time:c.time,value:Math.min(sl,tp2)},{time:end,value:Math.max(sl,tp2)}]);taskQuoteFrame={time:c.time,end:end};
+  }
+  var f={id:'f'+Date.now(),genAt:Date.now(),genTxt:hhmm(new Date()),horizonLabel:horizonLabel||'30分钟',bars:bars,dir:dir,entry:entry,sl:sl,tp1:tp1,tp2:tp2,invalid:sl+dir*0.1*c.atr,rr1:1.5,rr2:2.2,probMain:null,probRaw:null,priceAtGen:entry,atr:c.atr,tf:S.tf,void:false,stale:false,
+    basis:'K线不足/休市最后报价，按现价+ATR框架 · '+chartSymbol()+' '+tfLabel(S.tf)+' · '+(a?a.dir:c.last?'按最后一根K线阴阳':'中性偏多框架')+' · ATR '+fmt(c.atr)};
+  f.pathPoints=[{time:c.time,price:entry},{time:c.time+Math.round(bars*0.5)*tfSec(S.tf),price:tp1},{time:end,price:tp2}];
+  clearAiKinds(['forecast']);S.aiLayers.forecast=true;
+  [[entry,sl,'#ff8291','rgba(255,77,94,.20)','SL 止损区 '+fmt(sl)],[entry,tp1,'#2ee6a8','rgba(46,230,168,.16)','TP1 '+fmt(tp1)+' · 1.5R'],[tp1,tp2,'#2ee6a8','rgba(46,230,168,.10)','TP2 '+fmt(tp2)+' · 2.2R']].forEach(function(z){addAiDrawing({kind:'forecast',type:'fzone',t0:c.time,t1:end,top:Math.max(z[0],z[1]),bot:Math.min(z[0],z[1]),color:z[2],fill:z[3],label:z[4],edge:true});});
+  addAiDrawing({kind:'forecast',type:'marker',time:c.time,price:entry,buy:dir>0,entryDot:true,color:'#43d9ff',label:'Entry '+fmt(entry)});
+  addAiDrawing({kind:'forecast',type:'path',points:f.pathPoints,color:'#a06bff',label:'ATR框架主情景'});
+  S.forecast=f;saveForecastArchive(f);renderForecastNote();
+  if(chart&&S.candles.length){var n=S.candles.length;chart.timeScale().setVisibleLogicalRange({from:Math.max(-2,n-65),to:n+bars});}
+  scheduleDraw();return f;
+}
+var _taskDrawForecast=drawForecast;
+drawForecast=function(m,label,bars){if(S.candles.length&&taskQuoteSeries){taskQuoteSeries.setData([]);taskQuoteFrame=null;}return S.candles.length>=60?(_taskDrawForecast(m||30,label||'30分钟',bars)||drawPlanFallback(m,label,bars)):drawPlanFallback(m,label,bars);};
+forecastReply=function(f,prefix){
+  f=f||drawPlanFallback(30,'30分钟');
+  if(!f){aiSay((prefix||'')+'现价与K线都还没拉到，请等行情更新后再画交易计划。');return;}
+  aiSay((prefix||'')+'<b>'+esc(chartSymbol())+' '+esc(tfLabel(S.tf))+' 交易计划已画</b>：入场 '+fmt(f.entry)+' · 止损 '+fmt(f.sl)+' · TP1 '+fmt(f.tp1)+'（'+f.rr1.toFixed(1)+'R）· TP2 '+fmt(f.tp2)+'（'+f.rr2.toFixed(1)+'R）。依据：'+esc(f.basis)+'。失效条件：'+(f.dir>0?'跌破':'站上')+' '+fmt(f.invalid)+'，主情景作废。');
+};
+var _taskDrawSRMulti=drawSRMulti,_taskDrawSMC=drawSMC;
+drawSRMulti=function(zones){
+  if(S.candles.length>=40)return _taskDrawSRMulti(zones);
+  var c=taskMarketContext();if(!c.price)return null;
+  clearAiKinds(['sr','supply']);S.aiLayers.sr=true;
+  var lv={price:c.price,atr:c.atr,res:[],sup:[]};
+  [-1,1].forEach(function(sign){[1,2].forEach(function(k){var p=c.price+sign*k*c.atr,label=(sign>0?'阻力 R':'支撑 S')+k;lv[sign>0?'res':'sup'].push({price:p,label:label,basis:'数据不足，现价±ATR估算'});addAiDrawing({kind:'sr',type:'hline',price:p,color:sign>0?'#ff5ea8':'#43d9ff',label:label+'（ATR框架）'});if(zones)addAiDrawing({kind:'supply',type:'zone',t0:c.time,top:p+0.18*c.atr,bot:p-0.18*c.atr,fill:sign>0?'rgba(255,94,168,.10)':'rgba(67,217,255,.10)',color:sign>0?'#ff5ea8':'#43d9ff',label:sign>0?'估算供给区':'估算需求区'});});});return lv;
+};
+drawSMC=function(){if(S.candles.length>=40)return _taskDrawSMC();var lv=drawSRMulti(true);return lv?{z:{fvg:[],ob:[]},st:null,estimated:true}:null;};
+/* Assignment avoids hoisting over the original speech normalizer captured below. */
+var _taskNormalizeSpeech=normalizeSpeech;
+normalizeSpeech=function(t){return taskNormalizeSpeech(t);};
+function taskNormalizeSpeech(t){
+  return String(t||'').replace(/止笋/g,'止损').replace(/止赢|止营/g,'止盈').replace(/进厂/g,'进场').replace(/支称/g,'支撑').replace(/走式|走是/g,'走势').replace(/订但块|订单快/g,'订单块').replace(/趋式/g,'趋势').replace(/咋走|怎么走|往哪儿走|往哪走/g,'接下来走势').replace(/哪儿/g,'哪里').replace(/挪一挪|挪挪/g,'挪').replace(/那个什么区/g,'什么区').replace(/帮我看看|帮我瞧瞧|瞧瞧/g,'看看').replace(/平均价|成本价/g,'均价');
+}
+function classifyIntent(text){
+  var t=taskNormalizeSpeech(text),intent='unknown',label='暂未确定';
+  var qualifier=/画|在哪|哪里|计划|该不该|用不用|要不要|平不平/.test(t);
+  if(!qualifier&&/买入|卖出|做多|做空|开仓|开单|下单|平仓|平掉|全平|清仓|(?:改|修改).*#?\d+.*止[损盈]|看持仓|持仓|账户|信号|写指标|切.*周期|切到|切换.*(?:分钟|小时|[mhd])/i.test(t))intent='execute';
+  else if(/用不用平|要不要平|该不该平|平不平/.test(t))intent='close_check';
+  else if(/清除|清空|删除|去掉/.test(t))intent='clear';
+  else if(/全屏/.test(t))intent='fullscreen';
+  else if(/图层|(?:打开|关闭|显示|隐藏).*(EMA|RSI|MACD|均线|成交量|FVG|订单块|支撑|阻力)/i.test(t))intent='layer';
+  else if(/挪|移动.*线/.test(t))intent='move';
+  else if(/均价|保本价/.test(t))intent='avg';
+  else if(/进场|入场|开仓.*(?:哪|位置)|开单.*(?:哪|位置)|止损|止盈|下一步|接下来|哪里.*进|会不会涨|会不会跌|看看|怎么做|交易计划|预判|走势/.test(t))intent='plan';
+  else if(/什么区|FVG|订单块|SMC|供需|供给区|需求区/i.test(t))intent='zone';
+  else if(/支撑|阻力|压力位|压力/.test(t))intent='sr';
+  else if(/趋势|通道/.test(t))intent='trend';
+  else if(/斐波|fib|回撤/i.test(t))intent='fib';
+  else if(/形态|头肩|双顶|双底|三角/.test(t))intent='pattern';
+  else if(/画|看看|走|进|单|方向/.test(t))intent='plan';
+  var labels={execute:'原执行入口',plan:'交易计划',sr:'支撑阻力',zone:'SMC供需区',move:'移动画线',avg:'持仓均价',close_check:'平仓判断',trend:'趋势线',fib:'斐波那契',pattern:'形态',clear:'清除画线',layer:'图层',fullscreen:'全屏'};
+  return {intent:intent,label:labels[intent]||label};
+}
+window.__classifyIntent=classifyIntent;
+var _taskHandleNewIntent=handleNewIntent;
+handleNewIntent=function(raw){
+  _intentSaid=false;var t=normalizeSpeech(raw),hit=classifyIntent(t),kind=hit.intent;
+  if(/照我的方法|我的方法/.test(t)){_intentSaid=true;aiUserSay(raw);var done=drawMyMethod();aiSay(done==='empty'?'先在「照我的方法」填入打法。':'已照你的方法处理：'+done.join('、')+'。');return true;}
+  if(kind==='execute'||kind==='unknown')return false;
+  if(/照我的方法|我的方法|标注|写上/.test(t)||(/水平线|画一条线|画线/.test(t)&&/\d/.test(t))){if(_taskHandleNewIntent(t))return true;}
+  if(['trend','fib','pattern','clear','layer','fullscreen'].indexOf(kind)>=0){if(_taskHandleNewIntent(t))return true;if(kind!=='clear')return false;S.aiDrawings=[];S.forecast=null;renderForecastNote();scheduleDraw();if(!_intentSaid)aiUserSay(raw);aiSay('图上的画线已清除。');return true;}
+  _intentSaid=true;aiUserSay(raw);
+  if(kind==='plan'){
+    var hz=parseForecastHorizon(t),explicit=/进场|入场|开仓|开单|止损|止盈|下一步|接下来|哪里.*进|会不会|看看|怎么做|计划|预判|走势/.test(t);
+    forecastReply(drawForecast(hz.minutes,hz.label,hz.bars),explicit?'':'我按交易计划理解画的：以下是入场、止损和止盈框架，不对你说一声我换口径。');return true;
+  }
+  if(kind==='sr'){var lv=drawSRMulti(true);aiSay(lv?'支撑阻力已画：'+lv.sup.concat(lv.res).map(function(x){return x.label+' '+fmt(x.price);}).join(' · ')+(S.candles.length<40?'。K线不足，按现价±ATR估算。':'。'):'现价与K线都还没拉到，请等行情更新。');return true;}
+  if(kind==='zone'){var z=drawSMC();aiSay(z?(z.estimated?'K线不足，已按现价±ATR估算供需区框架，不能当作已确认的FVG或订单块。':'SMC 已画：FVG、订单块与结构触发线；当前有效区 '+(z.z.fvg.length+z.z.ob.length)+' 个。'):'现价与K线都还没拉到，请等行情更新再画供需区。');return true;}
+  if(kind==='move'){
+    var c=taskMarketContext(),lower=/下面|下方|下边/.test(t),eligible=S.aiDrawings.filter(function(d){return d.type==='hline'&&(lower?d.price<c.price:d.price>c.price);});
+    eligible.sort(function(a,b){return (a.kind==='user'?0:1)-(b.kind==='user'?0:1)||Math.abs(a.price-c.price)-Math.abs(b.price-c.price);});
+    var line=eligible[0],levels=S.candles.length>=40?aiLevels():null,side=lower?'sup':'res',old=line?line.price:levels&&levels[side][0]?levels[side][0].price:c.price;
+    if(!old){aiSay('现价与K线都还没拉到，请等行情后挪线。');return true;}
+    var nums=t.match(/\d+(?:\.\d+)?/g),target=nums?Number(nums[nums.length-1]):null;
+    if(!target){var next=levels&&levels[side].find(function(l){return lower?l.price<old-0.01:l.price>old+0.01;});target=next?next.price:old+(lower?-1:1)*0.5*c.atr;}
+    if(line){line.price=target;line.label='已挪'+(lower?'下方':'上方')+'线';}else addAiDrawing({kind:'note',type:'hline',price:target,color:'#43d9ff',label:'已挪阻力线'});
+    scheduleDraw();aiSay('我按最近的'+(lower?'下方支撑':'上方画线（优先已有手绘线）')+'理解，已挪到 '+fmt(target)+(nums?'（指定价位）。':'（下一档或原线外移0.5ATR）。'));return true;
+  }
+  if(kind==='avg'||kind==='close_check'){
+    var summary=S.gw.connected?chartPosSummary():null;
+    if(!summary||!summary.count||summary.avg===null){
+      if(kind==='avg'){var c2=taskMarketContext();if(c2.price)addAiDrawing({kind:'note',type:'hline',price:c2.price,color:'#ffb224',label:'现价（非持仓均价）'});drawSRMulti(false);aiSay(S.gw.connected?'当前无持仓，查不到持仓均价；已按可用报价标现价和支撑阻力。':'网关未连接，查不到持仓均价；按可用报价标现价和支撑阻力。');}
+      else{forecastReply(drawForecast(30,'30分钟'),S.gw.connected?'当前无持仓，不用平；画计划图供参考。':'网关未连接，无法确认是否有持仓；画计划图供参考。');}return true;
+    }
+    S.layers.pos=true;refreshPosLines(true);addAiDrawing({kind:'note',type:'hline',price:summary.avg,color:'#ffb224',label:'持仓均价高亮',strong:true});
+    var info='均价 '+fmt(summary.avg)+' · 保本 '+(summary.be!==null?fmt(summary.be):'暂无')+' · 浮盈亏 '+(summary.tot!==null?money(summary.tot):'暂无');
+    if(kind==='avg'){aiSay(info+'，均价线已高亮。');return true;}
+    var nowPrice=taskMarketContext().price,legs=summary.list||[],breached=legs.some(function(p){var dir=posDir(p);return nowPrice>0&&((Number(p.sl)>0&&(dir>0?nowPrice<=Number(p.sl):nowPrice>=Number(p.sl)))||(Number(p.tp)>0&&(dir>0?nowPrice>=Number(p.tp):nowPrice<=Number(p.tp))));});
+    var net=legs.reduce(function(n,p){return n+posDir(p)*(Number(p.volume)||0);},0),be=summary.be!==null?summary.be:summary.avg;
+    var losingSide=nowPrice>0&&(net>0?nowPrice<be:net<0?nowPrice>be:false),exit=breached||(summary.tot!==null&&summary.tot<0&&losingSide);
+    var levelsText=legs.map(function(p){return '#'+p.ticket+' SL '+(Number(p.sl)>0?fmt(p.sl):'未设')+' / TP '+(Number(p.tp)>0?fmt(p.tp):'未设');}).join('；');
+    aiSay((exit?'建议平：已触及止损/止盈，或浮亏且现价处于保本不利侧。':'先拿着：暂未触及止损止盈；若价格越过保本不利侧且浮亏扩大，或触及原止损，此判断失效。')+info+'。'+esc(levelsText)+'。这里只给判断，未执行平仓。');return true;
+  }
+  return false;
+};
+var _taskDrawMyMethod=drawMyMethod;
+drawMyMethod=function(){
+  var txt=($('myMethod')?$('myMethod').value:'').trim();if(!txt)return _taskDrawMyMethod();
+  try{localStorage.setItem('mt5_ai_method',txt);}catch(e){}
+  var hit=classifyIntent(txt),done=[];
+  if(hit.intent==='plan'){var f=drawForecast(30,'30分钟');done.push(f?'交易计划（Entry/SL/TP/RR/依据/失效）':'交易计划待行情：现价与K线都还没拉到');}
+  if(/支撑|阻力|压力|供需/.test(txt)&&drawSRMulti(true))done.push('支撑阻力+供需区');
+  if(/FVG|订单块|SMC|结构|什么区/i.test(txt)&&drawSMC())done.push(S.candles.length<40?'供需区ATR估算框架':'SMC结构');
+  if(/趋势|通道/.test(txt)&&drawTrendChannel().length)done.push('趋势线+通道');
+  if(/斐波|fib|回撤/i.test(txt)&&drawFib())done.push('斐波那契');
+  if(/形态|头肩|双顶|双底|三角/.test(txt))done.push(drawPatterns().length?'形态':'形态暂未成立');
+  [['ema',/EMA|均线/i],['rsi',/RSI/i],['macd',/MACD/i],['vol',/成交量|量/]].forEach(function(x){if(x[1].test(txt)){aiSetLayer(x[0],true);done.push(x[0]+'已打开');}});
+  if(!done.length){var fallback=drawForecast(30,'30分钟');done.push(fallback?'按交易计划理解':'按交易计划理解，等待现价与K线');}
+  return done;
+};
+$('btnMethodDraw').onclick=function(){var done=drawMyMethod();$('methodNote').textContent=done==='empty'?'先写下你的打法再画。':'已按你的方法处理：'+done.join('、')+'。';};
+function updateMarketBanner(){
+  var el=$('marketBanner');if(!el)return;
+  var now=Date.now(),day=new Date(now+8*3600000).getUTCDay(),weekend=day===0||day===6;
+  var stale=!S._lastTickAt||now-S._lastTickAt>25000,flat=S._lastPriceChangeAt&&now-S._lastPriceChangeAt>90000;
+  var parts=[];if(weekend)parts.push('周末休市');else if(stale||flat)parts.push('休市/最后报价');
+  if(!S.gw.connected){parts.push('网关未连接（'+(!S.gw.token?'令牌未填':S.gw.lastErr||'连接失败')+'；隧道地址可在设置配置）');parts.push('Bitget 备用行情');}
+  else if(S.quoteSource!=='broker')parts.push('Bitget 备用行情');
+  if(weekend||stale||flat)parts.push('价格为最后报价'+(flat?'不跳动':'')+'（最后更新 '+(S._lastTickAt?new Date(S._lastTickAt).toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):'暂无')+'）');
+  if(!S.gw.connected)parts.push('令牌只存本机，在设置填一次');
+  el.className=parts.length?'market-banner':'market-banner live';el.textContent=parts.length?'⚠ '+parts.join(' · '):'交易商行情 · 网关直连';el.style.display='block';
+}
+var _taskApplyTickerPrice=applyTickerPrice;
+applyTickerPrice=function(last,bid,ask,chg,hi,lo,label){
+  var now=Date.now();if(isFinite(Number(last))&&Number(last)>0){S._lastTickAt=now;if(!S._lastPriceChangeAt||Number(last)!==Number(S.lastPrice))S._lastPriceChangeAt=now;}
+  _taskApplyTickerPrice(last,bid,ask,chg,hi,lo,label);updateMarketBanner();
+};
+setInterval(updateMarketBanner,5000);updateMarketBanner();
+/* ================= end CODEX_TASK patch ================= */
+
+
+/* ===== 审核接管补丁：死图自愈 + 默认可见区 =====
+   根因：K线拉取失败曾 innerHTML 冲掉 chartMain，LWC canvas 被销毁后图表永久滑不动；
+   已改 toast 保留图表。此处再加自愈：进图表页发现 canvas 没了就重建图表并重绘；
+   可见区异常（<20根或>240根，如隐藏容器建图尺寸为0）时复位到最近约60根。 */
+function ensureChartAlive(){
+  var m=$("chartMain"); if(!m) return;
+  if(typeof LightweightCharts!=="undefined" && (!chart || !m.querySelector("canvas"))){
+    try{ if(!chart) m.innerHTML=""; initCharts(); }catch(e){}
+    if(S.candles.length) drawChart();
+  }
+  if(chart && m.clientWidth>0){
+    try{
+      chart.applyOptions({ width:m.clientWidth, height:m.clientHeight||340 });
+      if(subChart) subChart.applyOptions({ width:$("chartSub").clientWidth });
+      var r=chart.timeScale().getVisibleLogicalRange();
+      if(S.candles.length>30 && (!r || (r.to-r.from)<20 || (r.to-r.from)>240)){
+        chart.timeScale().setVisibleLogicalRange({ from:S.candles.length-62, to:S.candles.length+7 });
+      }
+    }catch(e){}
+    scheduleDraw();
+  }
+}
+var _aliveShowView=showView;
+showView=function(v){ _aliveShowView(v); if(v==="chart") setTimeout(ensureChartAlive,60); };
+setInterval(function(){ var v=$("view-chart"); if(v&&v.classList.contains("active")) ensureChartAlive(); },5000);
+/* 双击/双击复位：scrollToRealTime 不改变缩放跨度，TV 式复位须直接设可见区到最近约60根 */
+var _origResetChartView=(typeof resetChartView==="function")?resetChartView:null;
+resetChartView=function(){
+  if(!chart||!candleSeries) return;
+  try{
+    chart.timeScale().applyOptions({ barSpacing:7 });
+    if(S.candles.length>30) chart.timeScale().setVisibleLogicalRange({ from:S.candles.length-62, to:S.candles.length+7 });
+    else chart.timeScale().scrollToRealTime();
+    candleSeries.priceScale().applyOptions({ autoScale:true });
+  }catch(e){ if(_origResetChartView) _origResetChartView(); }
+  scheduleDraw();
+};
 
 /* ================= login gate ================= */
 function gateServerVal(){
@@ -5142,7 +5695,7 @@ $("btnGateEnter").onclick=function(){
 /* ================= boot ================= */
 renderRisk(); renderAccountChip(); renderAccount(); renderPositions(); renderSignals(); renderSignalLog(); renderStrategies(); renderHistory(); renderControl(); renderLoginState(); renderSigChips();
 initCharts();
-loadCandles().catch(function(){ $("chartMain").innerHTML='<div class="empty" style="margin:14px">K 线拉取失败：交易商网关与备用源均不可达。检查网络后刷新页面。</div>'; });
+loadCandles().catch(function(){ toast("K 线拉取失败","交易商网关与备用源均不可达，图表保留、后台自动重试，数据回来自动画。","err"); if(typeof updateMarketBanner==="function") updateMarketBanner(); });
 updateSourceUI();
 pollQuotes(); pollSpot();
 setInterval(pollQuotes, 1000);
