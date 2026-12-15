@@ -557,7 +557,24 @@ body.chart-fs main{overflow:hidden!important}
       <!-- ============ 图表 ============ -->
       <section class="view" id="view-chart">
         <div class="chartwrap">
-          <div class="charttools">
+<div class="tw2top" id="tw2Top">
+ <button class="tw2burger" id="tw2Burger" aria-label="打开左导航">☰</button>
+ <div class="tw2sym"><b>XAUUSD.c ★</b><span>黄金 · 交易商行情</span></div>
+ <div class="tw2price"><b id="twTopPrice">—</b><span id="twTopChg">—</span></div>
+ <button class="tw2battle" id="twBattleBtn">⚔ 多空之战</button>
+</div>
+<div class="tw2scrim" id="tw2Scrim"></div>
+<nav class="tw2nav" id="tw2Nav" aria-label="趋势工作台左导航">
+ <div style="display:flex;align-items:center;gap:8px;color:#fff;font-weight:800;font-size:17px"><span style="color:#00e5ff">◉</span> Trend Workbench <button class="tw2x" id="tw2NavX" style="position:static;margin-left:auto">✕</button></div>
+ <h4>市场 MARKETS</h4>
+ <div id="tw2Cats"></div>
+ <h4>常用标的 · 我的自选</h4>
+ <div id="tw2Watch"></div>
+ <div class="tw2note">只有黄金 XAUUSD.c 接交易商实时行情；其余品种未接数据源，点开只作分类展示，不编价格。</div>
+ <h4>模块</h4>
+ <div id="tw2Mods"></div>
+</nav>
+<div class="charttools">
             <div class="tfrow">
               <div class="seg" id="tfSeg">
                 <button data-tf="1m">M1</button>
@@ -577,8 +594,8 @@ body.chart-fs main{overflow:hidden!important}
             <span style="margin-left:auto" id="posPnlLegend"></span>
           </div>
           <div id="markerDetail"></div>
-          <div id="chartMainWrap"><div id="chartMain"></div><canvas id="structCanvas"></canvas><div id="crossBubble" class="mono"></div><button id="btnFs" aria-label="全屏图表">⛶ 全屏</button><button id="btnExitFs">✕ 退出全屏</button><button id="aiFab" aria-label="打开 AI 图表助手"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/><path d="M19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z"/></svg>AI 助手</button></div>
-          <div id="chartSub"></div>
+          <div id="chartMainWrap"><div id="chartMain"></div><canvas id="structCanvas"></canvas><canvas id="twOverlay"></canvas><div class="tw2boxes" id="tw2Boxes"></div><div id="crossBubble" class="mono"></div><button id="btnFs" aria-label="全屏图表">⛶ 全屏</button><button id="btnExitFs">✕ 退出全屏</button><button id="aiFab" aria-label="打开 AI 图表助手"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/><path d="M19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z"/></svg>AI 助手</button></div>
+          <canvas id="twVolMacd" aria-label="成交量与MACD副图"></canvas><div class="tw2sum" id="tw2Sum"></div><div id="chartSub"></div>
           <div class="chartbar"><div class="aimodes" id="aiModes">
                 <button data-mode="aidraw">AI画图</button>
                 <button data-mode="sr">支撑压力</button>
@@ -590,56 +607,109 @@ body.chart-fs main{overflow:hidden!important}
               </div></div>
 
             
-<!-- ===== 趋势工作台多视图 (2026-12-15) ===== -->
+
+<style id="tw2css">
+#view-chart{background:radial-gradient(120% 60% at 50% 0,#123a7d 0,#0a1a3a 45%,#06122c 100%)}
+.tw2top{display:flex;align-items:center;gap:8px;padding:8px 10px;background:linear-gradient(90deg,rgba(0,229,255,.14),rgba(10,26,58,.65) 55%,rgba(255,45,120,.12));border-bottom:1px solid rgba(0,229,255,.35)}
+.tw2burger{flex:none;width:38px;height:38px;border-radius:10px;border:1px solid rgba(0,229,255,.55);background:rgba(0,229,255,.10);color:#00e5ff;font-size:19px;box-shadow:0 0 12px rgba(0,229,255,.35)}
+.tw2sym{line-height:1.1}.tw2sym b{color:#fff;font-size:15px}.tw2sym span{display:block;color:#8fd8ff;font-size:10px}
+.tw2price{margin-left:2px;line-height:1}.tw2price b{color:#fff;font-size:27px;letter-spacing:.02em;text-shadow:0 0 14px rgba(0,229,255,.65)}
+.tw2price span{display:block;font-size:11px;margin-top:2px}
+.tw2battle{margin-left:auto;flex:none;border:0;border-radius:999px;padding:10px 14px;font-weight:800;color:#fff;background:linear-gradient(90deg,#00b8d9,#00e676 45%,#ff2d78 55%,#c2185b);box-shadow:0 0 16px rgba(255,45,120,.55),0 0 16px rgba(0,229,255,.45)}
+.tw2nav{position:fixed;left:0;top:0;bottom:0;width:min(76vw,300px);z-index:80;transform:translateX(-105%);transition:transform .25s;background:linear-gradient(180deg,#0d2a63,#071a3f 60%,#050f28);border-right:1px solid rgba(0,229,255,.55);box-shadow:8px 0 32px rgba(0,0,0,.6),0 0 24px rgba(0,229,255,.25);overflow-y:auto;padding:14px 12px calc(18px + env(safe-area-inset-bottom))}
+.tw2nav.open{transform:none}
+.tw2nav h4{margin:14px 4px 7px;color:#8fd8ff;font-size:11px;letter-spacing:.14em}
+.tw2cat{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:11px 12px;margin:4px 0;border-radius:10px;border:1px solid transparent;background:transparent;color:#d7ecff;font-size:15px}
+.tw2cat.on{background:linear-gradient(90deg,rgba(0,229,255,.32),rgba(0,229,255,.06));border-color:rgba(0,229,255,.7);color:#fff;box-shadow:0 0 14px rgba(0,229,255,.35)}
+.tw2cat small{display:block;color:#7fb6e8;font-size:9px;letter-spacing:.12em}
+.tw2watch{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid rgba(0,229,255,.28);border-radius:11px;margin:6px 0;background:rgba(10,40,90,.45);color:#eaf7ff}
+.tw2watch.on{border-color:#00e5ff;background:linear-gradient(90deg,rgba(0,229,255,.28),rgba(0,230,118,.08));box-shadow:0 0 14px rgba(0,229,255,.35)}
+.tw2watch .ic{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#ffe082,#f9a825);color:#4e342e;font-weight:900}
+.tw2watch small{display:block;color:#8fd8ff}.tw2watch .star{margin-left:auto;color:#ffd54f;font-size:17px}.tw2watch .star.off{color:#54779e}
+.tw2mod{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:13px 12px;margin:7px 0;border-radius:11px;border:1px solid rgba(0,229,255,.55);background:linear-gradient(90deg,rgba(0,184,217,.34),rgba(10,40,90,.35));color:#fff;font-size:15px;font-weight:700;box-shadow:inset 0 0 18px rgba(0,229,255,.14)}
+.tw2mod i{margin-left:auto;font-style:normal;color:#8fd8ff}
+.tw2scrim{position:fixed;inset:0;z-index:79;background:rgba(2,8,24,.55);display:none}.tw2scrim.open{display:block}
+#chartMainWrap{position:relative}
+#twOverlay{position:absolute;inset:0;pointer-events:none;z-index:4}
+.tw2boxes{position:absolute;right:54px;bottom:34px;z-index:5;display:flex;flex-direction:column;gap:3px;pointer-events:none}
+.tw2box{padding:4px 9px;border-radius:6px;font-size:11px;font-weight:700;background:rgba(4,18,44,.82);backdrop-filter:blur(3px);white-space:nowrap}
+.tw2box.sl{border:1px solid #ff2d78;color:#ffb3d1;box-shadow:0 0 10px rgba(255,45,120,.45)}
+.tw2box.en{border:1px solid #00e5ff;color:#bffcff;box-shadow:0 0 10px rgba(0,229,255,.45)}
+.tw2box.tp{border:1px solid #00e676;color:#b9ffd9;box-shadow:0 0 10px rgba(0,230,118,.4)}
+.tw2sum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:7px 9px;background:rgba(6,22,54,.88);border-top:1px solid rgba(0,229,255,.3);font-size:11px;color:#8fd8ff}
+.tw2sum b{display:block;color:#fff;font-size:13px;margin-top:2px}
+#twVolMacd{width:100%;height:104px;display:block;background:#071736;border-top:1px solid rgba(0,229,255,.22)}
+#trendWorkbench{margin:8px;padding:0;border:0;background:transparent}
+.tw2rail{display:grid;grid-template-columns:1fr;gap:8px}
+.tw2card{border:1px solid rgba(0,229,255,.42);border-radius:14px;padding:12px;background:linear-gradient(160deg,rgba(18,58,125,.72),rgba(6,18,44,.9));box-shadow:0 0 18px rgba(0,229,255,.16),inset 0 0 24px rgba(0,229,255,.06);backdrop-filter:blur(4px)}
+.tw2card h3{margin:0 0 8px;color:#bffcff;font-size:14px;letter-spacing:.05em}
+.tw2gauge{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;text-align:center}
+.tw2gauge .lg{color:#00e676;font-size:13px}.tw2gauge .sh{color:#ff2d78;font-size:13px}
+.tw2gauge b{display:block;font-size:26px}
+.tw2atom{position:relative;width:168px;height:168px;margin:auto}
+.tw2atom svg{width:100%;height:100%;overflow:visible}
+.tw2prob{height:7px;border-radius:4px;background:linear-gradient(90deg,#00e676,#00e5ff 50%,#ff2d78);margin:8px 0 4px;box-shadow:0 0 10px rgba(0,229,255,.4)}
+.tw2rows{font-size:13px;line-height:2;color:#cfeaff}.tw2rows b{float:right;color:#fff}
+#twMini24{width:100%;height:86px;display:block}
+.tw2sheet{position:fixed;left:8px;right:8px;bottom:calc(var(--nav-h,64px) + 10px);z-index:85;max-height:76dvh;overflow-y:auto;border:1px solid rgba(0,229,255,.6);border-radius:16px;background:linear-gradient(165deg,#0d2a63,#06122c 70%);box-shadow:0 18px 50px rgba(0,0,0,.7),0 0 26px rgba(0,229,255,.3);padding:14px;display:none}
+.tw2sheet.open{display:block}
+.tw2sheet h3{margin:0 34px 10px 0;color:#fff;font-size:17px}
+.tw2x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(0,229,255,.55);background:rgba(0,229,255,.1);color:#bffcff;font-size:16px}
+.tw2vs{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}
+.tw2vs .b{color:#00e676}.tw2vs .s{color:#ff2d78}.tw2vs b{display:block;font-size:38px}
+.tw2cells{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0}
+.tw2cell{border:1px solid rgba(0,229,255,.35);border-radius:11px;padding:9px;background:rgba(10,40,90,.45);color:#8fd8ff;font-size:11px}.tw2cell b{display:block;color:#fff;font-size:15px;margin-top:3px}
+.tw2gridlayers{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0}
+.tw2layer{border:1px solid rgba(0,229,255,.5);border-radius:10px;padding:10px 6px;text-align:center;color:#bffcff;background:linear-gradient(160deg,rgba(0,229,255,.2),rgba(10,40,90,.35));transform:perspective(300px) rotateX(18deg);font-size:12px}
+.tw2layer.cur{border-color:#00e676;color:#b9ffd9;box-shadow:0 0 16px rgba(0,230,118,.5)}
+.tw2note{color:#8fd8ff;font-size:11px;line-height:1.65}
+.tw2pred{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tw2pred .dir{font-size:30px;font-weight:900}
+.tw2list{font-size:12px;line-height:1.9;color:#d7ecff}
+#twRadarCv{width:100%;height:190px;display:block}
+@media(min-width:900px){.tw2rail{grid-template-columns:340px 1fr}}
+</style>
+<!-- ===== 趋势工作台全套复刻 (2026-12-15) ===== -->
 <section id="trendWorkbench" aria-label="趋势工作台">
- <style>
- #trendWorkbench{margin:10px 0 4px;padding:10px;border:1px solid rgba(67,217,255,.25);border-radius:14px;background:linear-gradient(160deg,#070b18,#05060a 60%)}
- #trendWorkbench h3{margin:0;font-size:15px;color:#43d9ff;letter-spacing:.04em}
- #trendWorkbench .tw-sub{font-size:10px;color:#8fa3bf;margin:2px 0 8px}
- .tw-grid{display:grid;grid-template-columns:118px 1fr;gap:10px;align-items:center}
- .tw-ring{position:relative;width:112px;height:112px}
- .tw-ring svg{transform:rotate(-90deg)}
- .tw-ring .tw-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
- .tw-ring .tw-pct{font-size:22px;font-weight:700;color:#e8f6ff}
- .tw-ring .tw-lab{font-size:10px;color:#8fa3bf}
- .tw-rows{font-size:12px;line-height:1.9;color:#cfe3f5}
- .tw-rows b{float:right;color:#e8f6ff}
- .tw-up{color:#23e6b0!important}.tw-dn{color:#ff5ea8!important}.tw-flat{color:#ffd166!important}
- .tw-plan{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;font-size:11px}
- .tw-chip{padding:3px 8px;border-radius:999px;border:1px solid rgba(67,217,255,.35);color:#bfeaff}
- .tw-chip.sl{border-color:#ff5ea8;color:#ffb3d1}.tw-chip.tp{border-color:#23e6b0;color:#a7f3dd}
- .tw-battle{margin:8px 0}
- .tw-bar{display:flex;height:18px;border-radius:9px;overflow:hidden;font-size:11px;font-weight:700}
- .tw-buy{background:linear-gradient(90deg,#0e9f7a,#23e6b0);color:#03251c;display:flex;align-items:center;padding-left:8px;min-width:52px}
- .tw-sell{background:linear-gradient(90deg,#ff5ea8,#c2185b);color:#fff;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;min-width:52px}
- .tw-big{font-size:11px;color:#cfe3f5;line-height:1.8}
- .tw-big .mono{color:#8fa3bf}
- .tw-chart{margin-top:8px}
- .tw-chart .tw-t{font-size:12px;color:#43d9ff;display:flex;justify-content:space-between}
- .tw-chart canvas{width:100%;height:150px;display:block;background:#060a16;border:1px solid rgba(67,217,255,.15);border-radius:10px;touch-action:none}
- .tw-note{font-size:10px;color:#8fa3bf;margin-top:6px;line-height:1.6}
- </style>
- <h3>趋势工作台 · 多周期同屏</h3>
- <div class="tw-sub" id="twSrc">数据加载中…</div>
- <div class="tw-grid">
-  <div class="tw-ring">
-   <svg width="112" height="112" viewBox="0 0 112 112">
-    <circle cx="56" cy="56" r="48" fill="none" stroke="#ff5ea8" stroke-width="11" opacity=".85"/>
-    <circle id="twRingArc" cx="56" cy="56" r="48" fill="none" stroke="#23e6b0" stroke-width="11" stroke-linecap="round" stroke-dasharray="0 302"/>
-   </svg>
-   <div class="tw-c"><div class="tw-pct" id="twLongPct">—</div><div class="tw-lab">多头倾向</div><div class="tw-lab" id="twShortPct">空 —</div></div>
+ <div class="tw-sub" id="twSrc" style="color:#8fd8ff;font-size:10px;margin:2px 2px 7px">数据加载中…</div>
+ <div class="tw2rail">
+  <div class="tw2card">
+   <h3>◉ 多空倾向 <span style="float:right;color:#8fd8ff;font-size:10px">BIAS · 已收盘K线</span></h3>
+   <div class="tw2gauge">
+    <div class="lg">多头<b id="twLongPct">—</b></div>
+    <div class="tw2atom">
+     <svg viewBox="0 0 200 200">
+      <circle cx="100" cy="100" r="86" fill="none" stroke="rgba(255,45,120,.75)" stroke-width="5"/>
+      <circle id="twRingArc" cx="100" cy="100" r="86" fill="none" stroke="#00e676" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 540" transform="rotate(-90 100 100)"/>
+      <g fill="none" stroke-width="1.6">
+       <ellipse cx="100" cy="100" rx="78" ry="30" stroke="#00e5ff" opacity=".85"/>
+       <ellipse cx="100" cy="100" rx="78" ry="30" stroke="#ff2d78" opacity=".8" transform="rotate(60 100 100)"/>
+       <ellipse cx="100" cy="100" rx="78" ry="30" stroke="#00e676" opacity=".8" transform="rotate(120 100 100)"/>
+      </g>
+      <circle cx="100" cy="100" r="13" fill="#0a1a3a" stroke="#00e5ff" stroke-width="2"/>
+      <circle cx="178" cy="100" r="4" fill="#00e5ff"/><circle cx="61" cy="167" r="4" fill="#ff2d78"/><circle cx="61" cy="33" r="4" fill="#00e676"/>
+     </svg>
+    </div>
+    <div class="sh">空头<b id="twShortPct">—</b></div>
+   </div>
+   <div class="tw2prob"></div>
+   <div class="tw2note">结构倾向 · 不是胜率保证</div>
   </div>
-  <div class="tw-rows" id="twRows">计算中…</div>
+  <div class="tw2card">
+   <h3>✦ 综合判断</h3>
+   <div id="twVerdict" style="font-size:19px;font-weight:900;color:#fff;margin-bottom:4px">计算中…</div>
+   <div class="tw2rows" id="twRows">计算中…</div>
+   <div class="tw-plan" id="twPlan" style="display:none"></div>
+  </div>
+  <div class="tw2card">
+   <h3>近24根K线 <span style="float:right;color:#8fd8ff;font-size:10px" id="twMiniInfo">1H</span></h3>
+   <canvas id="twMini24"></canvas>
+  </div>
  </div>
- <div class="tw-plan" id="twPlan"></div>
- <div class="tw-battle">
-  <div style="font-size:12px;color:#43d9ff;margin-bottom:4px">多空之战 · 主动买入 vs 主动卖出</div>
-  <div class="tw-bar"><div class="tw-buy" id="twBuyBar" style="width:50%">买 —</div><div class="tw-sell" id="twSellBar" style="width:50%">卖 —</div></div>
-  <div class="tw-big" id="twBigList"></div>
- </div>
- <div id="twCharts"></div>
- <div class="tw-note" id="twNote"></div>
+ <div style="display:none"><div class="tw-bar"><div class="tw-buy" id="twBuyBar"></div><div class="tw-sell" id="twSellBar"></div></div><div id="twBigList"></div></div><div id="twCharts"></div>
+ <div class="tw2note" id="twNote" style="margin:7px 2px"></div>
 </section>
+<div class="tw2sheet" id="tw2Sheet" role="dialog"></div>
 
             <div class="subpanel" id="aiDrawPanel">
               <div class="aimodes" id="userDrawTools" style="margin-bottom:8px"><button data-tool="hline">水平线</button><button data-tool="trend">趋势线</button><button data-tool="fib">斐波那契</button><button data-tool="rect">矩形区</button><button data-tool="none" class="on">完成</button></div>
@@ -6780,8 +6850,8 @@ function render(){
   var score=cur.score*2+big.score*2+day.score+(mh>0?1:-1)+(buyPct-50)/25;
   var longPct=Math.max(5,Math.min(95,Math.round(50+score*4)));
   document.getElementById("twLongPct").textContent=longPct+"%";
-  document.getElementById("twShortPct").textContent="空 "+(100-longPct)+"%";
-  document.getElementById("twRingArc").setAttribute("stroke-dasharray",(302*longPct/100).toFixed(1)+" 302");
+  document.getElementById("twShortPct").textContent=(100-longPct)+"%";
+  document.getElementById("twRingArc").setAttribute("stroke-dasharray",(540*longPct/100).toFixed(1)+" 302");
   function cls(d){return d==="偏多"?"tw-up":(d==="偏空"?"tw-dn":"tw-flat");}
   var verdict=longPct>=60?"综合偏多":(longPct<=40?"综合偏空":"多空均衡");
   document.getElementById("twRows").innerHTML=
@@ -6812,7 +6882,207 @@ function render(){
   document.getElementById("twNote").textContent="口径：多空倾向由1H/4H/日线EMA方向+MACD动能+量能方向计算；主动买/卖按近30根1H成交量×收盘位置估算；大单列表为大成交量K线（无订单簿挂单数据，不编挂单）。计划价位按1H ATR("+a.toFixed(2)+")计算，仅供参考不构成下单指令。";
   drawAll();
   window.__twState={longPct:longPct,buyPct:bp,plan:plan,counts:{h1:h1.length,h4:h4.length,d1:d1.length}};
+  try{tw2Render({h1:h1,h4:h4,d1:d1,longPct:longPct,buyPct:bp,plan:plan,cur:cur,big:big,mh:mh,relVol:relVol,atr:a,last:last,verdict:verdict});}catch(e){}
 }
+
+/* ===== 趋势工作台全套：左导航/缠论/四价位/右栏/多空之战/四模块 ===== */
+var tw2State=null;
+function tw2El(id){return document.getElementById(id);}
+function tw2Sheet(html){var sh=tw2El("tw2Sheet");sh.innerHTML='<button class="tw2x" onclick="document.getElementById(\'tw2Sheet\').classList.remove(\'open\')">✕</button>'+html;sh.classList.add("open");}
+function tw2CloseNav(){tw2El("tw2Nav").classList.remove("open");tw2El("tw2Scrim").classList.remove("open");}
+function tw2BuildNav(){
+  if(tw2El("tw2Cats").children.length)return;
+  var cats=[["₿","加密货币","CRYPTO"],["$","美股","US EQUITIES"],["A","A股","CHINA A"],["HK","港股","HONG KONG"],["◇","大宗商品","COMMODITIES"],["ƒ","期货与永续","FUTURES & PERPETUALS"]];
+  tw2El("tw2Cats").innerHTML=cats.map(function(c,i){return '<button class="tw2cat'+(i===4?" on":"")+'" data-cat="'+c[1]+'"><span>'+c[0]+'</span><span>'+c[1]+'<small>'+c[2]+'</small></span></button>';}).join("");
+  var watch=[["Au","XAUUSD.c","黄金 · 交易商",1,1],["₿","BTC/USDT","Bitcoin",0,1],["Ξ","ETH/USDT","Ethereum",0,1],["◎","SOL/USDT","Solana",0,0],["N","NVDA","NVIDIA",0,1],["A","AAPL","Apple 苹果",0,0],["T","TSLA","Tesla 特斯拉",0,0],["M","MSFT","Microsoft 微软",0,0]];
+  tw2El("tw2Watch").innerHTML=watch.map(function(w){return '<div class="tw2watch'+(w[3]?" on":"")+'"><span class="ic">'+w[0]+'</span><span><b>'+w[1]+'</b><small>'+w[2]+(w[3]?"":" · 未接数据源")+'</small></span><span class="star'+(w[4]?"":" off")+'">★</span></div>';}).join("");
+  var mods=[["meme","◉","meme雷达"],["pred","↗","自动预测"],["auto","≣","自动交易"],["sig",")))","信号监测"]];
+  tw2El("tw2Mods").innerHTML=mods.map(function(m){return '<button class="tw2mod" data-mod="'+m[0]+'"><span>'+m[1]+'</span>'+m[2]+'<i>›</i></button>';}).join("");
+  tw2El("tw2Burger").onclick=function(){tw2El("tw2Nav").classList.add("open");tw2El("tw2Scrim").classList.add("open");};
+  tw2El("tw2NavX").onclick=tw2CloseNav; tw2El("tw2Scrim").onclick=tw2CloseNav;
+  Array.prototype.forEach.call(tw2El("tw2Cats").children,function(b){b.onclick=function(){
+    Array.prototype.forEach.call(tw2El("tw2Cats").children,function(x){x.classList.remove("on");});b.classList.add("on");
+    if(b.getAttribute("data-cat")!=="大宗商品")tw2Sheet('<h3>'+b.getAttribute("data-cat")+'</h3><div class="tw2note">该分类未接数据源，不编价格。当前只有大宗商品里的黄金 XAUUSD.c 接交易商实时行情，图表仍显示黄金。</div>');
+    tw2CloseNav();
+  };});
+  Array.prototype.forEach.call(tw2El("tw2Mods").children,function(b){b.onclick=function(){tw2CloseNav();tw2Module(b.getAttribute("data-mod"));};});
+  tw2El("twBattleBtn").onclick=tw2Battle;
+}
+function tw2Battle(){
+  var t=tw2State; if(!t){tw2Sheet('<h3>⚔ 多空之战</h3><div class="tw2note">数据计算中…</div>');return;}
+  var bp=t.buyPct, plan=t.plan;
+  tw2Sheet('<h3>⚔ 多空之战 · XAUUSD.c</h3>'+
+   '<div class="tw2vs"><div class="b">主动买入<b>'+bp+'%</b></div><div class="s">主动卖出<b>'+(100-bp)+'%</b></div></div>'+
+   '<div class="tw-bar" style="margin:10px 0"><div class="tw-buy" style="width:'+bp+'%">买 '+bp+'%</div><div class="tw-sell" style="width:'+(100-bp)+'%"></div></div>'+
+   '<div class="tw2cells"><div class="tw2cell">MACD动能(1H)<b>'+(t.mh>0?"多头 ":"空头 ")+t.mh.toFixed(2)+'</b></div>'+
+   '<div class="tw2cell">相对成交量<b>'+t.relVol.toFixed(2)+'×</b></div>'+
+   '<div class="tw2cell">ATR(1H)<b>'+t.atr.toFixed(2)+' 点</b></div></div>'+
+   '<div class="tw2list"><b style="color:#00e676">多头方案</b>：'+(plan.long?"现价附近入场 "+fmt(plan.entry)+"，止损 "+fmt(plan.sl)+"，止盈 "+fmt(plan.tp1)+" / "+fmt(plan.tp2):"等价格站回入场区上方并收盘确认再考虑做多")+'<br>'+
+   '<b style="color:#ff2d78">空头方案</b>：'+(!plan.long?"现价附近入场 "+fmt(plan.entry)+"，止损 "+fmt(plan.sl)+"，止盈 "+fmt(plan.tp1)+" / "+fmt(plan.tp2):"等价格跌破支撑并收盘确认再考虑做空")+'</div>'+
+   '<div class="tw2note">主动买/卖按近30根1H成交量×收盘位置估算（无订单簿逐笔数据，不编挂单）；方案价位按1H ATR计算，仅供参考不构成下单指令。</div>');
+}
+function tw2Module(mod){
+  var t=tw2State;
+  if(mod==="meme"){
+    tw2Sheet('<h3>◉ meme雷达</h3><canvas id="twRadarCv"></canvas>'+
+     '<div class="tw2cells" style="grid-template-columns:1fr 1fr"><div class="tw2cell">扫描状态<b>未接数据源</b></div><div class="tw2cell">入选币<b>—</b></div></div>'+
+     '<div class="tw2note">meme币扫描数据源未接，不编币、不编市值流动性。接上链上扫描源后这里显示轨道图+入选卡片（市值/流动性/5分钟成交额/币龄）。</div>');
+    var cv=tw2El("twRadarCv"),W=cv.clientWidth||360,H=190,dpr=window.devicePixelRatio||1;
+    cv.width=W*dpr;cv.height=H*dpr;var x=cv.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);
+    x.strokeStyle="rgba(0,229,255,.5)";x.setLineDash([3,5]);
+    [0.32,0.55,0.8].forEach(function(r){x.beginPath();x.ellipse(W/2,H/2,W*0.46*r,H*0.46*r,0,0,7);x.stroke();});
+    x.setLineDash([]);x.strokeStyle="#00e5ff";
+    for(var i=0;i<7;i++){var a=i/7*Math.PI*2;x.beginPath();x.moveTo(W/2,H/2);x.quadraticCurveTo(W/2+Math.cos(a+0.7)*W*0.28,H/2+Math.sin(a+0.7)*H*0.3,W/2+Math.cos(a)*W*0.44,H/2+Math.sin(a)*H*0.42);x.stroke();
+      x.fillStyle="#00e5ff";x.beginPath();x.arc(W/2+Math.cos(a)*W*0.44,H/2+Math.sin(a)*H*0.42,3,0,7);x.fill();}
+    x.fillStyle="#0a1a3a";x.beginPath();x.arc(W/2,H/2,30,0,7);x.fill();x.stroke();
+    x.fillStyle="#bffcff";x.font="bold 13px sans-serif";x.textAlign="center";x.fillText("RADAR",W/2,H/2+4);
+    return;
+  }
+  if(mod==="pred"){
+    if(!t){tw2Sheet('<h3>↗ 自动预测</h3><div class="tw2note">数据计算中…</div>');return;}
+    var d15=dirOf(getCandles("15m").d.length?getCandles("15m").d:t.h1);
+    function card(lab,d,prob){var up=d.dir==="偏多",dn=d.dir==="偏空";
+      return '<div class="tw2cell">'+lab+'<span class="dir" style="color:'+(up?"#00e676":dn?"#ff2d78":"#ffd54f")+'">'+(up?"看涨":dn?"看跌":"震荡")+'</span>'+
+      '<div class="tw2prob"></div><div>上涨概率 '+prob+'%</div><div class="tw2note">方向命中率成绩单：未接结算数据，暂无</div></div>';}
+    tw2Sheet('<h3>↗ 自动预测 · XAUUSD.c</h3><div class="tw2pred">'+
+     card("15分钟",d15,Math.max(5,Math.min(95,50+d15.score*7)))+
+     card("1小时",t.cur,t.longPct)+'</div>'+
+     '<div class="tw2note">方向由EMA20/50+MACD结构计算，概率为结构倾向映射；命中率需预测结算记录，未接数据源前不编成绩单。</div>');
+    return;
+  }
+  if(mod==="auto"){
+    var layers="",base=t?t.last:0,step=t?t.atr:1;
+    for(var i=2;i>=-2;i--){var pr=base+i*step;
+      layers+='<div class="tw2layer'+(i===0?" cur":"")+'">'+(i===0?"现价层":(i>0?"上方层 +"+i:"下方层 "+i))+'<br><b>'+fmt(pr)+'</b></div>';}
+    tw2Sheet('<h3>≣ 自动交易 · 网格层叠</h3><div class="tw2gridlayers">'+layers+'</div>'+
+     '<div class="tw2cells"><div class="tw2cell">策略<b>网格层叠（展示）</b></div><div class="tw2cell">层距(ATR)<b>'+fmt(step)+' 点</b></div><div class="tw2cell">状态<b>只展示不下单</b></div></div>'+
+     '<div class="tw2note">这里只展示网格层位与参数，不下单、不碰实盘。实盘自动交易走原启动键与风控，未经你确认不启动。</div>');
+    return;
+  }
+  /* 信号监测 */
+  var sigs=[]; try{sigs=(typeof S!=="undefined"&&S.signals)||[];}catch(e){}
+  var rows=sigs.slice(-12).reverse().map(function(g){
+    var dir=g.direction||g.side||g.dir||"",sym=g.symbol||"XAUUSD.c",tm=g.time||g.ts||"";
+    return '<div>'+(tm?String(tm).slice(0,16)+" · ":"")+sym+' <b style="color:'+(/多|buy|long/i.test(dir)?"#00e676":"#ff2d78")+'">'+(dir||"信号")+'</b> '+(g.strategy||g.name||g.note||"")+'</div>';
+  }).join("");
+  tw2Sheet('<h3>))) 信号监测</h3><div class="tw2list">'+(rows||"暂无策略信号（网关未回传信号时这里为空，不编信号）")+'</div>'+
+   '<div class="tw2note">信号接现有策略信号源（网关回传），与图表信号层同源。</div>');
+}
+function tw2Pens(d){
+  var pts=[];
+  for(var i=2;i<d.length-2;i++){
+    var hi=d[i].high>=d[i-1].high&&d[i].high>=d[i-2].high&&d[i].high>=d[i+1].high&&d[i].high>=d[i+2].high;
+    var lo=d[i].low<=d[i-1].low&&d[i].low<=d[i-2].low&&d[i].low<=d[i+1].low&&d[i].low<=d[i+2].low;
+    if(hi)pts.push({i:i,p:d[i].high,t:1}); else if(lo)pts.push({i:i,p:d[i].low,t:-1});
+  }
+  var out=[];
+  pts.forEach(function(q){
+    if(!out.length){out.push(q);return;}
+    var last=out[out.length-1];
+    if(q.t===last.t){if((q.t===1&&q.p>last.p)||(q.t===-1&&q.p<last.p))out[out.length-1]=q;}
+    else if(q.i-last.i>=3)out.push(q);
+  });
+  return out;
+}
+function tw2Overlay(t){
+  var wrap=tw2El("chartMainWrap"),cv=tw2El("twOverlay"); if(!wrap||!cv)return;
+  var W=wrap.clientWidth,H=wrap.clientHeight; if(!W||!H)return;
+  var dpr=window.devicePixelRatio||1; cv.width=W*dpr;cv.height=H*dpr;
+  var x=cv.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+  var d=t.h1.slice(-90),off=t.h1.length-d.length;
+  var hi=-1e18,lo=1e18;d.forEach(function(c){hi=Math.max(hi,c.high);lo=Math.min(lo,c.low);});
+  var pad=(hi-lo)*0.06||1;hi+=pad;lo-=pad;
+  var pw=W-56;
+  function X(i){return pw*(i+0.5)/d.length;}
+  function Y(p){return 8+(H-40)*(hi-p)/(hi-lo);}
+  var pens=tw2Pens(t.h1).filter(function(q){return q.i>=off;});
+  /* 中枢：相邻三笔重叠区 */
+  x.font="9px sans-serif";
+  for(var i=0;i+2<pens.length;i++){
+    var a=pens[i],b=pens[i+1],c=pens[i+2];
+    var zg=Math.min(Math.max(a.p,b.p),Math.max(b.p,c.p)),zd=Math.max(Math.min(a.p,b.p),Math.min(b.p,c.p));
+    if(zg>zd){
+      x.strokeStyle="rgba(0,229,255,.85)";x.setLineDash([5,4]);x.lineWidth=1.2;
+      x.strokeRect(X(a.i-off),Y(zg),Math.max(18,X(c.i-off)-X(a.i-off)),Math.max(8,Y(zd)-Y(zg)));
+      x.fillStyle="rgba(0,229,255,.10)";x.fillRect(X(a.i-off),Y(zg),Math.max(18,X(c.i-off)-X(a.i-off)),Math.max(8,Y(zd)-Y(zg)));
+      x.setLineDash([]);x.fillStyle="#8fd8ff";x.fillText("中枢 "+fmt(zd)+"–"+fmt(zg),Math.min(X(a.i-off)+4,pw-92),Math.max(11,Y(zg)-4));
+      i+=2;
+    }
+  }
+  /* 缠论笔线 */
+  x.strokeStyle="#e8f6ff";x.lineWidth=1.6;x.shadowColor="rgba(0,229,255,.8)";x.shadowBlur=5;
+  x.beginPath();
+  pens.forEach(function(q,j){var px=X(q.i-off),py=Y(q.p);if(j===0)x.moveTo(px,py);else x.lineTo(px,py);});
+  x.stroke();x.shadowBlur=0;
+  pens.forEach(function(q){x.fillStyle=q.t===1?"#ff2d78":"#00e676";x.beginPath();x.arc(X(q.i-off),Y(q.p),2.6,0,7);x.fill();});
+}
+function tw2VolMacd(t){
+  var cv=tw2El("twVolMacd");if(!cv)return;
+  var W=cv.clientWidth||360,H=104,dpr=window.devicePixelRatio||1;
+  cv.width=W*dpr;cv.height=H*dpr;var x=cv.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);
+  x.clearRect(0,0,W,H);
+  var d=t.h1.slice(-80),vmax=0;d.forEach(function(c){vmax=Math.max(vmax,c.volume||0);});
+  var pw=W-56,bw=pw/d.length;
+  x.fillStyle="#8fd8ff";x.font="10px sans-serif";x.fillText("成交量",6,12);
+  d.forEach(function(c,i){var h=vmax?(c.volume||0)/vmax*30:0;
+    x.fillStyle=c.close>=c.open?"rgba(0,230,118,.85)":"rgba(255,45,120,.85)";
+    x.fillRect(i*bw+0.5,44-h,Math.max(1,bw-1),h);});
+  var m=null;try{m=macdCalc(t.h1);}catch(e){}
+  x.fillStyle="#8fd8ff";x.fillText("MACD 12/26/9",6,60);
+  if(m&&m.dif&&m.dif.length){
+    var dif=m.dif.slice(-80),dea=m.dea.slice(-80),hist=m.hist.slice(-80);
+    var mx=0.001;dif.concat(dea).forEach(function(v){mx=Math.max(mx,Math.abs(v.value));});
+    function Y(v){return 82-(v/mx)*18;}
+    hist.forEach(function(v,i){x.fillStyle=v.value>=0?"rgba(0,230,118,.7)":"rgba(255,45,120,.7)";
+      var y=Y(v.value);x.fillRect(i*bw+0.5,Math.min(y,82),Math.max(1,bw-1),Math.abs(82-y));});
+    [[dif,"#00e5ff"],[dea,"#ffd54f"]].forEach(function(L){
+      x.strokeStyle=L[1];x.lineWidth=1.4;x.beginPath();
+      L[0].forEach(function(v,i){var px=i*bw+bw/2,py=Y(v.value);if(i===0)x.moveTo(px,py);else x.lineTo(px,py);});
+      x.stroke();});
+    x.fillStyle="#bffcff";x.fillText("DIF "+fmt(dif[dif.length-1].value)+" DEA "+fmt(dea[dea.length-1].value),86,60);
+  }
+}
+function tw2Mini24(t){
+  var cv=tw2El("twMini24");if(!cv)return;
+  var W=cv.clientWidth||320,H=86,dpr=window.devicePixelRatio||1;
+  cv.width=W*dpr;cv.height=H*dpr;var x=cv.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);
+  var d=t.h1.slice(-24),hi=-1e18,lo=1e18;
+  d.forEach(function(c){hi=Math.max(hi,c.high);lo=Math.min(lo,c.low);});
+  var pad=(hi-lo)*0.1||1;hi+=pad;lo-=pad;
+  function X(i){return 4+(W-64)*(i+0.5)/d.length;}
+  function Y(p){return 6+(H-16)*(hi-p)/(hi-lo);}
+  var up=d[d.length-1].close>=d[0].close;
+  var grd=x.createLinearGradient(0,0,0,H);
+  grd.addColorStop(0,up?"rgba(0,230,118,.45)":"rgba(255,45,120,.45)");grd.addColorStop(1,"rgba(0,229,255,0)");
+  x.beginPath();d.forEach(function(c,i){if(i===0)x.moveTo(X(i),Y(c.close));else x.lineTo(X(i),Y(c.close));});
+  x.strokeStyle=up?"#00e676":"#ff2d78";x.lineWidth=2;x.shadowColor=x.strokeStyle;x.shadowBlur=6;x.stroke();x.shadowBlur=0;
+  x.lineTo(X(d.length-1),H);x.lineTo(X(0),H);x.closePath();x.fillStyle=grd;x.fill();
+  x.fillStyle="#8fd8ff";x.font="10px monospace";
+  x.fillText(fmt(hi),W-58,14);x.fillText(fmt(lo),W-58,H-6);
+  tw2El("twMiniInfo").textContent="1H · 高 "+fmt(Math.max.apply(null,d.map(function(c){return c.high;})))+" 低 "+fmt(Math.min.apply(null,d.map(function(c){return c.low;})));
+}
+function tw2Render(t){
+  tw2State=t; tw2BuildNav();
+  var plan=t.plan,last=t.last;
+  var prev=t.h1.length>1?t.h1[t.h1.length-2].close:last;
+  var chg=prev?(last-prev)/prev*100:0;
+  tw2El("twTopPrice").textContent=fmt(last);
+  var ce=tw2El("twTopChg");ce.textContent=(chg>=0?"+":"")+chg.toFixed(2)+"% 较上一根";
+  ce.style.color=chg>=0?"#00e676":"#ff2d78";
+  tw2El("twVerdict").textContent=(t.cur.dir==="偏多"?"当前周期偏多":t.cur.dir==="偏空"?"当前周期偏空":"当前周期震荡")+" · "+(t.big.dir==="偏多"?"更大周期偏多":t.big.dir==="偏空"?"更大周期偏空":"更大周期震荡");
+  tw2El("tw2Boxes").innerHTML=
+    '<div class="tw2box sl">止损 '+fmt(plan.sl)+'</div>'+
+    '<div class="tw2box en">入场区间 '+fmt(Math.min(plan.entry,plan.entry+(plan.long?-0.3:0.3)*t.atr))+' – '+fmt(Math.max(plan.entry,plan.entry+(plan.long?-0.3:0.3)*t.atr))+'</div>'+
+    '<div class="tw2box tp">第一止盈 '+fmt(plan.tp1)+'</div>'+
+    '<div class="tw2box tp">第二止盈（延展） '+fmt(plan.tp2)+'</div>';
+  tw2El("tw2Sum").innerHTML=
+    '<span>入场区间<b>'+fmt(plan.entry)+'</b></span><span>止损价<b style="color:#ff8fb8">'+fmt(plan.sl)+'</b></span>'+
+    '<span>第一止盈<b style="color:#7dffc4">'+fmt(plan.tp1)+'</b></span><span>第二止盈<b style="color:#7dffc4">'+fmt(plan.tp2)+'</b></span>';
+  tw2Overlay(t); tw2VolMacd(t); tw2Mini24(t);
+  window.__tw2State={longPct:t.longPct,buyPct:t.buyPct,plan:plan,nav:!!tw2El("tw2Nav"),boxes:tw2El("tw2Boxes").children.length};
+}
+window.__tw2Module=tw2Module; window.__tw2Battle=tw2Battle;
+
 window.__renderTrendWB=render;
 setTimeout(render,600);
 setInterval(function(){var v=document.getElementById("view-chart");if(v&&v.classList.contains("on"))render();},15000);
