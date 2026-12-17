@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XAU QUANT PRO V4 · 信号中心</title>
+<style>
+body{background:#05060a;color:#e8f6ff;font-family:system-ui,sans-serif;margin:0;padding:16px}
+.card{background:#0b1220;border:1px solid #123;border-radius:14px;padding:16px;margin:12px 0}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;background:#123;color:#37e0ff}
+.wait{color:#ffb020}.long{color:#2ee66b}.short{color:#ff4d6d}
+small{color:#8aa}table{width:100%;border-collapse:collapse}td{padding:4px 0;border-bottom:1px solid #123}
+</style></head><body>
+<h2>XAU QUANT PRO V4 · 信号中心</h2>
+<p><span class="badge">只提供信号 · 不自动下单 · MT5 只读 · XAUUSD.c</span></p>
+<div class="card" id="status">未连接：尚未配置网关信号接口（东京部署待 MFA+取回源码合并）。此处不显示假数据。</div>
+<div class="card" id="signal" hidden></div>
+<p><small>订单流为代理估算（Delta Proxy/CVD），非真实交易所成交量。评分不代表胜率；无机会时 WAIT 观望。</small></p>
+<script>
+// Set window.V4_SIGNAL_URL (or ?api=...) to the gateway read-only signal endpoint
+// once Tokyo deployment lands. Expected JSON: robot.v4.signals.build_signal output.
+const api = new URLSearchParams(location.search).get('api') || window.V4_SIGNAL_URL;
+async function load(){
+  if(!api) return;
+  try{
+    const r = await fetch(api); if(!r.ok) throw new Error(r.status);
+    const s = await r.json();
+    document.getElementById('status').textContent =
+      '市场状态 ' + s.state + ' · 评分 ' + s.score + '（' + s.grade + '）· 策略 ' + s.strategy;
+    const el = document.getElementById('signal'); el.hidden = false;
+    const cls = s.direction==='LONG'?'long':s.direction==='SHORT'?'short':'wait';
+    el.innerHTML = '<h3 class="'+cls+'">'+s.direction+'</h3><table>'+
+      [['入场区', (s.entry_zone||[]).join(' ~ ')],['止损', s.stop_loss],
+       ['TP1/TP2/TP3', [s.tp1,s.tp2,s.tp3].map(v=>v??'—').join(' / ')],
+       ['盈亏比', s.rr ?? '—'],['失效条件', s.invalidation],
+       ['未过过滤', (s.failed_filters||[]).join('；') || '无'],
+       ['有效期至', new Date(s.valid_until*1000).toLocaleString()]]
+       .map(([k,v])=>'<tr><td>'+k+'</td><td>'+v+'</td></tr>').join('')+'</table>';
+  }catch(e){
+    document.getElementById('status').textContent = '未连接：信号接口请求失败（'+e.message+'），不显示假数据。';
+  }
+}
+load();
+</script></body></html>
