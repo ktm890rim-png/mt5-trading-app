@@ -539,6 +539,7 @@ body.chart-fs main{overflow:hidden!important}
         <div class="hsec">自动交易</div>
         <button class="bigstart" id="btnHomeStart" disabled>▶ 启动机器人（默认观察）</button>
         <p class="muted" id="homeStartNote" style="margin:10px 4px 0">点启动先二次确认，默认观察模式只分析不下单；要自动开单须在确认里手动选半自动/全自动，实盘全自动仍须三道锁+本人确认。硬止损必填、日熔断、特殊时段（06:01–07:00）不开新单，手动单不碰。</p>
+        <p class="muted" style="margin:9px 4px 0">架构原则：不是高频机器人——①判断行情（趋势/震荡/假突破/异常波动）②寻找入场点（订单流/流动性/结构/位置）③控制风险（不符合条件不交易，亏损达限制自动停止）。</p>
         <div class="btnrow" style="margin-top:12px">
           <button class="btn" id="btnHomeGoTrade">交易台</button>
           <button class="btn danger" id="btnHomeSafeStop">⛔ 安全停机</button>
