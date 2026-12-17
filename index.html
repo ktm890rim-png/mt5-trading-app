@@ -7213,6 +7213,46 @@ window.addEventListener("resize",function(){drawAll();});
   },15000);
 })();
 </script>
+<script>
+/* ===== 只读行情免令牌修复 2026-12-18（Sophia 截图：令牌未填、图表空白、残留旧价3710.60）=====
+   根因：令牌只存本机浏览器，换浏览器/清缓存即为空；连接判定走需令牌的 /api/status，
+   无令牌就判网关未连接，报价/K线全停，趋势卡还残留 12-15 快照价。
+   修：无令牌时用免令牌只读 /health 判定连接，自动拉 /api/quotes+/api/candles 画图；
+   账户/持仓/交易仍需令牌（gwSync 无令牌跳过）；无真实K线时趋势卡价格显示 — 不显示旧价。 */
+(function(){
+  var origGwTest=gwTest, origGwSync=gwSync;
+  gwSync=function(){ if(!S.gw.token) return Promise.resolve(); return origGwSync(); };
+  function readonlyConnect(){
+    return gwFetch("/health",{timeout:15000}).then(function(h){
+      S.gw.connected=true; S.gw.lastErr=""; S._readonly=!S.gw.token;
+      setGwState("on", S.gw.token? "网关已连接" : "网关已连接 · 只读行情");
+      pollQuotes(); loadCandles().catch(function(){});
+      if(S.gw.token) origGwSync();
+      return true;
+    }).catch(function(e){
+      S.gw.connected=false; S.gw.lastErr=e.message;
+      setGwState("off","网关未连接");
+      return false;
+    });
+  }
+  gwTest=function(silent){
+    if(!S.gw.url) return origGwTest(silent);
+    if(S.gw.token) return origGwTest(silent).then(function(ok){ return ok? true : readonlyConnect(); });
+    return readonlyConnect();
+  };
+  window.__readonlyConnect=readonlyConnect;
+  function clearStaleCard(){
+    if(S.candleSource==="broker"||S.candleSource==="broker-agg") return;
+    ["twTopPrice","twTopChg"].forEach(function(id){
+      var el=document.getElementById(id); if(el) el.textContent="—";
+    });
+  }
+  clearStaleCard();
+  setInterval(clearStaleCard,3000);
+  if(!S.gw.token) readonlyConnect();
+  setInterval(function(){ if(!S.gw.connected) readonlyConnect(); },15000);
+})();
+</script>
 </body>
 </html>
 
