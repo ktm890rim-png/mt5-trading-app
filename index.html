@@ -1361,10 +1361,16 @@ function parseBrokerQuotePayload(d){
   if(isNaN(bid)||isNaN(ask)||bid<=0||ask<=0) return null;
   return { symbol:cand.symbol||BROKER_SYMBOL, bid:bid, ask:ask, last:(bid+ask)/2, time:cand.time||cand.timestamp||null };
 }
-function parseBrokerCandlesPayload(d){
+function parseBrokerCandlesPayload(d, bl){
   var rows=null;
   if(Array.isArray(d)) rows=d;
   else if(d&&Array.isArray(d.candles)) rows=d.candles;
+  else if(d&&d.candles&&typeof d.candles==="object"){
+    /* 东京网关真实格式：candles 是按周期分键的对象 {M1:[...],M5:[...],M15:[...],H1:[...]}，不是数组 */
+    var key=bl||TF_TO_BROKER[S.tf];
+    rows=d.candles[key]||d.candles[String(key||"").toUpperCase()]||d.candles[String(key||"").toLowerCase()]||null;
+    if(!Array.isArray(rows)) rows=null;
+  }
   else if(d&&Array.isArray(d.data)) rows=d.data;
   else if(d&&Array.isArray(d.bars)) rows=d.bars;
   if(!rows||!rows.length) return [];
@@ -1381,12 +1387,12 @@ function parseBrokerCandlesPayload(d){
 }
 function fetchBrokerCandlesRaw(bl, limit){
   var base="/api/candles?symbol="+encodeURIComponent(BROKER_SYMBOL);
-  return gwFetch(base+"&tf="+encodeURIComponent(bl)+"&limit="+limit).then(function(d){
-    var rows=parseBrokerCandlesPayload(d);
+  return gwFetch(base+"&tf="+encodeURIComponent(bl)+"&limit="+limit,{timeout:20000}).then(function(d){
+    var rows=parseBrokerCandlesPayload(d, bl);
     if(rows.length>=2) return rows;
     /* 参数名兜底：tf 不认时换 timeframe 再试一次 */
-    return gwFetch(base+"&timeframe="+encodeURIComponent(bl)+"&limit="+limit).then(function(d2){
-      var r2=parseBrokerCandlesPayload(d2);
+    return gwFetch(base+"&timeframe="+encodeURIComponent(bl)+"&limit="+limit,{timeout:20000}).then(function(d2){
+      var r2=parseBrokerCandlesPayload(d2, bl);
       return r2.length>rows.length? r2 : rows;
     }).catch(function(){ return rows; });
   });
@@ -7243,9 +7249,10 @@ window.addEventListener("resize",function(){drawAll();});
   window.__readonlyConnect=readonlyConnect;
   function clearStaleCard(){
     if(S.candleSource==="broker"||S.candleSource==="broker-agg") return;
-    ["twTopPrice","twTopChg"].forEach(function(id){
+    ["twTopPrice","twTopChg","oO","oH","oL","oC","oChg"].forEach(function(id){
       var el=document.getElementById(id); if(el) el.textContent="—";
     });
+    var ot=document.getElementById("ohlcTime"); if(ot) ot.textContent="";
   }
   clearStaleCard();
   setInterval(clearStaleCard,3000);
