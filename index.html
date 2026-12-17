@@ -7114,6 +7114,105 @@ window.addEventListener("resize",function(){drawAll();});
 })();
 </script>
 
+<script>
+/* ===== 图表数据源修复 2026-12-17（Sophia 截图：K线停3712、现价3669、假长阴线）=====
+   根因：打开先套 2026-12-15 OKX 离线快照，网关K线 6 秒超时就留在快照上；
+   updateLastCandle 再把实时价拼到快照最后一根（开3710→收3669）造假长线；
+   趋势工作台计划框按快照算，入场/止损/止盈全过期。
+   修：①禁用离线快照冒充，网关K线拿不到明确显示未连接/无数据并重试；
+   ②实时价只拼到新鲜的交易商K线，旧K线绝不拼价；
+   ③过期预判/计划线清除，WAIT 时不显示旧入场区（以 V4 信号中心为准）。 */
+(function(){
+  function banner(txt){
+    var wrap=document.getElementById("chartMainWrap"); if(!wrap) return;
+    var el=document.getElementById("candleBanner");
+    if(!el){ el=document.createElement("div"); el.id="candleBanner";
+      el.style.cssText="position:absolute;top:52px;left:50%;transform:translateX(-50%);z-index:6;background:rgba(20,16,4,.88);color:#ffb224;border:1px solid rgba(255,178,36,.55);border-radius:8px;padding:5px 10px;font-size:12px;white-space:normal;max-width:92%;box-sizing:border-box;text-align:center;pointer-events:none";
+      wrap.appendChild(el); }
+    if(txt){ el.textContent=txt; el.style.display="block"; } else el.style.display="none";
+  }
+  function clearStalePlan(){
+    try{
+      if(typeof clearAiKinds==="function") clearAiKinds(["forecast"]);
+      S.forecast=null;
+      if(typeof renderForecastNote==="function") renderForecastNote();
+    }catch(e){}
+    hidePlanBoxes();
+  }
+  function hidePlanBoxes(){
+    try{
+      document.querySelectorAll(".tw2box").forEach(function(b){ b.style.display="none"; });
+      ["tw2Sum","twPlan"].forEach(function(id){
+        var el=document.getElementById(id);
+        if(el && el.dataset.v4note!=="1"){ el.dataset.v4note="1";
+          el.innerHTML='<span style="color:var(--amber)">旧计划线已清除 · 以 V4 信号中心为准（WAIT 时不显示入场区）</span>'; }
+      });
+    }catch(e){}
+  }
+  /* ① 快照禁用：任何路径都不再套 OKX 离线快照 */
+  window.__applySnapshot=function(){ return false; };
+  window.__snapshotCandles=function(){ return []; };
+  window.__snapshotBanner=function(){ return "网关K线未连接/无数据 · 正在重试（不显示离线快照）"; };
+  if(S.candleSource==="snapshot"){
+    S.candles=[]; S.candleSource="none";
+    try{ if(candleSeries){ candleSeries.setData([]); volSeries.setData([]);
+      ema20Series.setData([]); ema50Series.setData([]); } }catch(e){}
+    clearStalePlan();
+  }
+  banner("网关K线拉取中…");
+  /* ② 实时价只拼新鲜交易商K线：快照/旧K线（落后>2个周期）绝不拼价造假线 */
+  var prevUpdateLast=updateLastCandle;
+  updateLastCandle=function(){
+    if(S.candleSource!=="broker"&&S.candleSource!=="broker-agg") return;
+    if(!S.candles.length) return;
+    var last=S.candles[S.candles.length-1];
+    if(Math.floor(Date.now()/1000)-last.time>2*tfSec(S.tf)) return;
+    prevUpdateLast();
+  };
+  /* ③ 网关K线专用加载：长超时、迟到也采用、失败明示未连接并重试，不回退快照 */
+  var busy=false;
+  function ensureBrokerCandles(){
+    if(busy) return busy;
+    var tf=S.tf;
+    if(!S.gw.connected||!TF_TO_BROKER[tf]||S.symbol!=="XAUUSD"){
+      if(S.candleSource!=="broker"&&S.candleSource!=="broker-agg")
+        banner("网关K线未连接/无数据 · 等待网关连接后自动拉取");
+      return Promise.resolve(false);
+    }
+    busy=fetchBrokerCandles().then(function(res){
+      busy=false;
+      if(tf!==S.tf) return ensureBrokerCandles();
+      var rows=res.rows, last=rows[rows.length-1];
+      S.candles=rows; S.candleSource=res.agg?"broker-agg":"broker"; S._candleTf=tf;
+      var ageMin=Math.round((Date.now()/1000-last.time)/60);
+      banner(ageMin>Math.max(10,3*tfSec(tf)/60)
+        ? "交易商K线已连接 · 最后一根 "+ageMin+" 分钟前（EA桥接延迟）" : null);
+      /* 预判过期（>30分钟或现价偏离生成价>1ATR）清除旧入场/止损/止盈线 */
+      var f=S.forecast;
+      if(f&&(Date.now()-f.genAt>30*60000||(S.lastPrice!==null&&Math.abs(S.lastPrice-f.priceAtGen)>f.atr)))
+        clearStalePlan(); else hidePlanBoxes();
+      try{ updateSourceUI(); drawChart(); updateOHLC(last); renderAI(); scheduleDraw();
+        if(candleSeries) candleSeries.priceScale().applyOptions({autoScale:true,scaleMargins:{top:0.08,bottom:0.18}});
+        if(chart&&rows.length>30) chart.timeScale().setVisibleLogicalRange({from:rows.length-62,to:rows.length+7});
+      }catch(e){}
+      return true;
+    }).catch(function(){
+      busy=false;
+      if(S.candleSource!=="broker"&&S.candleSource!=="broker-agg")
+        banner("网关K线未连接/无数据 · 15秒后自动重试（不显示离线快照）");
+      return false;
+    });
+    return busy;
+  }
+  window.__ensureCandles=ensureBrokerCandles;
+  loadCandles=function(){ return ensureBrokerCandles(); };
+  ensureBrokerCandles();
+  setInterval(function(){
+    hidePlanBoxes();
+    if(S.candleSource!=="broker"&&S.candleSource!=="broker-agg") ensureBrokerCandles();
+  },15000);
+})();
+</script>
 </body>
 </html>
 
