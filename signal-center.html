@@ -23,8 +23,9 @@ async function load(){
   try{
     const r = await fetch(api); if(!r.ok) throw new Error(r.status);
     const s = await r.json();
+    const news = s.news ? (s.news.connected ? (s.news.in_window ? '新闻窗：'+(s.news.event||{}).title+'（禁新信号）' : '新闻日历已连接') : '新闻日历未连接') : '新闻状态未知';
     document.getElementById('status').textContent =
-      '市场状态 ' + s.state + ' · 评分 ' + s.score + '（' + s.grade + '）· 策略 ' + s.strategy;
+      '市场状态 ' + (s.regime||s.state) + '（' + (s.state_reason||'') + '）· 评分 ' + s.score + '（' + s.grade + '）· 策略 ' + s.strategy + ' · ' + news;
     const el = document.getElementById('signal'); el.hidden = false;
     const cls = s.direction==='LONG'?'long':s.direction==='SHORT'?'short':'wait';
     el.innerHTML = '<h3 class="'+cls+'">'+s.direction+'</h3><table>'+
@@ -32,11 +33,15 @@ async function load(){
        ['TP1/TP2/TP3', [s.tp1,s.tp2,s.tp3].map(v=>v??'—').join(' / ')],
        ['盈亏比', s.rr ?? '—'],['失效条件', s.invalidation],
        ['未过过滤', (s.failed_filters||[]).join('；') || '无'],
+       ['评分明细', Object.entries(s.score_parts||{}).map(([k,v])=>k+' '+v).join(' · ')],
+       ['理由', (s.reasons||[]).join('；')],
+       ['候选方向', s.candidate_direction || '—'],
+       ['现价/点差', (s.price??'—') + ' / ' + (s.spread??'—')],
        ['有效期至', new Date(s.valid_until*1000).toLocaleString()]]
        .map(([k,v])=>'<tr><td>'+k+'</td><td>'+v+'</td></tr>').join('')+'</table>';
   }catch(e){
     document.getElementById('status').textContent = '未连接：信号接口请求失败（'+e.message+'），不显示假数据。';
   }
 }
-load();
+load(); setInterval(load, 60000);
 </script></body></html>
