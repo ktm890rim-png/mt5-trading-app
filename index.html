@@ -892,6 +892,27 @@ body.chart-fs main{overflow:hidden!important}
           <div id="sigList"><div class="empty">暂无待确认信号。<br/>策略默认观察（手动切全自动才开单），有信号自己开单，不进这里；只有你手动把某个策略切到半自动，它的信号才会进这里等你确认。网关未连接时队列为空。</div></div>
         </div>
 
+        <div class="panel" id="livePanel">
+          <h3>实盘自动交易 <span class="tag" id="liveStateTag">状态未知</span></h3>
+          <p class="muted" id="liveStateText">网关连接：— · 引擎：— · 当前信号：—</p>
+          <div class="btnrow">
+            <button class="btn cy" id="liveStartBtn">启动实盘</button>
+            <button class="btn danger" id="liveStopBtn">停止实盘</button>
+          </div>
+          <p class="muted">启动后策略库过门策略（TrendMA50+TSMOM 双确认）自主开单：0.01 手、强制硬止损、日亏熔断、只平自己的单不碰手动单。停止只停新开单，已有自动单保留止损继续管理。</p>
+        </div>
+        <div class="panel" id="modifyAllPanel">
+          <h3>一键改所有订单止盈止损</h3>
+          <div class="frow">
+            <div><label class="f">方式</label>
+              <select class="in" id="maMode"><option value="price">统一价格</option><option value="offset">距现价偏移</option></select></div>
+            <div><label class="f">止损 SL（留空不改）</label><input class="in mono" type="number" step="0.01" id="maSL" inputmode="decimal" placeholder="如 3648.00" /></div>
+            <div><label class="f">止盈 TP（留空不改）</label><input class="in mono" type="number" step="0.01" id="maTP" inputmode="decimal" placeholder="如 3665.00" /></div>
+          </div>
+          <button class="btn cy block" style="margin-top:9px" id="maApplyBtn">一键应用到所有持仓</button>
+          <div class="muted mono" id="maResult" style="margin-top:9px"></div>
+        </div>
+
         <div class="panel">
           <h3>当前持仓 <span class="tag" id="posCountT">—</span></h3>
           <div id="posListTrade"></div>
@@ -5852,8 +5873,101 @@ $("btnGateEnter").onclick=function(){
   $(id).addEventListener("keydown", function(ev){ if(ev.key==="Enter") $("btnGateLogin").click(); });
 });
 
+/* 一键改单+实盘开关 JS */
+function maValidate(mode, sl, tp){
+  var bad=[];
+  S.positions.forEach(function(p){
+    var dir=posDir(p), px=liveExitPrice(p);
+    if(px===null) { bad.push("#"+p.ticket+" 无现价"); return; }
+    var s = sl===null? null : (mode==="price"? sl : (dir>0? px-sl : px+sl));
+    var t = tp===null? null : (mode==="price"? tp : (dir>0? px+tp : px-tp));
+    if(s!==null && ((dir>0 && s>=px)||(dir<0 && s<=px))) bad.push("#"+p.ticket+" SL方向错");
+    if(t!==null && ((dir>0 && t<=px)||(dir<0 && t>=px))) bad.push("#"+p.ticket+" TP方向错");
+  });
+  return bad;
+}
+function bindModifyAll(){
+  var btn=document.getElementById("maApplyBtn"); if(!btn||btn._bound) return; btn._bound=true;
+  btn.onclick=function(){
+    if(!needGw()) return;
+    if(!S.positions.length){ toast("无持仓","当前没有持仓单可改。","err"); return; }
+    var mode=document.getElementById("maMode").value;
+    var slv=document.getElementById("maSL").value, tpv=document.getElementById("maTP").value;
+    var sl=slv===""?null:parseFloat(slv), tp=tpv===""?null:parseFloat(tpv);
+    if(sl===null&&tp===null){ toast("没填","止损止盈至少填一项。","err"); return; }
+    if((sl!==null&&!(sl>0))||(tp!==null&&!(tp>0))){ toast("数值不对","止损止盈必须大于0。","err"); return; }
+    var bad=maValidate(mode,sl,tp);
+    if(bad.length){ toast("方向校验不通过，已拒绝",bad.join("；"),"err"); return; }
+    var desc=(mode==="price"?"统一价格":"距现价偏移")+" SL="+(sl===null?"不改":sl)+" TP="+(tp===null?"不改":tp);
+    if(!confirm("将修改全部 "+S.positions.length+" 张持仓单（含手动单）\n"+desc+"\n确认执行？")) return;
+    var body={mode:mode, confirmed:true, confirm_all:true,
+      request_id:"ma-"+Date.now()+"-"+Math.random().toString(36).slice(2,10)};
+    if(mode==="price"){ if(sl!==null)body.sl=sl; if(tp!==null)body.tp=tp; }
+    else { if(sl!==null)body.sl_offset=sl; if(tp!==null)body.tp_offset=tp; }
+    var out=document.getElementById("maResult"); out.textContent="提交中…";
+    gwFetch("/api/modify_all_sltp",{method:"POST",timeout:60000,body:JSON.stringify(body)})
+      .then(function(d){ maReport(d.results||[]); gwSync(); })
+      .catch(function(e){
+        /* 网关未部署批量接口时逐单走现有 /api/modify */
+        if(!/404|unknown route/i.test(e.message)){ out.textContent="失败："+e.message; return; }
+        var results=[], chain=Promise.resolve();
+        S.positions.forEach(function(p){
+          chain=chain.then(function(){
+            var dir=posDir(p), px=liveExitPrice(p);
+            var s=sl===null?(p.sl||0):(mode==="price"?sl:(dir>0?px-sl:px+sl));
+            var t=tp===null?(p.tp||0):(mode==="price"?tp:(dir>0?px+tp:px-tp));
+            return gwFetch("/api/modify",{method:"POST",body:JSON.stringify({ticket:p.ticket,sl:Math.round(s*100)/100,tp:Math.round(t*100)/100})})
+              .then(function(){ results.push({ticket:p.ticket,ok:true,sl:s,tp:t}); })
+              .catch(function(err){ results.push({ticket:p.ticket,ok:false,error:err.message}); });
+          });
+        });
+        chain.then(function(){ maReport(results); gwSync(); });
+      });
+    function maReport(results){
+      var ok=results.filter(function(r){return r.ok;}).length;
+      out.innerHTML="完成：成功 "+ok+"/"+results.length+"<br/>"+results.map(function(r){
+        return "#"+r.ticket+(r.ok?(" ✓ SL="+Number(r.sl).toFixed(2)+" TP="+Number(r.tp).toFixed(2)):(" ✗ "+(r.error||"失败")));
+      }).join("<br/>");
+      toast("一键改单完成","成功 "+ok+"/"+results.length, ok===results.length?"ok":"err");
+    }
+  };
+}
+function refreshLiveState(){
+  var tag=document.getElementById("liveStateTag"), txt=document.getElementById("liveStateText");
+  if(!tag) return;
+  var conn=S.gw.connected;
+  gwFetch("/api/v4/signal",{timeout:9000}).then(function(d){
+    var sig=(d&&(d.signal||d.action||d.state))||"WAIT";
+    tag.textContent=conn?"已连接":"未连接";
+    txt.textContent="网关连接："+(conn?"通":"断")+" · 引擎：以东京计划任务 GQAutoLive 为准（启动/停止经 /api/control）· 当前信号："+sig;
+  }).catch(function(){
+    tag.textContent=conn?"已连接":"未连接";
+    txt.textContent="网关连接："+(conn?"通":"断")+" · 当前信号：取不到";
+  });
+}
+function bindLiveSwitch(){
+  var s=document.getElementById("liveStartBtn"), t=document.getElementById("liveStopBtn");
+  if(s&&!s._bound){ s._bound=true; s.onclick=function(){
+    if(!needGw()) return;
+    if(!confirm("启动实盘自动交易？\n策略双确认才开单，0.01手、强制止损、日亏熔断。")) return;
+    gwFetch("/api/control",{method:"POST",body:JSON.stringify({action:"start_live",confirmed:true})})
+      .then(function(){ toast("实盘已启动","引擎开始按策略信号自主开单。","ok"); refreshLiveState(); })
+      .catch(function(e){ toast("启动失败",e.message+"（网关 /api/control 未部署时需东京侧开启）","err"); });
+  }; }
+  if(t&&!t._bound){ t._bound=true; t.onclick=function(){
+    if(!needGw()) return;
+    if(!confirm("停止实盘自动交易？\n只停新开单，已有单保留止损。")) return;
+    gwFetch("/api/control",{method:"POST",body:JSON.stringify({action:"stop_live",confirmed:true})})
+      .then(function(){ toast("实盘已停止","不再新开自动单。","ok"); refreshLiveState(); })
+      .catch(function(e){ toast("停止失败",e.message,"err"); });
+  }; }
+  refreshLiveState();
+}
+/* 在 renderPositions 末尾或页面初始化处调用: bindModifyAll(); bindLiveSwitch(); */
+
 /* ================= boot ================= */
 renderRisk(); renderAccountChip(); renderAccount(); renderPositions(); renderSignals(); renderSignalLog(); renderStrategies(); renderHistory(); renderControl(); renderLoginState(); renderSigChips();
+bindModifyAll(); bindLiveSwitch();
 initCharts();
 loadCandles().catch(function(){ toast("离线快照K线","网关暂不可达，图表显示打包历史K线快照、后台自动重试，数据回来自动画。","ok"); if(typeof updateMarketBanner==="function") updateMarketBanner(); });
 updateSourceUI();
