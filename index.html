@@ -7260,6 +7260,14 @@ window.addEventListener("resize",function(){drawAll();});
   setInterval(function(){ if(!S.gw.connected) readonlyConnect(); },15000);
 })();
 </script>
+<script>
+/* 优化 2026-12-18: 后台暂停轮询省电省流量,回前台立即刷新;不改交易逻辑 */
+(function(){var _pq=pollQuotes,_ps=pollSpot;
+pollQuotes=function(){if(document.hidden)return;return _pq.apply(this,arguments)};
+pollSpot=function(){if(document.hidden)return;return _ps.apply(this,arguments)};
+document.addEventListener('visibilitychange',function(){if(!document.hidden){pollQuotes();pollSpot();loadCandles().catch(function(){});}});
+})();
+</script>
 </body>
 </html>
 

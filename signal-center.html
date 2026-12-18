@@ -17,11 +17,11 @@ small{color:#8aa}table{width:100%;border-collapse:collapse}td{padding:4px 0;bord
 <script>
 // Set window.V4_SIGNAL_URL (or ?api=...) to the gateway read-only signal endpoint
 // once Tokyo deployment lands. Expected JSON: robot.v4.signals.build_signal output.
-const api = new URLSearchParams(location.search).get('api') || window.V4_SIGNAL_URL;
+const api = new URLSearchParams(location.search).get('api') || window.V4_SIGNAL_URL || 'https://truly-joan-wholesale-topic.trycloudflare.com/api/v4/signal';
 async function load(){
   if(!api) return;
   try{
-    const r = await fetch(api); if(!r.ok) throw new Error(r.status);
+    const r = await fetch(api,{signal:AbortSignal.timeout(12000),cache:'no-store'}); if(!r.ok) throw new Error(r.status);
     const s = await r.json();
     const news = s.news ? (s.news.connected ? (s.news.in_window ? '新闻窗：'+(s.news.event||{}).title+'（禁新信号）' : '新闻日历已连接') : '新闻日历未连接') : '新闻状态未知';
     document.getElementById('status').textContent =
@@ -37,11 +37,11 @@ async function load(){
        ['理由', (s.reasons||[]).join('；')],
        ['候选方向', s.candidate_direction || '—'],
        ['现价/点差', (s.price??'—') + ' / ' + (s.spread??'—')],
-       ['有效期至', new Date(s.valid_until*1000).toLocaleString()]]
+       ['有效期至', s.valid_until?new Date(s.valid_until*1000).toLocaleString():'—'],['更新时间', new Date().toLocaleTimeString()]]
        .map(([k,v])=>'<tr><td>'+k+'</td><td>'+v+'</td></tr>').join('')+'</table>';
   }catch(e){
     document.getElementById('status').textContent = '未连接：信号接口请求失败（'+e.message+'），不显示假数据。';
   }
 }
-load(); setInterval(load, 60000);
+load(); setInterval(()=>{if(!document.hidden)load()}, 30000); document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 </script></body></html>
