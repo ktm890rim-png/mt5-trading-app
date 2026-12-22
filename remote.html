@@ -13,12 +13,14 @@ body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#1d2b4d 0,#050
 #screen{width:100%;display:block;background:#000}
 #hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);
  text-align:center;padding:28px;line-height:1.8;font-size:15px;background:linear-gradient(160deg,#0b1020,#05070c)}
-#bar{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;z-index:20;display:flex;gap:6px;
- align-items:center;padding:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;background:var(--glass);backdrop-filter:blur(18px) saturate(1.4);
- -webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid var(--line);border-radius:20px;
- box-shadow:0 12px 40px rgba(0,0,0,.5)}
-.pill{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;
- background:rgba(255,255,255,.08);border:1px solid var(--line);font-size:13px;font-weight:600;white-space:nowrap}
+#bar{display:flex;gap:6px;align-items:center;padding:7px 8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;
+ background:#0b0f18;border-bottom:1px solid var(--line)}
+#bar::-webkit-scrollbar{display:none}
+#bar button{padding:6px 11px;font-size:13px;white-space:nowrap;flex:none}
+details.card summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--txt);list-style:none}
+details.card summary::-webkit-details-marker{display:none}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;flex:none;border-radius:999px;
+ background:rgba(255,255,255,.08);border:1px solid var(--line);font-size:12px;font-weight:600;white-space:nowrap}
 #dot{width:9px;height:9px;border-radius:50%;background:#f85149;box-shadow:0 0 10px #f85149}
 #dot.ok{background:#3fb950;box-shadow:0 0 10px #3fb950}
 button{background:linear-gradient(135deg,#4f8cff,#2563eb);color:#fff;border:0;border-radius:999px;
@@ -42,7 +44,7 @@ select{background:rgba(255,255,255,.09);color:#fff;border:1px solid var(--line);
 </style></head><body>
 <div id="stage">
  <div id="screenWrap"><img id="screen" alt="">
-  <div id="hint">点上面「实时画面」开始<br><br>画面上点哪里，电脑就点哪里<br>单击图标直接打开 · 单击 × 直接关闭<br>长按=右键 · 按住拖动=拖拽</div>
+  <div id="hint">点下面「实时画面」开始<br><br>画面上点哪里，电脑就点哪里<br>单击图标直接打开 · 单击 × 直接关闭<br>长按=右键 · 按住拖动=拖拽</div>
  </div>
  <div id="bar">
   <span class="pill"><span id="dot"></span><span id="state">连接中…</span></span>
@@ -56,6 +58,8 @@ select{background:rgba(255,255,255,.09);color:#fff;border:1px solid var(--line);
  </div>
 </div>
 <div id="panel">
+ <details class="card"><summary>工具：打字 / 打开应用 / 指令 ▾</summary>
+ <div style="height:10px"></div>
  <div class="card"><h3>打字到电脑</h3><div class="row">
   <input id="kb" placeholder="在这里打字，中文也可以">
   <button id="btnType">发送</button>
@@ -87,6 +91,7 @@ select{background:rgba(255,255,255,.09);color:#fff;border:1px solid var(--line);
   <input id="ai" placeholder="如：打开微信、打开MT5、关掉微信">
   <button id="btnAI">执行</button>
  </div></div>
+ </details>
  <div id="log"></div>
 </div>
 <script>
@@ -96,10 +101,12 @@ if(token)localStorage.setItem('rcToken',token);
 const $=id=>document.getElementById(id);
 const logEl=$('log');
 function log(t){logEl.textContent+=new Date().toLocaleTimeString()+' '+t+'\n';logEl.scrollTop=1e9;}
-let client=null,streaming=false,rightMode=false,lastFrame=0,frames=0,pingAt=0;
-function onFrame(){$('hint').style.display='none';frames++;const now=Date.now();
- if(now-lastFrame>2000){$('fps').textContent=Math.round(frames*1000/(now-lastFrame))+' 帧/秒';frames=0;lastFrame=now;}
- setOnline(true);}
+let client=null,streaming=false,rightMode=false,lastFrameAt=0,frameTimes=[],pingAt=0;
+function onFrame(){$('hint').style.display='none';const now=Date.now();lastFrameAt=now;
+ frameTimes.push(now);while(frameTimes.length&&now-frameTimes[0]>2000)frameTimes.shift();
+ $('fps').textContent=Math.max(1,Math.round(frameTimes.length/2))+' 帧/秒';setOnline(true);}
+setInterval(()=>{if(!streaming){$('fps').textContent='— 帧/秒';return;}
+ if(lastFrameAt&&Date.now()-lastFrameAt>2500)$('fps').textContent='静止';},1000);
 function connect(){
  client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'rc-phone-'+Math.random().toString(16).slice(2),clean:true,connectTimeout:8000,reconnectPeriod:3000});
  client.on('connect',()=>{log('已连中继');client.subscribe(['rc/'+token+'/res','rc/'+token+'/status'],{qos:1});ping();});
