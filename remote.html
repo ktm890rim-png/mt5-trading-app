@@ -58,7 +58,8 @@ select{background:#2a3348;color:#fff;border:0;border-radius:8px;padding:9px}
  <div id="log"></div>
 </div>
 <script>
-const token=(location.hash.slice(1)||localStorage.getItem('rcToken')||prompt('输入远程控制令牌')||'').trim();
+function cleanToken(s){s=(s||'').trim();if(s.startsWith('t='))s=s.slice(2);try{s=decodeURIComponent(s)}catch(e){}return s.trim();}
+const token=cleanToken(location.hash.slice(1))||cleanToken(localStorage.getItem('rcToken'))||cleanToken(prompt('输入远程控制令牌'));
 if(token)localStorage.setItem('rcToken',token);
 const $=id=>document.getElementById(id);
 const logEl=$('log');
@@ -107,4 +108,5 @@ wrap.addEventListener('touchend',e=>{e.preventDefault();const p=pos(e.changedTou
  if(rightMode){rightMode=false;$('btnRight').className='gray';}
  if(!streaming)setTimeout(()=>send({type:'screenshot'}),500);},{passive:false});
 connect();
+setInterval(()=>{if(client&&client.connected&&!streaming)send({type:'ping'});},6000);
 </script></body></html>
