@@ -1,75 +1,92 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>远程控制我的电脑</title>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#05070c;color:#eef2f7;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
-#bar{position:fixed;top:10px;left:10px;right:10px;z-index:20;display:flex;gap:6px;align-items:center;padding:8px 10px;flex-wrap:wrap;
- background:rgba(16,20,30,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
- border:1px solid rgba(255,255,255,.09);border-radius:16px;box-shadow:0 8px 32px rgba(0,0,0,.45)}
-#state{font-size:14px;font-weight:600;margin-right:2px}
-button{background:linear-gradient(135deg,#2f7bff,#1f5fe0);color:#fff;border:0;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;active:opacity:.8}
-button:active{transform:scale(.96)}
-button.gray{background:rgba(255,255,255,.10);color:#e8edf5}
-button.on{background:linear-gradient(135deg,#ffb340,#f59e0b);color:#1a1200}
-#dot{width:10px;height:10px;border-radius:50%;background:#f85149;display:inline-block;box-shadow:0 0 8px #f85149}
-#dot.ok{background:#3fb950;box-shadow:0 0 8px #3fb950}
-#screenWrap{position:relative;background:#000;touch-action:none;width:100%}
-#screen{width:100%;display:block;min-height:62vh;object-fit:contain;background:#000}
-#hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9aa7ba;text-align:center;padding:24px;line-height:1.7;font-size:15px}
-#panel{padding:12px 10px 28px;display:flex;flex-direction:column;gap:10px;max-width:860px;margin:0 auto}
+:root{--glass:rgba(18,22,34,.66);--line:rgba(255,255,255,.10);--txt:#f2f5fa;--sub:#9fb0c3;--blue:#3b82f6}
+body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#1d2b4d 0,#05070c 55%);color:var(--txt);
+ font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100dvh}
+#stage{position:sticky;top:0;z-index:5;background:#000}
+#screenWrap{position:relative;touch-action:none;width:100%;line-height:0}
+#screen{width:100%;display:block;background:#000}
+#hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);
+ text-align:center;padding:28px;line-height:1.8;font-size:15px;background:linear-gradient(160deg,#0b1020,#05070c)}
+#bar{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;z-index:20;display:flex;gap:6px;
+ align-items:center;padding:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;background:var(--glass);backdrop-filter:blur(18px) saturate(1.4);
+ -webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid var(--line);border-radius:20px;
+ box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;
+ background:rgba(255,255,255,.08);border:1px solid var(--line);font-size:13px;font-weight:600;white-space:nowrap}
+#dot{width:9px;height:9px;border-radius:50%;background:#f85149;box-shadow:0 0 10px #f85149}
+#dot.ok{background:#3fb950;box-shadow:0 0 10px #3fb950}
+button{background:linear-gradient(135deg,#4f8cff,#2563eb);color:#fff;border:0;border-radius:999px;
+ padding:9px 15px;font-size:14px;font-weight:600;box-shadow:0 4px 16px rgba(37,99,235,.35);transition:transform .08s}
+button:active{transform:scale(.95)}
+button.gray{background:rgba(255,255,255,.09);color:#e8edf5;box-shadow:none;border:1px solid var(--line)}
+button.on{background:linear-gradient(135deg,#ffb340,#f59e0b);color:#1a1200;box-shadow:0 4px 16px rgba(245,158,11,.35)}
+#panel{padding:14px 12px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;max-width:880px;margin:0 auto}
+.card{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:20px;padding:12px;
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.card h3{margin:2px 4px 10px;font-size:13px;color:var(--sub);font-weight:600;letter-spacing:.06em}
 .row{display:flex;gap:7px;flex-wrap:wrap}
-input,textarea{flex:1;background:rgba(255,255,255,.07);color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:11px 13px;font-size:16px;min-width:0;outline:none}
-input:focus{border-color:#2f7bff}
-#log{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:10px 12px;height:170px;overflow:auto;white-space:pre-wrap;font-size:13px;line-height:1.55;color:#c6d0de}
-select{background:rgba(255,255,255,.10);color:#fff;border:0;border-radius:12px;padding:10px}
+input{flex:1;background:rgba(0,0,0,.35);color:#fff;border:1px solid var(--line);border-radius:14px;
+ padding:12px 14px;font-size:16px;min-width:0;outline:none}
+input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(59,130,246,.25)}
+select{background:rgba(255,255,255,.09);color:#fff;border:1px solid var(--line);border-radius:14px;padding:10px}
+#appList{display:none;margin-top:10px}
+#appList.open{display:flex}
+#log{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:16px;padding:12px;height:150px;
+ overflow:auto;white-space:pre-wrap;font-size:13px;line-height:1.6;color:#c6d0de}
 </style></head><body>
-<div id="bar">
- <span id="dot"></span><b id="state">连接中…</b>
- <button id="btnStream">▶ 实时画面</button>
- <button class="gray" id="btnShot">截图</button>
- <button class="gray" id="btnRight">右键模式</button>
- <button class="gray" onclick="send({type:'scroll',dy:600})">滚轮↑</button>
- <button class="gray" onclick="send({type:'scroll',dy:-600})">滚轮↓</button>
-</div>
-<div id="screenWrap"><img id="screen" alt=""><div id="hint">电脑端先双击桌面「远程控制」文件夹里的<br>「启动远程控制.bat」<br>然后点上面「实时画面」<br><br>画面上点哪里，电脑鼠标就点哪里<br>连点两下=双击打开图标，长按=右键，按住拖动=拖拽</div></div>
-<div id="panel">
- <div class="row">
-  <input id="kb" placeholder="在这里打字，点发送到电脑（中文也可以）">
-  <button id="btnType">发送文字</button>
-  <button class="gray" id="btnVoice">🎤语音</button>
+<div id="stage">
+ <div id="screenWrap"><img id="screen" alt="">
+  <div id="hint">点上面「实时画面」开始<br><br>画面上点哪里，电脑就点哪里<br>单击图标直接打开 · 单击 × 直接关闭<br>长按=右键 · 按住拖动=拖拽</div>
  </div>
- <div class="row">
+ <div id="bar">
+  <span class="pill"><span id="dot"></span><span id="state">连接中…</span></span>
+  <span class="pill" id="fps">— 帧/秒</span>
+  <span class="pill" id="lat">延迟 —</span>
+  <button id="btnStream">▶ 实时画面</button>
+  <button class="gray" id="btnShot">截图</button>
+  <button class="gray" id="btnRight">右键</button>
+  <button class="gray" onclick="send({type:'scroll',dy:600})">滚轮↑</button>
+  <button class="gray" onclick="send({type:'scroll',dy:-600})">滚轮↓</button>
+ </div>
+</div>
+<div id="panel">
+ <div class="card"><h3>打字到电脑</h3><div class="row">
+  <input id="kb" placeholder="在这里打字，中文也可以">
+  <button id="btnType">发送</button>
+  <button class="gray" id="btnVoice">🎤 语音</button>
+ </div>
+ <div class="row" style="margin-top:8px">
   <button class="gray" onclick="key('enter')">回车</button>
   <button class="gray" onclick="key('backspace')">退格</button>
   <button class="gray" onclick="key('esc')">Esc</button>
   <button class="gray" onclick="key('tab')">Tab</button>
   <button class="gray" onclick="key('ctrl+c')">Ctrl+C</button>
   <button class="gray" onclick="key('ctrl+v')">Ctrl+V</button>
-  <button class="gray" onclick="key('win')">Win键</button>
+  <button class="gray" onclick="key('win')">Win</button>
   <button class="gray" onclick="key('alt+tab')">切窗口</button>
- </div>
- <div class="row">
+ </div></div>
+ <div class="card"><h3>打开 / 关闭应用</h3><div class="row">
   <button onclick="send({type:'open',app:'微信'})">打开微信</button>
+  <button class="gray" onclick="send({type:'close',app:'微信'})">关闭微信</button>
   <button onclick="send({type:'open',app:'claude'})">打开Claude</button>
   <button onclick="send({type:'open',app:'codex'})">打开Codex</button>
   <button class="gray" onclick="send({type:'open',app:'explorer'})">文件资源管理器</button>
   <button class="gray" onclick="send({type:'open',app:'chrome'})">Chrome</button>
-  <button class="gray" onclick="send({type:'list_apps'})">桌面应用</button>
- </div>
- <div class="row">
-  <button class="gray" onclick="send({type:'close',app:'微信'})">关闭微信</button>
-  <button class="gray" onclick="send({type:'close',app:'QQ音乐'})">关闭QQ音乐</button>
   <button class="gray" onclick="send({type:'close',app:''})">关掉当前窗口</button>
+  <button class="gray" id="btnApps">桌面应用 ▾</button>
  </div>
- <div class="row" id="appList"></div>
- <div class="row">
+ <div class="row" id="appList"></div></div>
+ <div class="card"><h3>一句话指令</h3><div class="row">
   <select id="engine"><option value="claude">Claude Code</option><option value="codex">Codex</option></select>
-  <input id="ai" placeholder="一句话指令，如：打开微信、打开MT5">
+  <input id="ai" placeholder="如：打开微信、打开MT5、关掉微信">
   <button id="btnAI">执行</button>
- </div>
+ </div></div>
  <div id="log"></div>
 </div>
 <script>
@@ -79,31 +96,25 @@ if(token)localStorage.setItem('rcToken',token);
 const $=id=>document.getElementById(id);
 const logEl=$('log');
 function log(t){logEl.textContent+=new Date().toLocaleTimeString()+' '+t+'\n';logEl.scrollTop=1e9;}
-let client=null,streaming=false,rightMode=false,lastFrame=0,frames=0;
+let client=null,streaming=false,rightMode=false,lastFrame=0,frames=0,pingAt=0;
+function onFrame(){$('hint').style.display='none';frames++;const now=Date.now();
+ if(now-lastFrame>2000){$('fps').textContent=Math.round(frames*1000/(now-lastFrame))+' 帧/秒';frames=0;lastFrame=now;}
+ setOnline(true);}
 function connect(){
  client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'rc-phone-'+Math.random().toString(16).slice(2),clean:true,connectTimeout:8000,reconnectPeriod:3000});
- client.on('connect',()=>{log('已连中继');client.subscribe(['rc/'+token+'/res','rc/'+token+'/status'],{qos:1});send({type:'ping'});});
+ client.on('connect',()=>{log('已连中继');client.subscribe(['rc/'+token+'/res','rc/'+token+'/status'],{qos:1});ping();});
  let lastObjUrl=null;
  client.on('message',(topic,payload)=>{
-   if(payload.length>4&&payload[0]===70&&payload[1]===82&&payload[2]===77&&payload[3]===49){ // FRM1 binary frame
-     const blob=new Blob([payload.slice(4)],{type:'image/jpeg'});
-     const url=URL.createObjectURL(blob);
-     $('screen').src=url;$('hint').style.display='none';
-     if(lastObjUrl)URL.revokeObjectURL(lastObjUrl);lastObjUrl=url;
-     frames++;const now=Date.now();
-     if(now-lastFrame>2000){if(streaming)$('state').textContent='实时画面 '+Math.round(frames*1000/(now-lastFrame))+'帧/秒';frames=0;lastFrame=now;}
-     setOnline(true);return;
+   if(payload.length>4&&payload[0]===70&&payload[1]===82&&payload[2]===77&&payload[3]===49){
+     const url=URL.createObjectURL(new Blob([payload.slice(4)],{type:'image/jpeg'}));
+     $('screen').src=url;if(lastObjUrl)URL.revokeObjectURL(lastObjUrl);lastObjUrl=url;onFrame();return;
    }
    let m;try{m=JSON.parse(payload.toString())}catch(e){return}
    if(topic.endsWith('/status')){setOnline(m.online);return}
-   if(m.type==='frame'||m.type==='shot'){
-     $('screen').src='data:image/jpeg;base64,'+m.img;$('hint').style.display='none';
-     frames++;const now=Date.now();
-     if(now-lastFrame>2000){if(streaming)$('state').textContent='实时画面 '+Math.round(frames*1000/(now-lastFrame))+'帧/秒';frames=0;lastFrame=now;}
-     setOnline(true);
-   }else if(m.type==='pong'){setOnline(true);}
+   if(m.type==='frame'||m.type==='shot'){$('screen').src='data:image/jpeg;base64,'+m.img;onFrame();}
+   else if(m.type==='pong'){setOnline(true);if(pingAt)$('lat').textContent='延迟 '+Math.round((Date.now()-pingAt)/2)+'ms';}
    else if(m.type==='apps'){
-     const box=$('appList');box.innerHTML='';
+     const box=$('appList');box.innerHTML='';box.classList.add('open');
      (m.apps||[]).forEach(n=>{const b=document.createElement('button');b.className='gray';b.textContent=n;
        b.onclick=()=>send({type:'open',app:n});box.appendChild(b);});
      log('桌面应用已列出，点名字打开');
@@ -111,35 +122,37 @@ function connect(){
    else if(m.type==='log'){log(m.text);}
  });
  client.on('error',e=>log('连接错误 '+e.message));
- client.on('close',()=>{setOnline(false);$('state').textContent='中继断开，重连中…';});
- client.on('offline',()=>{setOnline(false);$('state').textContent='中继断开，重连中…';});
+ const off=()=>{setOnline(false);$('state').textContent='重连中…';};
+ client.on('close',off);client.on('offline',off);
 }
-function setOnline(on){$('dot').className=on?'ok':'';if(!streaming)$('state').textContent=on?'电脑在线':'电脑离线（先双击启动bat）';}
+function setOnline(on){$('dot').className=on?'ok':'';$('state').textContent=on?(streaming?'实时画面':'电脑在线'):'电脑离线';}
 function send(obj){obj.id=Date.now()+'';if(client&&client.connected)client.publish('rc/'+token+'/cmd',JSON.stringify(obj),{qos:1});else log('还没连上中继，等一下');}
+function ping(){pingAt=Date.now();send({type:'ping'});}
 function key(k){send({type:'key',keys:k});}
 $('btnStream').onclick=()=>{streaming=!streaming;$('btnStream').textContent=streaming?'⏸ 停止画面':'▶ 实时画面';$('btnStream').className=streaming?'on':'';
- send({type:'stream',on:streaming,fps:20,width:800,quality:30,binary:true});if(!streaming)$('state').textContent='电脑在线';};
+ send({type:'stream',on:streaming,fps:20,width:800,quality:30,binary:true});setOnline(true);};
 $('btnShot').onclick=()=>send({type:'screenshot'});
 $('btnRight').onclick=()=>{rightMode=!rightMode;$('btnRight').className=rightMode?'on':'gray';log(rightMode?'右键模式：下一次点按是右键':'左键模式');};
+$('btnApps').onclick=()=>{const b=$('appList');if(b.children.length)b.classList.toggle('open');else send({type:'list_apps'});};
 $('btnType').onclick=()=>{const v=$('kb').value;if(v){send({type:'type',text:v});$('kb').value='';}};
 $('kb').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnType').click();});
 $('btnAI').onclick=()=>{const v=$('ai').value.trim();if(v){log('指令已送达：'+v);send({type:'ai',engine:$('engine').value,prompt:v});$('ai').value='';}};
 $('btnVoice').onclick=()=>{
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){log('这个浏览器不支持网页语音识别，用键盘上的听写键打字也行');$('kb').focus();return;}
- const r=new SR();r.lang='zh-CN';r.onresult=e=>{$('kb').value=e.results[0][0].transcript;};r.onerror=()=>log('语音识别失败，用键盘听写');r.start();log('正在听…说完自动填入');};
-// 触摸映射：点按=点击，按住移动=拖拽
-const wrap=$('screenWrap');let downAt=0,moved=false,lastMove=0;
+ if(!SR){log('这个浏览器不支持网页语音识别，用键盘听写键打字也行');$('kb').focus();return;}
+ const r=new SR();r.lang='zh-CN';r.onresult=e=>{$('kb').value=e.results[0][0].transcript;};r.onerror=()=>log('语音识别失败，用键盘听写');r.start();log('正在听…');};
+// 触摸映射：画面按真实比例显示（无黑边），单击由电脑端执行双击
+const wrap=$('screenWrap');let moved=false,lastMove=0;
 function pos(e){const r=$('screen').getBoundingClientRect();const t=e.touches?e.touches[0]:e;
  return{x:Math.min(1,Math.max(0,(t.clientX-r.left)/r.width)),y:Math.min(1,Math.max(0,(t.clientY-r.top)/r.height))};}
-wrap.addEventListener('touchstart',e=>{e.preventDefault();downAt=Date.now();moved=false;const p=pos(e);
+wrap.addEventListener('touchstart',e=>{e.preventDefault();moved=false;const p=pos(e);
  send({type:'touch',action:'down',x:p.x,y:p.y,button:rightMode?'right':'left'});},{passive:false});
-wrap.addEventListener('touchmove',e=>{e.preventDefault();moved=true;const now=Date.now();if(now-lastMove<60)return;lastMove=now;
+wrap.addEventListener('touchmove',e=>{e.preventDefault();moved=true;const now=Date.now();if(now-lastMove<50)return;lastMove=now;
  const p=pos(e);send({type:'touch',action:'move',x:p.x,y:p.y});},{passive:false});
 wrap.addEventListener('touchend',e=>{e.preventDefault();const p=pos(e.changedTouches?{touches:e.changedTouches}:e);
  send({type:'touch',action:'up',x:p.x,y:p.y,button:rightMode?'right':'left'});
  if(rightMode){rightMode=false;$('btnRight').className='gray';}
- if(!streaming)setTimeout(()=>send({type:'screenshot'}),500);},{passive:false});
+ if(!streaming)setTimeout(()=>send({type:'screenshot'}),600);},{passive:false});
 connect();
-setInterval(()=>{if(client&&client.connected&&!streaming)send({type:'ping'});},6000);
+setInterval(()=>{if(client&&client.connected)ping();},6000);
 </script></body></html>
