@@ -77,6 +77,9 @@
   .ohlc{padding:0 12px 4px; font-size:11.5px; color:var(--dim2);}
   .ohlc b{font-weight:600;}
   canvas.chart{width:100%; height:452px; display:block;}
+  .chart-wrap{position:relative;}
+  .chart-tip{position:absolute;z-index:30;display:none;pointer-events:none;background:rgba(16,21,28,.94);border:1px solid #2B333F;border-radius:8px;padding:7px 9px;font-size:11.5px;line-height:1.55;color:#EAECEF;box-shadow:0 6px 20px rgba(0,0,0,.45);white-space:nowrap;}
+  .chart-tip b{font-size:12px}
 
   .book{padding:10px 0 8px; display:flex; flex-direction:column; min-width:0;}
   .book h3{margin:0; padding:0 14px 8px; font-size:14px; font-weight:700;}
@@ -710,10 +713,10 @@
         <button class="t" type="button" data-tf="1">1分钟</button>
         <button class="t" type="button" data-tf="5">5分钟</button>
         <button class="t" type="button" data-tf="15">15分钟</button>
-        <span class="legend"><span style="color:#F0B90B">EMA9</span><span style="color:#B07DFF">EMA21</span><span>虚线 = 现价 / 持仓成本</span><span>策略仍按1分钟算，1秒只看盘</span></span>
+        <span class="legend"><span style="color:#F0B90B">EMA9</span><span style="color:#B07DFF">EMA21</span><span style="color:#2E7CF6">▲多单</span><span style="color:#F6465D">▼空单</span><span>悬停看成交明细</span><span>策略仍按1分钟算，1秒只看盘</span></span>
       </div>
       <div class="ohlc" id="ohlc">—</div>
-            <canvas class="chart" id="chart"></canvas>
+            <div class="chart-wrap"><canvas class="chart" id="chart"></canvas><div class="chart-tip" id="chartTip"></div></div>
       <div id="aiDrawBox" style="margin-top:10px">
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <input id="aiDrawInput" type="text" placeholder="跟 AI 说画什么：支撑阻力 / 趋势线 / 斐波那契 / 入场计划…"
@@ -2107,8 +2110,59 @@ function setupCanvas(cv){
   var ctx = cv.getContext("2d"); ctx.setTransform(d,0,0,d,0,0);
   return { ctx:ctx, w:r.width, h:r.height };
 }
+
+/* ===== 主图成交箭头 / 聚光灯（Trader Trainer 式极简叠加） ===== */
+var CH_HOVER=null, CH_HITS=[], CH_CANDLES=[], CH_GEOM=null;
+function chEsc(t){ return String(t).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+function chTip(html,x,y){
+  var tip=$("chartTip"); if(!tip) return;
+  if(!html){ tip.style.display="none"; return; }
+  tip.innerHTML=html; tip.style.display="block";
+  var wrap=tip.parentElement, ww=wrap?wrap.clientWidth:320;
+  tip.style.left=Math.max(4,Math.min(x+14,ww-tip.offsetWidth-4))+"px";
+  tip.style.top=Math.max(4,y-tip.offsetHeight-12)+"px";
+}
+function chItemTip(it){
+  if(it.kind==="pending") return "<b>"+(it.dir>0?"多单挂单 ▲":"空单挂单 ▼")+"</b> "+it.lots.toFixed(2)+" 手<br>挂单价 "+f2(it.price)+(it.sl?"<br>止损 "+f2(it.sl):"")+(it.tp?"<br>止盈 "+f2(it.tp):"");
+  if(it.kind==="history") return "<b>"+(it.dir>0?"多单 ▲":"空单 ▼")+"</b> "+it.lots.toFixed(2)+" 手 · 已平<br>开仓 "+f2(it.entry)+" → 平仓 "+f2(it.exit)+"<br>盈亏 <b style='color:"+(it.pnl>=0?"#0ECB81":"#F6465D")+"'>"+money(it.pnl)+"</b>"+(it.openTime?"<br>"+hm(it.openTime)+" 开 · "+hm(it.time)+" 平":"");
+  var pnl=posPnl(it.ref);
+  return "<b>"+(it.dir>0?"多单 ▲":"空单 ▼")+"</b> "+it.lots.toFixed(2)+" 手"+(it.ref.src?" · "+chEsc(it.ref.src):"")+"<br>开仓价 "+f2(it.entry)
+    +"<br>浮盈 <b style='color:"+(pnl>=0?"#0ECB81":"#F6465D")+"'>"+money(pnl)+"</b>"
+    +(it.sl?"<br>止损 "+f2(it.sl):"")+(it.tp?"<br>止盈 "+f2(it.tp):"")
+    +(it.time?"<br>开仓 "+hm(it.time):"");
+}
+function initChartHover(cv){
+  if(cv.__chInit) return; cv.__chInit=true;
+  function handle(e){
+    var r=cv.getBoundingClientRect(), pt=(e.touches&&e.touches[0])||e;
+    var x=pt.clientX-r.left, y=pt.clientY-r.top, hit=null, best=1e9;
+    CH_HITS.forEach(function(h){
+      var d;
+      if(h.r) d=Math.hypot(x-h.x,y-h.y)-h.r;
+      else if(x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h) d=-1;
+      else d=Math.hypot(x-Math.max(h.x,Math.min(x,h.x+h.w)),y-Math.max(h.y,Math.min(y,h.y+h.h)));
+      if(d<6&&d<best){best=d;hit=h;}
+    });
+    var idx=(CH_GEOM&&x<CH_GEOM.W)?Math.max(0,Math.min(CH_CANDLES.length-1,Math.floor(x/CH_GEOM.step))):-1;
+    var key=hit?("i"+hit.id):("c"+idx);
+    if(key!==CH_HOVER){ CH_HOVER=key; drawChart(); }
+    if(hit){ chTip(chItemTip(hit.item),x,y); return; }
+    /* 悬停K线：弹该根附近成交明细 */
+    if(idx>=0&&CH_CANDLES[idx]){
+      var near=[];
+      CH_HITS.forEach(function(h){ if(h.item.idx===idx&&near.indexOf(h.item)<0) near.push(h.item); });
+      if(near.length){ chTip(near.slice(0,4).map(chItemTip).join("<hr style='border:0;border-top:1px solid #2B333F;margin:5px 0'>"),x,y); return; }
+    }
+    chTip(null);
+  }
+  cv.addEventListener("mousemove",handle);
+  cv.addEventListener("click",handle);
+  cv.addEventListener("touchstart",handle,{passive:true});
+  cv.addEventListener("mouseleave",function(){ CH_HOVER=null; chTip(null); drawChart(); });
+}
 function drawChart(){
   var cv = $("chart"); if (!cv.offsetParent) return;
+  initChartHover(cv);
   var s = setupCanvas(cv), ctx = s.ctx;
   var all = aggCandles(S.tf);
   /* 1秒图手机上少画几根，不然一根只有3像素，看不出在跳 */
@@ -2151,25 +2205,50 @@ function drawChart(){
     ctx.fillStyle = k.c>=k.o ? "rgba(14,203,129,.28)" : "rgba(246,70,93,.28)";
     ctx.fillRect(x-bw/2, H-vh+6, bw, vh);
   });
-  /* 持仓成本线 */
-  var edgeTop = 0, edgeBot = 0;
+  /* ===== 成交叠加层几何：箭头/标签/胶囊（先算位置，蜡烛后画） ===== */
+  var tfMs = S.tf==="1s" ? 1000 : S.tf*60000;
+  function idxAt(t){
+    if(!t || t < data[0].t - tfMs) return -1;
+    var ix=0; data.forEach(function(k,i){ if(k.t<=t) ix=i; });
+    return ix;
+  }
+  var items=[];
   S.positions.forEach(function(p){
-    var col = p.dir>0 ? "#F0B90B" : "#F6465D";
-    if (p.entry > hi || p.entry < lo){
-      /* 成本线在画面外（1秒图常见）：贴边标出来离多远，不为了它把纵轴拉开 */
-      var above = p.entry > hi;
-      var y = above ? 12 + (edgeTop++)*13 : 6 + priceH - 4 - (edgeBot++)*13;
-      ctx.fillStyle = col; ctx.font = "700 10px system-ui,sans-serif";
-      ctx.fillText((above?"▲ ":"▼ ")+(p.dir>0?"多 ":"空 ")+p.lots.toFixed(2)+" 成本 "+f2(p.entry)
-        +"（"+Math.abs(p.entry-S.mid).toFixed(1)+"点外）", 4, y);
-      ctx.font = "10px system-ui,sans-serif";
-      return;
-    }
-    var y2 = Y(p.entry);
-    ctx.strokeStyle = p.dir>0 ? "rgba(240,185,11,.75)" : "rgba(246,70,93,.8)";
-    ctx.setLineDash([5,4]); ctx.beginPath(); ctx.moveTo(0,y2); ctx.lineTo(W,y2); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = col;
-    ctx.fillText((p.dir>0?"多 ":"空 ")+p.lots.toFixed(2), 4, y2-4);
+    items.push({kind:"pos",id:"p"+p.id,ref:p,dir:p.dir,lots:p.lots,entry:p.entry,sl:p.sl,tp:p.tp,time:p.time,idx:idxAt(p.time)});
+  });
+  (S.history||[]).slice(0,30).forEach(function(h){
+    var ix=idxAt(h.openTime||h.time);
+    if(ix>=0) items.push({kind:"history",id:"h"+h.id,ref:h,dir:h.dir,lots:h.lots,entry:h.entry,exit:h.exit,pnl:h.pnl,time:h.time,openTime:h.openTime,idx:ix});
+  });
+  (S.pending||[]).forEach(function(o){
+    items.push({kind:"pending",id:"o"+o.id,ref:o,dir:o.dir,lots:o.lots,price:o.price,sl:o.sl,tp:o.tp,time:o.time,idx:-1});
+  });
+  items.forEach(function(it){
+    var px = it.kind==="pending" ? it.price : it.entry;
+    it.px=px; it.y=Y(px); it.inView = px<=hi && px>=lo;
+    it.ax = it.idx>=0 ? it.idx*step+step/2 : W-14;
+    /* MT5式箭头：多单蓝▲在K线下方指上，空单红▼在K线上方指下 */
+    var k = it.idx>=0 ? data[it.idx] : null;
+    it.ay = k ? (it.dir>0 ? Y(k.l)+11 : Y(k.h)-11) : it.y;
+    it.ay = Math.max(10,Math.min(priceH-2,it.ay));
+  });
+  var hoverId = (CH_HOVER&&CH_HOVER[0]==="i") ? CH_HOVER.slice(1) : null;
+  function dimmed(it){ return hoverId && it.id!==hoverId; }
+  /* 持仓线：成本/保本同线、SL、TP，默认细淡，悬停才亮 */
+  items.forEach(function(it){
+    var lines=[];
+    if(it.kind==="pos") lines=[{v:it.entry,c:it.dir>0?"46,124,246":"246,70,93",dash:[5,4]},
+      it.sl?{v:it.sl,c:"246,70,93",dash:[2,3]}:null, it.tp?{v:it.tp,c:"14,203,129",dash:[2,3]}:null];
+    else if(it.kind==="pending") lines=[{v:it.price,c:"240,185,11",dash:[2,4]}];
+    lines.filter(Boolean).forEach(function(L){
+      if(L.v>hi||L.v<lo) return;
+      var hot = hoverId===it.id;
+      ctx.strokeStyle="rgba("+L.c+","+(hot?0.95:dimmed(it)?0.08:0.38)+")";
+      ctx.lineWidth=hot?2:1; ctx.setLineDash(L.dash);
+      if(hot){ctx.shadowColor="rgba("+L.c+",.9)";ctx.shadowBlur=7;}
+      ctx.beginPath(); ctx.moveTo(0,Y(L.v)); ctx.lineTo(W,Y(L.v)); ctx.stroke();
+      ctx.setLineDash([]); ctx.shadowBlur=0; ctx.lineWidth=1;
+    });
   });
   /* 蜡烛 */
   data.forEach(function(k,i){
@@ -2184,6 +2263,95 @@ function drawChart(){
     ctx.strokeStyle = pair[1]; ctx.lineWidth = 1.4; ctx.beginPath();
     pair[0].forEach(function(v,i){ var x=i*step+step/2; i?ctx.lineTo(x,Y(v)):ctx.moveTo(x,Y(v)); });
     ctx.stroke(); ctx.lineWidth = 1;
+  });
+  /* ===== 聚光灯：悬停一笔，其余变暗 ===== */
+  if(hoverId){ ctx.fillStyle="rgba(11,14,17,.42)"; ctx.fillRect(0,0,W,priceH+8); }
+  CH_HITS=[]; CH_CANDLES=data; CH_GEOM={W:W,step:step};
+  /* 盈亏标签避让：候选位置按压K线实体/EMA/其它标签打分选空位 */
+  var placed=[];
+  function labelPos(it,text){
+    ctx.font="700 10px system-ui,sans-serif";
+    var w=ctx.measureText(text).width+12, h=15;
+    var cands=[];
+    [0,16,-16,32,-32].forEach(function(dx){
+      (it.dir>0?[-26,16,-42,32,-58,48]:[12,-30,28,-46,44,-62]).forEach(function(dy){
+        cands.push({x:Math.max(2,Math.min(W-w-2,it.ax-w/2+dx)),y:Math.max(2,Math.min(priceH-h,it.ay+dy))});
+      });
+    });
+    var bestC=cands[0],bestS=1e9;
+    cands.forEach(function(c){
+      var score=0;
+      data.forEach(function(k,i){
+        var kx=i*step+step/2;
+        if(kx+bw/2<c.x||kx-bw/2>c.x+w) return;
+        var y1=Y(Math.max(k.o,k.c)),y2=Y(Math.min(k.o,k.c));
+        if(y2>c.y&&y1<c.y+h) score+=10;
+        else if(Y(k.l)>c.y&&Y(k.h)<c.y+h) score+=2;
+      });
+      [ef,es].forEach(function(arr){ arr.forEach(function(v,i){
+        var kx=i*step+step/2, ky=Y(v);
+        if(kx>c.x-3&&kx<c.x+w+3&&ky>c.y-3&&ky<c.y+h+3) score+=6;
+      });});
+      placed.forEach(function(q){ if(c.x<q.x+q.w&&c.x+w>q.x&&c.y<q.y+q.h&&c.y+h>q.y) score+=20; });
+      score+=Math.abs(c.y-it.ay)/40;
+      if(score<bestS){bestS=score;bestC=c;}
+    });
+    var r={x:bestC.x,y:bestC.y,w:w,h:h}; placed.push(r); return r;
+  }
+  function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+  /* 箭头 + 极简盈亏标签 */
+  items.forEach(function(it){
+    if(it.kind==="pending") return;
+    var hot=hoverId===it.id, alpha=dimmed(it)?0.22:1;
+    var col=it.dir>0?"#2E7CF6":"#F6465D";
+    ctx.save(); ctx.globalAlpha=alpha;
+    if(it.idx>=0){
+      var sz=hot?8:6;
+      ctx.fillStyle=col;
+      if(hot){ctx.shadowColor=col;ctx.shadowBlur=10;}
+      ctx.beginPath();
+      if(it.dir>0){ ctx.moveTo(it.ax,it.ay-sz); ctx.lineTo(it.ax-sz,it.ay+sz*0.75); ctx.lineTo(it.ax+sz,it.ay+sz*0.75); }
+      else{ ctx.moveTo(it.ax,it.ay+sz); ctx.lineTo(it.ax-sz,it.ay-sz*0.75); ctx.lineTo(it.ax+sz,it.ay-sz*0.75); }
+      ctx.closePath(); ctx.fill(); ctx.shadowBlur=0;
+      CH_HITS.push({id:it.id,item:it,x:it.ax,y:it.ay,r:11});
+    }
+    if(it.kind==="pos"){
+      var pnl=posPnl(it.ref), text=money(pnl), lp=labelPos(it,text);
+      ctx.fillStyle=hot?"rgba(24,32,43,.97)":"rgba(16,21,28,.82)";
+      rr(lp.x,lp.y,lp.w,lp.h,7); ctx.fill();
+      ctx.strokeStyle=pnl>=0?"rgba(14,203,129,.55)":"rgba(246,70,93,.55)"; ctx.stroke();
+      ctx.fillStyle=pnl>=0?"#0ECB81":"#F6465D"; ctx.font="700 10px system-ui,sans-serif";
+      ctx.fillText(text,lp.x+6,lp.y+11);
+      CH_HITS.push({id:it.id,item:it,x:lp.x,y:lp.y,w:lp.w,h:lp.h});
+    }
+    ctx.restore();
+  });
+  /* 右侧瘦胶囊：持仓/挂单/SL/TP，撞最近K线自动半透明，互相避让 */
+  var caps=[];
+  items.forEach(function(it){
+    if(it.kind==="pos"){
+      caps.push({it:it,v:it.entry,t:(it.dir>0?"▲":"▼")+it.lots.toFixed(2),c:it.dir>0?"#2E7CF6":"#F6465D"});
+      if(it.sl&&it.sl<=hi&&it.sl>=lo) caps.push({it:it,v:it.sl,t:"SL",c:"#F6465D"});
+      if(it.tp&&it.tp<=hi&&it.tp>=lo) caps.push({it:it,v:it.tp,t:"TP",c:"#0ECB81"});
+    }else if(it.kind==="pending") caps.push({it:it,v:it.price,t:"挂"+it.lots.toFixed(2),c:"#F0B90B"});
+  });
+  caps.sort(function(a,b){return Y(a.v)-Y(b.v);});
+  var lastCapY=-99;
+  caps.forEach(function(cp){
+    var y=Math.max(8,Math.min(priceH-2,Y(cp.v)));
+    if(Math.abs(y-Y(S.mid))<16) y=Y(S.mid)+(y<Y(S.mid)?-16:16);
+    if(y<lastCapY+14) y=lastCapY+14;
+    lastCapY=y;
+    var collide=data.slice(-3).some(function(k){ return Y(k.h)<y+7&&Y(k.l)>y-7; });
+    var hot=hoverId===cp.it.id;
+    ctx.save();
+    ctx.globalAlpha=dimmed(cp.it)?0.18:(hot?1:collide?0.42:0.92);
+    ctx.fillStyle="#141A22"; rr(W+2,y-7,axisW-4,14,7); ctx.fill();
+    ctx.strokeStyle=cp.c; if(hot){ctx.shadowColor=cp.c;ctx.shadowBlur=8;} ctx.stroke(); ctx.shadowBlur=0;
+    ctx.fillStyle=cp.c; ctx.font="700 9px system-ui,sans-serif";
+    ctx.fillText(cp.t,W+7,y+3);
+    ctx.restore();
+    CH_HITS.push({id:cp.it.id,item:cp.it,x:W+2,y:y-7,w:axisW-4,h:14});
   });
   /* 现价线 */
   var y = Y(S.mid);
