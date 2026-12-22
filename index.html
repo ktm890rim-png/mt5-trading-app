@@ -1404,7 +1404,7 @@ var USER_CONFIG = {
 
 /* ---------- 状态 ---------- */
 var S = {
-  mid: 0, bidPx: 0, askPx: 0, spread: 0, dayOpen: 0, quoteAt: 0, quoteTime: null,
+  mid: 0, bidPx: 0, askPx: 0, spread: 0, dayOpen: 0, quoteAt: 0, quoteRecvAt: 0, quoteTime: null, liveCandleAt: 0,
   candles: [], secCandles: [], curSec: 0, curMin: 0, tickN: 0, tf: "1s", tab: "pos",
   balance: null, account: null, positions: [], pending: [], history: [],
   lots: 0.01, kill: false, stratOn: false, newsOn: true, breakerOn: true,
@@ -1530,7 +1530,7 @@ function renderConn(){
     var stale = S.quoteAt && Date.now()-S.quoteAt > 20000;
     html = '<div class="conn-banner-in ok"><span>● 东京网关已连 · <b>'+esc(login||USER_CONFIG.expectLogin)+'</b>'
       + (a.server ? ' · '+esc(a.server) : '') + ' · '+USER_CONFIG.symbol
-      + (S.quoteAt ? ' · 报价 '+hms(S.quoteAt) : '')
+      + (S.quoteRecvAt ? ' · 报价 '+hms(S.quoteRecvAt) : S.quoteAt ? ' · 报价 '+hms(S.quoteAt) : '')
       + (stale ? ' <b style="color:var(--yellow)">报价 '+Math.round((Date.now()-S.quoteAt)/1000)+' 秒没更新（休市或网关卡住）</b>' : '')
       + (USER_CONFIG.gateway.token ? ' · 令牌已填，能下单' : ' · <b>只读中</b>，下单先去设置填令牌')
       + '</span><span class="sp"></span>'
@@ -1707,9 +1707,12 @@ function gwQuote(){
       var changed = q.bid!==S.bidPx || q.ask!==S.askPx;
       S.bidPx = q.bid; S.askPx = q.ask; S.mid = (q.bid+q.ask)/2; S.spread = +(q.ask-q.bid).toFixed(3);
       S.quoteTime = q.time;
-      if (changed || !S.quoteAt) S.quoteAt = Date.now();
-      pushSecCandle(S.mid);
+      S.quoteRecvAt = Date.now();
+      if (changed || !S.quoteAt) S.quoteAt = S.quoteRecvAt;
+      pushSecCandle(S.bidPx);
+      pushLiveCandle(S.bidPx, S.quoteRecvAt);
       gwOk();
+      paint();   /* 报价一到立刻重画：末根蜡烛/现价线/现价签同帧同价 */
     })
     .catch(function(e){ gwFail(e); })
     .then(function(){ GW.inFlight.q = 0; });
@@ -1723,6 +1726,51 @@ function pushSecCandle(px){
     S.secCandles.push({ t:sec, o:px, h:px, l:px, c:px, v:1 });
     if (S.secCandles.length > 900) S.secCandles.shift();
   } else { k.c = px; k.h = Math.max(k.h,px); k.l = Math.min(k.l,px); k.v++; }
+}
+function pushLiveCandle(px, ts){
+  /* 每个 tick 立刻合并进当前 M1 未收线蜡烛：close=bid，high/low 扩展，open 不变。
+     M5/M15/H1 由 aggCandles 按时间桶聚合这根 M1，所以全周期同步生长。
+     跨分钟自动新开一根（open=上一根 close），旧根定格；断档不补假蜡烛。 */
+  if (!(px > 0)) return;
+  ts = ts || Date.now();
+  var bucket = Math.floor(ts/60000)*60000;
+  var k = S.candles[S.candles.length-1];
+  if (!k){
+    S.candles.push({ t:bucket, o:px, h:px, l:px, c:px, v:1, live:true });
+  } else if (k.t === bucket || (k.t > bucket && k.t - bucket <= 120000)){
+    /* 同一分钟（或网关时间略超前）：就地更新这根未收线蜡烛 */
+    k.c = px; k.h = Math.max(k.h, px); k.l = Math.min(k.l, px); k.v = (k.v||0)+1; k.live = true;
+  } else if (bucket > k.t){
+    var open = (bucket === k.t + 60000) ? k.c : px;
+    S.candles.push({ t:bucket, o:open, h:Math.max(open,px), l:Math.min(open,px), c:px, v:1, live:true });
+    if (S.candles.length > 600) S.candles.splice(0, S.candles.length-600);
+  } else {
+    return;   /* 旧 tick 不回写历史 */
+  }
+  S.liveCandleAt = ts;
+}
+function mergeGatewayCandles(rows){
+  /* /api/candles 低频校准：以时间戳对齐，绝不把本地 tick 合成的实时蜡烛打回旧值 */
+  if (!rows.length) return S.candles;
+  var local = S.candles, merged = rows.slice();
+  var lastRowT = rows[rows.length-1].t;
+  local.forEach(function(k){
+    if (k.t > lastRowT){
+      /* 网关还没回到的新分钟，保留本地实时根；若它是在历史 K 线回来之前
+         由首个 tick 抢先建的，open 修正为上一根 close（真实开盘衔接） */
+      if (k.live && k.t === lastRowT + 60000){
+        var pc = rows[rows.length-1].c;
+        k = { t:k.t, o:pc, h:Math.max(k.h,pc), l:Math.min(k.l,pc), c:k.c, v:k.v, live:true };
+      }
+      merged.push(k);
+    } else if (k.t === lastRowT && k.live){
+      var g = merged[merged.length-1];
+      merged[merged.length-1] = { t:g.t, o:g.o, h:Math.max(g.h,k.h), l:Math.min(g.l,k.l),
+        c:k.c, v:Math.max(g.v||0,k.v||0), live:true };
+    }
+  });
+  merged.sort(function(a,b){ return a.t-b.t; });
+  return merged;
 }
 function gwCandles(){
   if (GW.inFlight.c) return Promise.resolve();
@@ -1738,7 +1786,9 @@ function gwCandles(){
     })
     .then(function(rows){
       if (rows.length){
-        S.candles = rows; GW.lastCandleAt = Date.now();
+        S.candles = mergeGatewayCandles(rows); GW.lastCandleAt = Date.now();
+        if (S.bidPx > 0 && S.quoteRecvAt && Date.now()-S.quoteRecvAt < 10000)
+          pushLiveCandle(S.bidPx, S.quoteRecvAt);   /* 校准后末根 close 仍=最新 bid */
         var d0 = new Date(); d0.setHours(0,0,0,0);
         var today = rows.filter(function(k){ return k.t >= d0.getTime(); });
         S.dayOpen = (today[0] || rows[0]).o;
@@ -2094,14 +2144,18 @@ function aggCandles(tf){
   if (tf==="1s") return S.secCandles;
   tf = +tf;
   if (tf===1) return S.candles;
-  var out = [];
-  for (var i=0;i<S.candles.length;i+=tf){
-    var g = S.candles.slice(i, i+tf); if (!g.length) continue;
-    out.push({ t:g[0].t, o:g[0].o, c:g[g.length-1].c,
-      h:Math.max.apply(null,g.map(function(k){return k.h;})),
-      l:Math.min.apply(null,g.map(function(k){return k.l;})),
-      v:g.reduce(function(s,k){return s+k.v;},0) });
-  }
+  /* 按时间桶聚合（不是按根数切）：未收线桶包含正在生长的 M1 实时根，
+     所以 M5/M15/H1 末根 close 永远=最新 bid，与现价线同价 */
+  var span = tf*60000, out = [], cur = null;
+  S.candles.forEach(function(k){
+    var bucket = Math.floor(k.t/span)*span;
+    if (!cur || cur.t !== bucket){
+      cur = { t:bucket, o:k.o, h:k.h, l:k.l, c:k.c, v:k.v||0 };
+      out.push(cur);
+    } else {
+      cur.h = Math.max(cur.h,k.h); cur.l = Math.min(cur.l,k.l); cur.c = k.c; cur.v += k.v||0;
+    }
+  });
   return out;
 }
 function setupCanvas(cv){
@@ -2181,7 +2235,8 @@ function drawChart(){
   var hi=-1e9, lo=1e9, vmax=0;
   data.forEach(function(k){ hi=Math.max(hi,k.h); lo=Math.min(lo,k.l); vmax=Math.max(vmax,k.v); });
   if (S.tf!=="1s") S.positions.forEach(function(p){ hi=Math.max(hi,p.entry); lo=Math.min(lo,p.entry); });
-  hi=Math.max(hi,S.mid); lo=Math.min(lo,S.mid);
+  var livePx = bid() || S.mid;
+  hi=Math.max(hi,livePx); lo=Math.min(lo,livePx);
   if (window.AI_DRAW && AI_DRAW.length) AI_DRAW.forEach(function(d){
     if (d.price) { hi=Math.max(hi,d.price); lo=Math.min(lo,d.price); }
     if (d.hi) hi=Math.max(hi,d.hi); if (d.lo) lo=Math.min(lo,d.lo);
@@ -2191,7 +2246,9 @@ function drawChart(){
   function Y(v){ return 6 + (hi-v)/(hi-lo)*priceH; }
   var step = W/Math.max(data.length, S.tf==="1s" ? 24 : 12), bw = Math.max(2, step*0.62);
   window.__chartGeom = { W:W, H:H, priceH:priceH, hi:hi, lo:lo, step:step,
-    times:data.map(function(k){return k.t;}), tf:S.tf };
+    times:data.map(function(k){return k.t;}), tf:S.tf, livePx:livePx,
+    last:data.length?{t:data[data.length-1].t,o:data[data.length-1].o,h:data[data.length-1].h,l:data[data.length-1].l,c:data[data.length-1].c}:null,
+    emaF:ef.length?ef[ef.length-1]:null, emaS:es.length?es[es.length-1]:null };
   ctx.clearRect(0,0,s.w,s.h);
   ctx.font = "10px system-ui,sans-serif";
   for (var g=0;g<=4;g++){
@@ -2339,7 +2396,7 @@ function drawChart(){
   var lastCapY=-99;
   caps.forEach(function(cp){
     var y=Math.max(8,Math.min(priceH-2,Y(cp.v)));
-    if(Math.abs(y-Y(S.mid))<16) y=Y(S.mid)+(y<Y(S.mid)?-16:16);
+    if(Math.abs(y-Y(livePx))<16) y=Y(livePx)+(y<Y(livePx)?-16:16);
     if(y<lastCapY+14) y=lastCapY+14;
     lastCapY=y;
     var collide=data.slice(-3).some(function(k){ return Y(k.h)<y+7&&Y(k.l)>y-7; });
@@ -2353,13 +2410,13 @@ function drawChart(){
     ctx.restore();
     CH_HITS.push({id:cp.it.id,item:cp.it,x:W+2,y:y-7,w:axisW-4,h:14});
   });
-  /* 现价线 */
-  var y = Y(S.mid);
+  /* 现价线：与末根蜡烛 close 同一 bid，永远同价同帧 */
+  var y = Y(livePx);
   ctx.strokeStyle = "rgba(240,185,11,.85)"; ctx.setLineDash([3,3]);
   ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle = "#F0B90B"; ctx.fillRect(W+2, y-9, axisW-2, 18);
   ctx.fillStyle = "#0B0E11"; ctx.font = "700 10.5px system-ui,sans-serif";
-  ctx.fillText(f2(S.mid), W+7, y+3.5);
+  ctx.fillText(f2(livePx), W+7, y+3.5);
   /* 时间轴 */
   ctx.fillStyle = "#5E6673"; ctx.font = "10px system-ui,sans-serif";
   [0, Math.floor(data.length/2), data.length-1].forEach(function(i){
@@ -2376,7 +2433,9 @@ function drawDepth(){
       '<div class="ob-row ask"><span class="p">'+f2(ask())+'</span><span class="q">ASK 买价</span></div>'
     + '<div class="ob-mid"><span class="mp '+(chg>=0?"pos":"neg")+'">'+f2(S.mid)+' '+(chg>=0?"↑":"↓")+'</span><span class="ms">点差 '+S.spread.toFixed(2)+'</span></div>'
     + '<div class="ob-row bid"><span class="p">'+f2(bid())+'</span><span class="q">BID 卖价</span></div>'
-    + '<div class="ob-quote">报价时间 <b>'+(S.quoteAt ? hms(S.quoteAt) : "—")+'</b><br>'
+    + '<div class="ob-quote">报价时间 <b>'+(S.quoteRecvAt ? hms(S.quoteRecvAt) : S.quoteAt ? hms(S.quoteAt) : "—")+'</b>'
+    + (GW.latency!=null ? ' · 延迟 <b>'+GW.latency+'ms</b>' : '')
+    + (GW.connected ? '' : ' · <b style="color:var(--red)">网关未连接，价格已停</b>')+'<br>'
     + '来源 <b>东京网关</b><br>品种 <b>'+USER_CONFIG.symbol+'</b><br>'
     + 'M1 K线 <b>'+(S.candles.length ? S.candles.length+" 根" : "没回来")+'</b><br>'
     + '<span style="color:var(--dim2)">网关不给盘口深度，这里不编订单簿。</span></div>';
@@ -3046,12 +3105,12 @@ function paint(){
   var fl = floating(), eq = equity(), mg = margin(), ml = marginLevel();
   var tp = $("tPrice"), tc = $("tChg");
   if (hasQuote()){
-    var chg = S.dayOpen ? S.mid - S.dayOpen : 0;
-    tp.textContent = f2(S.mid);
+    var chg = S.dayOpen ? bid() - S.dayOpen : 0;
+    tp.textContent = f2(bid());   /* 大价与主图现价线/末根 close 同一 bid，不差半个点差 */
     tp.className = "t-price " + cls(chg);
-    var dirCls = S.mid>lastMid ? "flash-up" : S.mid<lastMid ? "flash-dn" : "";
+    var dirCls = bid()>lastMid ? "flash-up" : bid()<lastMid ? "flash-dn" : "";
     if (dirCls){ tp.classList.remove("flash-up","flash-dn"); void tp.offsetWidth; tp.classList.add(dirCls); }
-    lastMid = S.mid;
+    lastMid = bid();
     tc.textContent = S.dayOpen ? money(chg)+"  "+(chg>=0?"+":"")+(chg/S.dayOpen*100).toFixed(2)+"%" : "—";
     tc.className = "t-chg " + cls(chg);
     $("qBid").textContent = f2(bid());
