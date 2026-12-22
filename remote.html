@@ -4,20 +4,27 @@
 <title>远程控制我的电脑</title>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0b0e14;color:#e6e6e6;font-family:-apple-system,sans-serif}
-#bar{display:flex;gap:6px;align-items:center;padding:8px;flex-wrap:wrap;background:#141a26;position:sticky;top:0;z-index:5}
-button{background:#1f6feb;color:#fff;border:0;border-radius:8px;padding:9px 12px;font-size:15px}
-button.gray{background:#2a3348}button.on{background:#d29922;color:#000}
-#dot{width:11px;height:11px;border-radius:50%;background:#f85149;display:inline-block}
-#dot.ok{background:#3fb950}
-#screenWrap{position:relative;background:#000;touch-action:none}
-#screen{width:100%;display:block;min-height:200px}
-#hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8b949e;text-align:center;padding:20px}
-#panel{padding:8px;display:flex;flex-direction:column;gap:8px}
-.row{display:flex;gap:6px;flex-wrap:wrap}
-input,textarea{flex:1;background:#141a26;color:#fff;border:1px solid #2a3348;border-radius:8px;padding:10px;font-size:16px;min-width:0}
-#log{background:#0d1117;border:1px solid #21262d;border-radius:8px;padding:8px;height:180px;overflow:auto;white-space:pre-wrap;font-size:13px}
-select{background:#2a3348;color:#fff;border:0;border-radius:8px;padding:9px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#05070c;color:#eef2f7;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+#bar{position:fixed;top:10px;left:10px;right:10px;z-index:20;display:flex;gap:6px;align-items:center;padding:8px 10px;flex-wrap:wrap;
+ background:rgba(16,20,30,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+ border:1px solid rgba(255,255,255,.09);border-radius:16px;box-shadow:0 8px 32px rgba(0,0,0,.45)}
+#state{font-size:14px;font-weight:600;margin-right:2px}
+button{background:linear-gradient(135deg,#2f7bff,#1f5fe0);color:#fff;border:0;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;active:opacity:.8}
+button:active{transform:scale(.96)}
+button.gray{background:rgba(255,255,255,.10);color:#e8edf5}
+button.on{background:linear-gradient(135deg,#ffb340,#f59e0b);color:#1a1200}
+#dot{width:10px;height:10px;border-radius:50%;background:#f85149;display:inline-block;box-shadow:0 0 8px #f85149}
+#dot.ok{background:#3fb950;box-shadow:0 0 8px #3fb950}
+#screenWrap{position:relative;background:#000;touch-action:none;width:100%}
+#screen{width:100%;display:block;min-height:62vh;object-fit:contain;background:#000}
+#hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9aa7ba;text-align:center;padding:24px;line-height:1.7;font-size:15px}
+#panel{padding:12px 10px 28px;display:flex;flex-direction:column;gap:10px;max-width:860px;margin:0 auto}
+.row{display:flex;gap:7px;flex-wrap:wrap}
+input,textarea{flex:1;background:rgba(255,255,255,.07);color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:11px 13px;font-size:16px;min-width:0;outline:none}
+input:focus{border-color:#2f7bff}
+#log{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:10px 12px;height:170px;overflow:auto;white-space:pre-wrap;font-size:13px;line-height:1.55;color:#c6d0de}
+select{background:rgba(255,255,255,.10);color:#fff;border:0;border-radius:12px;padding:10px}
 </style></head><body>
 <div id="bar">
  <span id="dot"></span><b id="state">连接中…</b>
@@ -27,7 +34,7 @@ select{background:#2a3348;color:#fff;border:0;border-radius:8px;padding:9px}
  <button class="gray" onclick="send({type:'scroll',dy:600})">滚轮↑</button>
  <button class="gray" onclick="send({type:'scroll',dy:-600})">滚轮↓</button>
 </div>
-<div id="screenWrap"><img id="screen" alt=""><div id="hint">电脑端先双击桌面「远程控制」文件夹里的<br>「启动远程控制.bat」<br>然后点上面「实时画面」<br><br>画面上点哪里，电脑鼠标就点哪里；按住拖动就是拖拽</div></div>
+<div id="screenWrap"><img id="screen" alt=""><div id="hint">电脑端先双击桌面「远程控制」文件夹里的<br>「启动远程控制.bat」<br>然后点上面「实时画面」<br><br>画面上点哪里，电脑鼠标就点哪里<br>连点两下=双击打开图标，长按=右键，按住拖动=拖拽</div></div>
 <div id="panel">
  <div class="row">
   <input id="kb" placeholder="在这里打字，点发送到电脑（中文也可以）">
@@ -45,14 +52,22 @@ select{background:#2a3348;color:#fff;border:0;border-radius:8px;padding:9px}
   <button class="gray" onclick="key('alt+tab')">切窗口</button>
  </div>
  <div class="row">
+  <button onclick="send({type:'open',app:'微信'})">打开微信</button>
   <button onclick="send({type:'open',app:'claude'})">打开Claude</button>
   <button onclick="send({type:'open',app:'codex'})">打开Codex</button>
   <button class="gray" onclick="send({type:'open',app:'explorer'})">文件资源管理器</button>
   <button class="gray" onclick="send({type:'open',app:'chrome'})">Chrome</button>
+  <button class="gray" onclick="send({type:'list_apps'})">桌面应用</button>
  </div>
  <div class="row">
+  <button class="gray" onclick="send({type:'close',app:'微信'})">关闭微信</button>
+  <button class="gray" onclick="send({type:'close',app:'QQ音乐'})">关闭QQ音乐</button>
+  <button class="gray" onclick="send({type:'close',app:''})">关掉当前窗口</button>
+ </div>
+ <div class="row" id="appList"></div>
+ <div class="row">
   <select id="engine"><option value="claude">Claude Code</option><option value="codex">Codex</option></select>
-  <input id="ai" placeholder="一句话指令，让AI在电脑上干活">
+  <input id="ai" placeholder="一句话指令，如：打开微信、打开MT5">
   <button id="btnAI">执行</button>
  </div>
  <div id="log"></div>
@@ -68,7 +83,17 @@ let client=null,streaming=false,rightMode=false,lastFrame=0,frames=0;
 function connect(){
  client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'rc-phone-'+Math.random().toString(16).slice(2),clean:true,connectTimeout:8000,reconnectPeriod:3000});
  client.on('connect',()=>{log('已连中继');client.subscribe(['rc/'+token+'/res','rc/'+token+'/status'],{qos:1});send({type:'ping'});});
+ let lastObjUrl=null;
  client.on('message',(topic,payload)=>{
+   if(payload.length>4&&payload[0]===70&&payload[1]===82&&payload[2]===77&&payload[3]===49){ // FRM1 binary frame
+     const blob=new Blob([payload.slice(4)],{type:'image/jpeg'});
+     const url=URL.createObjectURL(blob);
+     $('screen').src=url;$('hint').style.display='none';
+     if(lastObjUrl)URL.revokeObjectURL(lastObjUrl);lastObjUrl=url;
+     frames++;const now=Date.now();
+     if(now-lastFrame>2000){if(streaming)$('state').textContent='实时画面 '+Math.round(frames*1000/(now-lastFrame))+'帧/秒';frames=0;lastFrame=now;}
+     setOnline(true);return;
+   }
    let m;try{m=JSON.parse(payload.toString())}catch(e){return}
    if(topic.endsWith('/status')){setOnline(m.online);return}
    if(m.type==='frame'||m.type==='shot'){
@@ -77,15 +102,23 @@ function connect(){
      if(now-lastFrame>2000){if(streaming)$('state').textContent='实时画面 '+Math.round(frames*1000/(now-lastFrame))+'帧/秒';frames=0;lastFrame=now;}
      setOnline(true);
    }else if(m.type==='pong'){setOnline(true);}
+   else if(m.type==='apps'){
+     const box=$('appList');box.innerHTML='';
+     (m.apps||[]).forEach(n=>{const b=document.createElement('button');b.className='gray';b.textContent=n;
+       b.onclick=()=>send({type:'open',app:n});box.appendChild(b);});
+     log('桌面应用已列出，点名字打开');
+   }
    else if(m.type==='log'){log(m.text);}
  });
  client.on('error',e=>log('连接错误 '+e.message));
+ client.on('close',()=>{setOnline(false);$('state').textContent='中继断开，重连中…';});
+ client.on('offline',()=>{setOnline(false);$('state').textContent='中继断开，重连中…';});
 }
 function setOnline(on){$('dot').className=on?'ok':'';if(!streaming)$('state').textContent=on?'电脑在线':'电脑离线（先双击启动bat）';}
 function send(obj){obj.id=Date.now()+'';if(client&&client.connected)client.publish('rc/'+token+'/cmd',JSON.stringify(obj),{qos:1});else log('还没连上中继，等一下');}
 function key(k){send({type:'key',keys:k});}
 $('btnStream').onclick=()=>{streaming=!streaming;$('btnStream').textContent=streaming?'⏸ 停止画面':'▶ 实时画面';$('btnStream').className=streaming?'on':'';
- send({type:'stream',on:streaming,fps:8,width:960,quality:48});if(!streaming)$('state').textContent='电脑在线';};
+ send({type:'stream',on:streaming,fps:20,width:800,quality:30,binary:true});if(!streaming)$('state').textContent='电脑在线';};
 $('btnShot').onclick=()=>send({type:'screenshot'});
 $('btnRight').onclick=()=>{rightMode=!rightMode;$('btnRight').className=rightMode?'on':'gray';log(rightMode?'右键模式：下一次点按是右键':'左键模式');};
 $('btnType').onclick=()=>{const v=$('kb').value;if(v){send({type:'type',text:v});$('kb').value='';}};
