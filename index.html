@@ -568,6 +568,24 @@
     .btn:hover,.chip:hover,.quick button:hover{filter:brightness(1.12);}
     .menu button:hover{background:var(--panel2);}
   }
+  /* ===== 策略全开 + 方向监测 + 共振 Agent ===== */
+  .sig-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);}
+  .sig-badge{font-size:13px;font-weight:800;padding:3px 12px;border-radius:6px;border:1px solid;}
+  .sig-long{color:#0ECB81;border-color:#0ECB81;background:rgba(14,203,129,.10);}
+  .sig-short{color:#F6465D;border-color:#F6465D;background:rgba(246,70,93,.10);}
+  .sig-wait{color:#9AA4B2;border-color:#3D4653;background:rgba(154,164,178,.08);}
+  .sig-why{font-size:12.5px;color:var(--dim);line-height:1.6;flex:1;min-width:140px;}
+  .sig-state{font-size:12px;color:var(--dim);display:inline-flex;gap:6px;align-items:center;white-space:nowrap;}
+  .sig-dot{width:8px;height:8px;border-radius:50%;background:#0ECB81;box-shadow:0 0 6px #0ECB81;display:inline-block;}
+  .sig-dot.off{background:#5A6472;box-shadow:none;}
+  .strat-card.sig-off{opacity:.55;}
+  .agent-panel{border:1px solid #2A3A4A;border-radius:10px;padding:16px;background:linear-gradient(135deg,rgba(45,212,238,.06),rgba(176,125,255,.05));margin:10px 0;}
+  .agent-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+  .agent-verdict{font-size:22px;font-weight:900;}
+  .agent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px;margin-top:12px;font-size:13.5px;line-height:1.8;}
+  @media (min-width:1024px){.agent-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
+  .agent-bar{height:10px;border-radius:5px;overflow:hidden;display:flex;background:var(--line);margin-top:12px;}
+  .agent-bar i{display:block;height:100%;}
 </style>
 
 </head>
@@ -934,6 +952,12 @@
 
 
   <div class="sec-head" style="margin:18px 2px 0"><h2>全部策略库</h2><span class="sub" id="fullLibSub"></span></div>
+  <div class="agent-panel" id="sigAgent"><div class="dim" style="font-size:13px">共振 Agent 正在拉真实 K 线汇总全部策略信号…</div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px">
+    <button class="btn primary" type="button" id="sigAllOn">一键全开</button>
+    <button class="btn" type="button" id="sigAllOff">一键全关</button>
+    <span class="hint">全部策略默认打开实时监测方向；<b>信号监测，不自动下单</b>，不碰机器人/实盘引擎。每约 30 秒用网关真实 K 线刷新。</span>
+  </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px" id="fullLibFilters">
     <button class="btn primary" type="button" data-flt="all">全部</button>
     <button class="btn" type="button" data-flt="candidate">可用候选</button>
@@ -3461,7 +3485,7 @@ function showView(name, sub){
   if (sub) showSub(name, sub);
   window.scrollTo(0,0);
   if (name==="robot"){ renderRobotPick(); renderRobot(); }
-  if (name==="strategy"){ renderStrategy(); renderStratLib(); }
+  if (name==="strategy"){ renderStrategy(); renderStratLib(); if(typeof sigRefresh==="function") sigRefresh(false); }
   if (name==="positions"){ renderPositions(); renderOrders(); }
   if (name==="history"){ renderHistoryFull(); renderStats(); }
   if (name==="me"){ renderAccountNumbers(); renderMenu(); renderStats(); renderAccts(); }
@@ -6587,6 +6611,22 @@ var FULL_LIB = [{"id":"ultra-b-52001","name":"ULTRA-B 红线 (52001)","source":"
 var FLT_LABEL={candidate:"可用候选",sim:"模拟待命",watch:"仅观察"};
 var FLT_COLOR={candidate:"#0ECB81",sim:"#F0B90B",watch:"#B07DFF"};
 var fullLibFilter="all", fullLibOpen=null;
+/* ===== 策略全开 + 实时方向监测 + 共振 Agent（只监测显示，不下单）2026-12-22 ===== */
+var SIG_ON_KEY="fullLibOn.v1", sigOn={};
+try{ sigOn=JSON.parse(localStorage.getItem(SIG_ON_KEY)||"{}")||{}; }catch(e){ sigOn={}; }
+function sigIsOn(id){ return sigOn[id]!==false; } /* 默认全部打开 */
+function sigSaveOn(){ try{ localStorage.setItem(SIG_ON_KEY,JSON.stringify(sigOn)); }catch(e){} }
+var SIG_RES={}, SIG_AT=0, SIG_SRC="", SIG_ERR="", SIG_BUSY=false, SIG_CTX=null;
+var SIG_W={candidate:3,sim:2,watch:1};
+function sigBadge(id){
+  if(!sigIsOn(id)) return '<span class="sig-badge sig-wait">已关闭</span><span class="sig-why">开关关着，不监测。打开后实时算方向。</span>';
+  var r=SIG_RES[id];
+  if(!r) return '<span class="sig-badge sig-wait">监测中…</span><span class="sig-why">'+(SIG_ERR?esc(SIG_ERR):"等真实 K 线回来算方向")+'</span>';
+  if(r.dir==null) return '<span class="sig-badge sig-wait">数据不足</span><span class="sig-why">'+esc(r.why)+'</span>';
+  var cls=r.dir>0?"sig-long":r.dir<0?"sig-short":"sig-wait";
+  var txt=r.dir>0?"做多 ▲":r.dir<0?"做空 ▼":"观望 —";
+  return '<span class="sig-badge '+cls+'">'+txt+'</span><span class="sig-why">'+esc(r.why)+'</span>';
+}
 function flNum(v){ return v==null?"未测":(typeof v==="number"?(v>0?"+":"")+v:v); }
 function renderFullLib(){
   var counts={}; FULL_LIB.forEach(function(s){counts[s.status]=(counts[s.status]||0)+1;});
@@ -6596,10 +6636,14 @@ function renderFullLib(){
   var el=document.getElementById("fullLib"); if(!el) return;
   el.innerHTML=list.map(function(s){
     var b=s.backtest||{};
-    var head='<article class="strat-card" data-flid="'+esc(s.id)+'" style="cursor:pointer"><div class="head"><div class="tx">'
+    var on=sigIsOn(s.id);
+    var head='<article class="strat-card'+(on?"":" sig-off")+'" data-flid="'+esc(s.id)+'" style="cursor:pointer"><div class="head"><div class="tx">'
       +'<div class="t">'+esc(s.name)+'<span class="tag">'+esc(s.timeframe)+'</span><span class="tag">'+esc(s.direction)+'</span>'
       +'<span class="tag" style="color:'+FLT_COLOR[s.status]+';border-color:'+FLT_COLOR[s.status]+'">'+FLT_LABEL[s.status]+'</span></div>'
-      +'<div class="d">'+esc(s.logic)+'</div></div></div>'
+      +'<div class="d">'+esc(s.logic)+'</div></div>'
+      +'<span class="sig-state"><i class="sig-dot'+(on?"":" off")+'"></i>'+(on?"监测中":"已关闭")+'</span>'
+      +'<button class="sw'+(on?" on":"")+'" type="button" data-sigsw="'+esc(s.id)+'" aria-label="策略开关"></button></div>'
+      +'<div class="sig-row">'+sigBadge(s.id)+'</div>'
       +'<div class="strat-meta"><span>净盈亏 <b>'+flNum(b.net)+'</b></span><span>PF <b>'+flNum(b.pf)+'</b></span>'
       +'<span>回撤 <b>'+flNum(b.maxdd)+'</b></span><span>笔数 <b>'+flNum(b.trades)+'</b></span>'
       +(b.period?'<span>样本 <b>'+esc(b.period)+'</b></span>':"")+'</div>';
@@ -6615,6 +6659,13 @@ function renderFullLib(){
       fullLibOpen=(fullLibOpen===id?null:id); renderFullLib();
     });
   });
+  el.querySelectorAll("[data-sigsw]").forEach(function(b){
+    b.addEventListener("click",function(ev){
+      ev.stopPropagation();
+      var id=b.getAttribute("data-sigsw");
+      sigOn[id]=!sigIsOn(id); sigSaveOn(); renderFullLib(); sigRenderAgent();
+    });
+  });
 }
 document.querySelectorAll("#fullLibFilters [data-flt]").forEach(function(b){
   b.addEventListener("click",function(){
@@ -6624,6 +6675,388 @@ document.querySelectorAll("#fullLibFilters [data-flt]").forEach(function(b){
   });
 });
 renderFullLib();
+
+/* ---- 方向信号引擎：网关真实 K 线，简化版规则逐条标注，不编 ---- */
+function sigParse(d,tf){
+  var rows=Array.isArray(d)?d:(d&&(d.candles||d.data||d.bars));
+  if(rows&&!Array.isArray(rows)) rows=rows[tf]||[];
+  if(!Array.isArray(rows)) return [];
+  return rows.map(function(r){
+    if(Array.isArray(r)) return {t:aiMs(+r[0]),o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+(r[5]||0)};
+    return {t:aiMs(+(r.time||r.timestamp||r.t)),o:+(r.open!=null?r.open:r.o),h:+(r.high!=null?r.high:r.h),
+            l:+(r.low!=null?r.low:r.l),c:+(r.close!=null?r.close:r.c),v:+(r.volume!=null?r.volume:(r.v||0))};
+  }).filter(function(k){return k.c>0&&k.h>0&&k.l>0;}).sort(function(a,b){return a.t-b.t;});
+}
+function sigCl(rows){ return rows.map(function(k){return k.c;}); }
+function sigSma(a,n){ if(a.length<n) return null; var s=0; for(var i=a.length-n;i<a.length;i++)s+=a[i]; return s/n; }
+function sigEmaArr(a,n){ var k=2/(n+1),out=[],e=a[0]; for(var i=0;i<a.length;i++){ e=i===0?a[0]:a[i]*k+e*(1-k); out.push(e);} return out; }
+function sigRet(a,n){ return a.length>n ? (a[a.length-1]/a[a.length-1-n]-1)*100 : null; }
+function sigHiLo(rows,n,skip){ var seg=rows.slice(-n-(skip||0), skip?-skip:undefined);
+  return {hi:Math.max.apply(null,seg.map(function(k){return k.h;})),
+          lo:Math.min.apply(null,seg.map(function(k){return k.l;}))}; }
+function sigMacdHist(a){ if(a.length<20) return null;
+  var e12=sigEmaArr(a,12),e26=sigEmaArr(a,26),dif=a.map(function(_,i){return e12[i]-e26[i];});
+  var dea=sigEmaArr(dif,9); return dif[dif.length-1]-dea[dea.length-1]; }
+function sigIchimoku(rows){ if(rows.length<52) return null;
+  function mid(n,end){ var seg=rows.slice(end-n,end);
+    return (Math.max.apply(null,seg.map(function(k){return k.h;}))+
+            Math.min.apply(null,seg.map(function(k){return k.l;})))/2; }
+  var end=rows.length, tenkan=mid(9,end), kijun=mid(26,end);
+  var spanA=(mid(9,end-26)+mid(26,end-26))/2, spanB=mid(52,end-26);
+  return {tenkan:tenkan,kijun:kijun,cloudHi:Math.max(spanA,spanB),cloudLo:Math.min(spanA,spanB)}; }
+function sigAdx(rows,n){ n=n||14; if(rows.length<n*2+1) return null;
+  var tr=0,pdm=0,mdm=0;
+  for(var i=rows.length-n;i<rows.length;i++){ var k=rows[i],p=rows[i-1];
+    tr+=Math.max(k.h-k.l,Math.abs(k.h-p.c),Math.abs(k.l-p.c));
+    var up=k.h-p.h, dn=p.l-k.l;
+    if(up>dn&&up>0)pdm+=up; if(dn>up&&dn>0)mdm+=dn; }
+  if(!tr) return 0; var pdi=pdm/tr*100, mdi=mdm/tr*100;
+  return (pdi+mdi)===0?0:Math.abs(pdi-mdi)/(pdi+mdi)*100; }
+function sigDirByPx(px,ref,upTxt,dnTxt){ return px>ref?{dir:1,why:upTxt}:px<ref?{dir:-1,why:dnTxt}:{dir:0,why:"价与参考线重合"}; }
+
+function sigCompute(D){
+  var m5=D.m5,m15=D.m15,h1=D.h1,h4=aiAgg(h1,4);
+  var c5=sigCl(m5),c15=sigCl(m15),c1=sigCl(h1),c4=sigCl(h4);
+  var px=c15.length?c15[c15.length-1]:(c1.length?c1[c1.length-1]:0);
+  var R={};
+  function need(id,ok,why){ if(!ok){ R[id]={dir:null,why:why||"K 线根数不够，算不出，不编"}; return false;} return true; }
+  var ma50h1=sigSma(c1,50), ema50h1=c1.length?aiEma(c1,50):null;
+  var ts72=sigRet(c1,72), ichi=sigIchimoku(h1);
+  /* 共振八票先算（供 resonance / dispatch 复用） */
+  var donH=sigHiLo(h1,20,1);
+  var votes8=[
+    ma50h1==null?0:(px>ma50h1?1:-1),
+    ts72==null?0:(ts72>0?1:-1),
+    c15.length>=21?(aiEma(c15,9)>aiEma(c15,21)?1:-1):0,
+    c15.length>=50?(px>aiEma(c15,50)?1:-1):0,
+    px>=donH.hi?1:px<=donH.lo?-1:0,
+    (c15.length>=21&&ema50h1!=null)?((aiEma(c15,9)>aiEma(c15,21)&&px>ema50h1)?1:(aiEma(c15,9)<aiEma(c15,21)&&px<ema50h1)?-1:0):0,
+    c15.length>=21?(aiEma(c15,9)>aiEma(c15,21)?1:-1):0,
+    ichi?(px>ichi.cloudHi?1:px<ichi.cloudLo?-1:0):0
+  ];
+  var vLong=votes8.filter(function(v){return v>0;}).length,
+      vShort=votes8.filter(function(v){return v<0;}).length;
+
+  /* 1 ULTRA-B 红线 M5 趋势 */
+  if(need("ultra-b-52001",c5.length>=21)){ var e9=aiEma(c5,9),e21=aiEma(c5,21);
+    R["ultra-b-52001"]=e9>e21&&px>e21?{dir:1,why:"M5 EMA9>EMA21 且价在 EMA21 上方，红线趋势向上"}
+      :e9<e21&&px<e21?{dir:-1,why:"M5 EMA9<EMA21 且价在 EMA21 下方，红线趋势向下"}
+      :{dir:0,why:"M5 EMA9/21 纠缠，趋势不明"}; }
+  /* 2 PRO-DYN+G2 M5 EMA+RSI 过滤 */
+  if(need("pro-dyn-g2-52002",c5.length>=21)){ var r5=aiRsi(c5,14),x9=aiEma(c5,9),x21=aiEma(c5,21);
+    R["pro-dyn-g2-52002"]=x9>x21&&r5>=50?{dir:1,why:"M5 EMA 金叉侧 + RSI "+r5.toFixed(0)+"≥50"}
+      :x9<x21&&r5<50?{dir:-1,why:"M5 EMA 死叉侧 + RSI "+r5.toFixed(0)+"<50"}
+      :{dir:0,why:"M5 EMA 与 RSI "+r5.toFixed(0)+" 不同向，过滤掉"}; }
+  /* 3 TrendMA50-H1 */
+  if(need("trendma50-h1",ma50h1!=null))
+    R["trendma50-h1"]=sigDirByPx(px,ma50h1,"价 "+f2(px)+" 在 H1 MA50 "+f2(ma50h1)+" 上方，只多","价 "+f2(px)+" 在 H1 MA50 "+f2(ma50h1)+" 下方，只空");
+  /* 4 TSMOM-72h */
+  if(need("tsmom72",ts72!=null))
+    R["tsmom72"]=ts72>0?{dir:1,why:"过去 72 小时收益 +"+ts72.toFixed(2)+"%，动量向上"}
+      :ts72<0?{dir:-1,why:"过去 72 小时收益 "+ts72.toFixed(2)+"%，动量向下"}:{dir:0,why:"72 小时收益为 0"};
+  /* 5 AI Dispatch 四腿投票 */
+  if(need("ai-dispatch-52005",ma50h1!=null&&ts72!=null)){ var legs=[
+      px>ma50h1?1:-1, ts72>0?1:-1, ichi?(px>ichi.cloudHi?1:px<ichi.cloudLo?-1:0):0,
+      c1.length>=20?(px>aiEma(c1,20)?1:-1):0];
+    var ll=legs.filter(function(v){return v>0;}).length, ls=legs.filter(function(v){return v<0;}).length;
+    R["ai-dispatch-52005"]=ll>=3?{dir:1,why:"MA50/TS72/一目/价格行为四腿 "+ll+" 多 "+ls+" 空，调度偏多"}
+      :ls>=3?{dir:-1,why:"四腿 "+ll+" 多 "+ls+" 空，调度偏空"}
+      :{dir:0,why:"四腿 "+ll+" 多 "+ls+" 空，分歧，调度观望"}; }
+  /* 6 Fixed 固定组合 MA50+TS72 双确认 */
+  if(need("fixed-round3-52006",ma50h1!=null&&ts72!=null)){ var a=px>ma50h1,b=ts72>0;
+    R["fixed-round3-52006"]=a&&b?{dir:1,why:"MA50 上方 + 72h 动量为正，双确认多"}
+      :!a&&!b?{dir:-1,why:"MA50 下方 + 72h 动量为负，双确认空"}
+      :{dir:0,why:"MA50 与 72h 动量不同向，固定组合观望"}; }
+  /* 7 MACD H4+TSMOM H4+RSI H1 */
+  if(need("combo-macd-tsmom-rsi",c4.length>=20&&c1.length>=15)){ var mh=sigMacdHist(c4),
+      t4=sigRet(c4,18), r1=aiRsi(c1,14);
+    var s1=mh>0?1:-1, s2=(t4!=null&&t4>0)?1:-1, s3=r1>=50?1:-1;
+    R["combo-macd-tsmom-rsi"]=(s1>0&&s2>0&&s3>0)?{dir:1,why:"H4 MACD 柱为正 + H4 动量为正 + H1 RSI "+r1.toFixed(0)+"，三同向多"}
+      :(s1<0&&s2<0&&s3<0)?{dir:-1,why:"H4 MACD 柱为负 + H4 动量为负 + H1 RSI "+r1.toFixed(0)+"，三同向空"}
+      :{dir:0,why:"三指标未同向（MACD柱 "+(mh>=0?"+":"")+mh.toFixed(2)+" / RSI "+r1.toFixed(0)+"），观望"}; }
+  /* 8 Brooks 突破回踩 M15 近20根 */
+  if(need("brooks-pullback",m15.length>=21)){ var bb=sigHiLo(m15,20,1), be=aiEma(c15,21);
+    R["brooks-pullback"]=px>=bb.hi?{dir:1,why:"M15 突破近20根高点 "+f2(bb.hi)+"，突破跟随多"}
+      :px<=bb.lo?{dir:-1,why:"M15 跌破近20根低点 "+f2(bb.lo)+"，突破跟随空"}
+      :px>be?{dir:1,why:"M15 区间内价在 EMA21 上方，回踩偏多（未突破 "+f2(bb.hi)+"）"}
+      :{dir:-1,why:"M15 区间内价在 EMA21 下方，反弹偏空（未跌破 "+f2(bb.lo)+"）"}; }
+  /* 9 八策略共振 */
+  R["resonance-52011"]=vLong>=5?{dir:1,why:"八策略 "+vLong+" 多 "+vShort+" 空，强共振多"}
+    :vShort>=5?{dir:-1,why:"八策略 "+vLong+" 多 "+vShort+" 空，强共振空"}
+    :{dir:0,why:"八策略 "+vLong+" 多 "+vShort+" 空，未达 5 条强共振，观望"};
+  /* 10 ORB 区间突破（近8根M15=2小时区间代理） */
+  if(need("builtin-51001",m15.length>=9)){ var orb=sigHiLo(m15,8,1);
+    R["builtin-51001"]=px>=orb.hi?{dir:1,why:"突破近2小时区间上沿 "+f2(orb.hi)+"（ORB 代理）"}
+      :px<=orb.lo?{dir:-1,why:"跌破近2小时区间下沿 "+f2(orb.lo)+"（ORB 代理）"}
+      :{dir:0,why:"价在近2小时区间 "+f2(orb.lo)+"–"+f2(orb.hi)+" 内，未突破"}; }
+  /* 11 EMA+ATR 趋势 */
+  if(need("builtin-51002",c15.length>=21&&ema50h1!=null)){ var f9=aiEma(c15,9),f21=aiEma(c15,21);
+    R["builtin-51002"]=f9>f21&&px>ema50h1?{dir:1,why:"M15 EMA9>21 + 价在 H1 EMA50 上方"}
+      :f9<f21&&px<ema50h1?{dir:-1,why:"M15 EMA9<21 + 价在 H1 EMA50 下方"}
+      :{dir:0,why:"M15 EMA 与 H1 EMA50 不同向"}; }
+  /* 12 布林均值回归 M15 */
+  if(need("builtin-51003",c15.length>=20)){ var mid=sigSma(c15,20),seg=c15.slice(-20),
+      sd=Math.sqrt(seg.reduce(function(t,v){return t+(v-mid)*(v-mid);},0)/20),
+      up=mid+2*sd,dn=mid-2*sd;
+    R["builtin-51003"]=px<=dn?{dir:1,why:"触布林下轨 "+f2(dn)+"，均值回归看多回中轨 "+f2(mid)}
+      :px>=up?{dir:-1,why:"触布林上轨 "+f2(up)+"，均值回归看空回中轨 "+f2(mid)}
+      :{dir:0,why:"价在布林带内（中轨 "+f2(mid)+"），未触轨观望"}; }
+  /* 13 时段突破（近16根M15=4小时区间代理） */
+  if(need("builtin-51004",m15.length>=17)){ var sb=sigHiLo(m15,16,1);
+    R["builtin-51004"]=px>=sb.hi?{dir:1,why:"突破近4小时高点 "+f2(sb.hi)+"（时段突破代理）"}
+      :px<=sb.lo?{dir:-1,why:"跌破近4小时低点 "+f2(sb.lo)+"（时段突破代理）"}
+      :{dir:0,why:"未突破近4小时区间 "+f2(sb.lo)+"–"+f2(sb.hi)}; }
+  /* 14 ATR 移动止损组件：无方向，趋势代理 */
+  if(need("builtin-51005",c15.length>=21)){ var ae=aiEma(c15,21), atr15=aiAtr(m15,14);
+    R["builtin-51005"]=sigDirByPx(px,ae,"组件本身无方向；以 M15 EMA21 代理偏多，ATR "+atr15.toFixed(2),
+      "组件本身无方向；以 M15 EMA21 代理偏空，ATR "+atr15.toFixed(2)); }
+  /* 15 FLIP v4 EMA组+H1 EMA50门 */
+  if(need("flip-v4",c15.length>=21&&ema50h1!=null)){ var g9=aiEma(c15,9),g21=aiEma(c15,21);
+    R["flip-v4"]=g9>g21&&px>ema50h1?{dir:1,why:"M15 EMA 组多头 + 过 H1 EMA50 门"}
+      :g9<g21&&px<ema50h1?{dir:-1,why:"M15 EMA 组空头 + 在 H1 EMA50 门下"}
+      :{dir:0,why:"M15 EMA 组与 H1 EMA50 门不同向，未翻转确认"}; }
+  /* 16 Fractal 分形突破+EMA50过滤 */
+  if(need("fractal-breakout",m15.length>=30)){ var fh=-1e18,fl=1e18;
+    for(var i=2;i<m15.length-2;i++){ var k=m15[i];
+      if(k.h>m15[i-1].h&&k.h>m15[i-2].h&&k.h>m15[i+1].h&&k.h>m15[i+2].h) fh=k.h;
+      if(k.l<m15[i-1].l&&k.l<m15[i-2].l&&k.l<m15[i+1].l&&k.l<m15[i+2].l) fl=k.l; }
+    if(fh<-1e17) fh=sigHiLo(m15,20,1).hi; if(fl>1e17) fl=sigHiLo(m15,20,1).lo;
+    var fe=aiEma(c15,50);
+    R["fractal-breakout"]=px>fh&&px>fe?{dir:1,why:"突破最近分形高点 "+f2(fh)+" 且在 EMA50 上方"}
+      :px<fl&&px<fe?{dir:-1,why:"跌破最近分形低点 "+f2(fl)+" 且在 EMA50 下方"}
+      :{dir:0,why:"价在分形区间 "+f2(fl)+"–"+f2(fh)+" 内，未突破"}; }
+  /* 17 Golden Trident 只多（日线不足，H1 EMA50 代理） */
+  if(need("golden-trident",ema50h1!=null))
+    R["golden-trident"]=px>ema50h1?{dir:1,why:"只多策略：价在 H1 EMA50 上方（日线根数不足，H1 代理）"}
+      :{dir:0,why:"只多策略：价在 H1 EMA50 下方，不做空、观望（H1 代理）"};
+  /* 18 HMM 行情识别（EMA斜率+位置代理） */
+  if(need("hmm-regime",c5.length>=30)){ var he=sigEmaArr(c5,21), slope=he[he.length-1]-he[he.length-6];
+    R["hmm-regime"]=slope>0&&px>he[he.length-1]?{dir:1,why:"M5 EMA21 斜率向上+价在线上，状态代理=上行"}
+      :slope<0&&px<he[he.length-1]?{dir:-1,why:"M5 EMA21 斜率向下+价在线下，状态代理=下行"}
+      :{dir:0,why:"M5 EMA21 斜率与价位不一致，状态代理=震荡"}; }
+  /* 19 H1 Donchian 20 */
+  if(need("h1-donchian-rr3",h1.length>=21))
+    R["h1-donchian-rr3"]=px>=donH.hi?{dir:1,why:"H1 突破近20根高点 "+f2(donH.hi)}
+      :px<=donH.lo?{dir:-1,why:"H1 跌破近20根低点 "+f2(donH.lo)}
+      :{dir:0,why:"H1 在唐奇安通道 "+f2(donH.lo)+"–"+f2(donH.hi)+" 内，未突破观望"};
+  /* 20 一目均衡 */
+  if(need("ichimoku-evo",!!ichi))
+    R["ichimoku-evo"]=px>ichi.cloudHi?{dir:1,why:"价在 H1 一目云上沿 "+f2(ichi.cloudHi)+" 之上"}
+      :px<ichi.cloudLo?{dir:-1,why:"价在 H1 一目云下沿 "+f2(ichi.cloudLo)+" 之下"}
+      :{dir:0,why:"价在 H1 一目云内 "+f2(ichi.cloudLo)+"–"+f2(ichi.cloudHi)+"，观望"};
+  /* 21 V4 三周期 */
+  if(need("v4-signal",c4.length>=21&&c1.length>=21&&c15.length>=21)){ var d4=px>aiEma(c4,21)?1:-1,
+      d1=px>aiEma(c1,21)?1:-1, d15=aiEma(c15,9)>aiEma(c15,21)?1:-1, tot=d4+d1+d15;
+    R["v4-signal"]=tot>=2?{dir:1,why:"H4/H1/M15 三周期 "+(tot>0?"偏多":"")+"（H4"+(d4>0?"▲":"▼")+" H1"+(d1>0?"▲":"▼")+" M15"+(d15>0?"▲":"▼")+"）"}
+      :tot<=-2?{dir:-1,why:"H4/H1/M15 三周期偏空（H4"+(d4>0?"▲":"▼")+" H1"+(d1>0?"▲":"▼")+" M15"+(d15>0?"▲":"▼")+"）"}
+      :{dir:0,why:"三周期分歧，V4 口径 WAIT"}; }
+  /* 22 GMGN 狙击：链上，无黄金数据 */
+  R["sniper-gmgn"]={dir:null,why:"链上新币策略，黄金 K 线算不了，不编方向"};
+  /* 23 订单流守卫 M5 量占比代理 */
+  if(need("orderflow-guard",m5.length>=6)){ var seg6=m5.slice(-6), bv=0,tv=0;
+    seg6.forEach(function(k){ tv+=k.v||0; if(k.c>=k.o) bv+=k.v||0; });
+    if(tv<=0) R["orderflow-guard"]={dir:null,why:"网关没给成交量，算不了买量占比"};
+    else { var share=bv/tv*100;
+      R["orderflow-guard"]=share>55?{dir:1,why:"近30分钟阳线量占比 "+share.toFixed(0)+"%>55%（量代理）"}
+        :share<45?{dir:-1,why:"近30分钟阳线量占比 "+share.toFixed(0)+"%<45%，卖量占优（量代理）"}
+        :{dir:0,why:"近30分钟阳线量占比 "+share.toFixed(0)+"%，未过 55% 门"}; } }
+  /* 24 金哨三周期 EMA21/55 */
+  if(need("jinshao",c1.length>=55&&c15.length>=55&&c5.length>=55)){
+    var j1=aiEma(c1,21)>aiEma(c1,55)?1:-1, j15=aiEma(c15,21)>aiEma(c15,55)?1:-1,
+        j5=aiEma(c5,21)>aiEma(c5,55)?1:-1, jt=j1+j15+j5;
+    R["jinshao"]=jt===3?{dir:1,why:"H1/M15/M5 EMA21 全部在 EMA55 上方，三闸全开多"}
+      :jt===-3?{dir:-1,why:"三周期 EMA21 全部在 EMA55 下方，三闸全开空"}
+      :{dir:0,why:"三周期 EMA 闸门未全同向（H1"+(j1>0?"▲":"▼")+" M15"+(j15>0?"▲":"▼")+" M5"+(j5>0?"▲":"▼")+"），观望"}; }
+  /* 25 CVD 背离（带符号量代理） */
+  if(need("cvd-divergence",m5.length>=20)){ var cvd=0,cvdMid=0;
+    m5.slice(-20).forEach(function(k,i){ cvd+=(k.c>=k.o?1:-1)*(k.v||0); if(i===9)cvdMid=cvd; });
+    var pRet=sigRet(c5,20), cvdSlope=cvd-cvdMid;
+    if(!m5.some(function(k){return k.v>0;})) R["cvd-divergence"]={dir:null,why:"网关没给成交量，CVD 算不了"};
+    else R["cvd-divergence"]=(pRet>0&&cvdSlope<0)?{dir:-1,why:"价近20根M5涨 "+pRet.toFixed(2)+"% 但 CVD 代理走低，顶背离偏空"}
+      :(pRet<0&&cvdSlope>0)?{dir:1,why:"价近20根M5跌 "+pRet.toFixed(2)+"% 但 CVD 代理走高，底背离偏多"}
+      :cvdSlope>0?{dir:1,why:"CVD 代理与价同向上行，无背离偏多"}
+      :{dir:-1,why:"CVD 代理与价同向下行，无背离偏空"}; }
+  /* 26 POC 成交量分布 M15 */
+  if(need("poc-volume",m15.length>=24)){ var segP=m15.slice(-48), buckets={}, bsz=1;
+    segP.forEach(function(k){ var b=Math.round(k.c/bsz)*bsz; buckets[b]=(buckets[b]||0)+(k.v||0); });
+    var poc=null,pv=-1; Object.keys(buckets).forEach(function(b){ if(buckets[b]>pv){pv=buckets[b];poc=+b;} });
+    if(pv<=0) R["poc-volume"]={dir:null,why:"网关没给成交量，POC 算不了"};
+    else R["poc-volume"]=sigDirByPx(px,poc,"价在 POC "+f2(poc)+" 上方，量区支撑偏多","价在 POC "+f2(poc)+" 下方，量区压力偏空"); }
+  /* 27 新闻情绪：无源 */
+  R["news-sentiment"]={dir:null,why:"没有新闻情绪数据源，不编方向"};
+  /* 28 MA 交叉 M15 */
+  if(need("ma-cross-mt5",c15.length>=30)){ var m10=sigSma(c15,10),m30=sigSma(c15,30);
+    R["ma-cross-mt5"]=m10>m30?{dir:1,why:"M15 MA10 "+f2(m10)+" 在 MA30 "+f2(m30)+" 上方"}
+      :{dir:-1,why:"M15 MA10 "+f2(m10)+" 在 MA30 "+f2(m30)+" 下方"}; }
+  /* 29 登记册 PA-pin 顺云 H1 */
+  if(need("reg-pa-pin-cloud-h48-sl3.0-adx0",h1.length>=52&&!!ichi)){ var last=h1[h1.length-2]||h1[h1.length-1],
+      body=Math.abs(last.c-last.o), upW=last.h-Math.max(last.c,last.o), dnW=Math.min(last.c,last.o)-last.l;
+    var pinUp=dnW>body*1.5&&dnW>upW, pinDn=upW>body*1.5&&upW>dnW;
+    R["reg-pa-pin-cloud-h48-sl3.0-adx0"]=px>ichi.cloudHi?(pinDn?{dir:0,why:"云上但上一根 H1 上影 pin，等确认"}
+        :{dir:1,why:"价在 H1 云上"+(pinUp?" + 下影 pin 托底":"")+"，顺云偏多"})
+      :px<ichi.cloudLo?(pinUp?{dir:0,why:"云下但上一根 H1 下影 pin，等确认"}
+        :{dir:-1,why:"价在 H1 云下"+(pinDn?" + 上影 pin 压制":"")+"，顺云偏空"})
+      :{dir:0,why:"价在 H1 云内，顺云策略观望"}; }
+  /* 30 登记册 ICHI L2 */
+  if(need("reg-ichi-l2-adx0-sl3.0-adx0",!!ichi))
+    R["reg-ichi-l2-adx0-sl3.0-adx0"]=(px>ichi.cloudHi&&ichi.tenkan>ichi.kijun)?{dir:1,why:"云上 + 转换线>基准线，一目 L2 多"}
+      :(px<ichi.cloudLo&&ichi.tenkan<ichi.kijun)?{dir:-1,why:"云下 + 转换线<基准线，一目 L2 空"}
+      :{dir:0,why:"一目云位置与转换/基准线未同向确认"};
+  /* 31 登记册 KZ MA20 顺云 ADX≥20 */
+  if(need("reg-kz-both-ma20-sl3.0-adx20",c1.length>=20)){ var ma20=sigSma(c1,20), adx=sigAdx(h1,14);
+    R["reg-kz-both-ma20-sl3.0-adx20"]=(adx!=null&&adx<20)?{dir:0,why:"ADX "+adx.toFixed(0)+"<20 趋势强度不够，门关观望"}
+      :px>ma20?{dir:1,why:"价在 H1 MA20 "+f2(ma20)+" 上方 + ADX "+(adx==null?"—":adx.toFixed(0))+"≥20"}
+      :{dir:-1,why:"价在 H1 MA20 "+f2(ma20)+" 下方 + ADX "+(adx==null?"—":adx.toFixed(0))+"≥20"}; }
+  /* 32 H4 MOM72 */
+  if(need("reg-h4-mom72-raw-sl2.0-adx0-fixed",c4.length>18)){ var m72=sigRet(c4,18);
+    R["reg-h4-mom72-raw-sl2.0-adx0-fixed"]=m72>0?{dir:1,why:"H4 口径 72h 动量 +"+m72.toFixed(2)+"%"}
+      :{dir:-1,why:"H4 口径 72h 动量 "+m72.toFixed(2)+"%"}; }
+  /* 33 MOM12 / 34 MOM48 */
+  if(need("reg-mom12-raw-sl2.0-adx0",c1.length>12)){ var m12=sigRet(c1,12);
+    R["reg-mom12-raw-sl2.0-adx0"]=m12>0?{dir:1,why:"12h 动量 +"+m12.toFixed(2)+"%"}:{dir:-1,why:"12h 动量 "+m12.toFixed(2)+"%"}; }
+  if(need("reg-mom48-raw-sl3.0-adx0",c1.length>48)){ var m48=sigRet(c1,48);
+    R["reg-mom48-raw-sl3.0-adx0"]=m48>0?{dir:1,why:"48h 动量 +"+m48.toFixed(2)+"%"}:{dir:-1,why:"48h 动量 "+m48.toFixed(2)+"%"}; }
+  /* 35 g-h 滤波速度符号 H1 */
+  if(need("reg-mine_gh_filter-cloud+always",c1.length>=30)){ var x=c1[0],v=0,dt=1;
+    for(var i=1;i<c1.length;i++){ var pred=x+v*dt, resid=c1[i]-pred;
+      x=pred+0.2*resid; v=v+0.05*resid/dt; }
+    R["reg-mine_gh_filter-cloud+always"]=v>0?{dir:1,why:"g-h 滤波（α0.2/β0.05）速度为正 "+v.toFixed(3)+"，趋势向上"}
+      :{dir:-1,why:"g-h 滤波速度为负 "+v.toFixed(3)+"，趋势向下"}; }
+  /* 36 LOWESS 局部线性斜率代理 H1 近50根加权回归 */
+  if(need("reg-mine_lowess-cloud+hyst0.5",c1.length>=50)){ var segL=c1.slice(-50),n=50,
+      sw=0,sx=0,sy=0,sxx=0,sxy=0;
+    for(var i2=0;i2<n;i2++){ var u=(n-1-i2)/n, w=Math.pow(1-Math.pow(u,3),3);
+      sw+=w; sx+=w*i2; sy+=w*segL[i2]; sxx+=w*i2*i2; sxy+=w*i2*segL[i2]; }
+    var slopeL=(sw*sxy-sx*sy)/(sw*sxx-sx*sx);
+    R["reg-mine_lowess-cloud+hyst0.5"]=slopeL>0?{dir:1,why:"近50根H1 局部线性斜率 +"+slopeL.toFixed(3)+"/根（LOWESS 代理）"}
+      :{dir:-1,why:"近50根H1 局部线性斜率 "+slopeL.toFixed(3)+"/根（LOWESS 代理）"}; }
+  /* 37 Pettitt 变点 H1 */
+  if(need("reg-mine_pettitt-base",c1.length>=60)){ var segT=c1.slice(-100),N=segT.length,U=0;
+    for(var a2=0;a2<N;a2++)for(var b2=a2+1;b2<N;b2++)U+=Math.sign(segT[a2]-segT[b2]);
+    R["reg-mine_pettitt-base"]=U<0?{dir:1,why:"Pettitt U="+U+"<0，后段抬升偏多"}
+      :U>0?{dir:-1,why:"Pettitt U="+U+">0，后段走低偏空"}:{dir:0,why:"Pettitt U=0，无变点方向"}; }
+  /* 38 优化器 EMA 交叉 */
+  if(need("opt-ema",c15.length>=26)){ var o12=aiEma(c15,12),o26=aiEma(c15,26);
+    R["opt-ema"]=o12>o26?{dir:1,why:"M15 EMA12>EMA26（示例代理口径）"}:{dir:-1,why:"M15 EMA12<EMA26（示例代理口径）"}; }
+  /* 39 优化器 DPR（原逻辑未留档，EMA+RSI 代理标注） */
+  if(need("opt-dpr",c15.length>=21)){ var dr=aiRsi(c15,14), de=aiEma(c15,21);
+    R["opt-dpr"]=px>de&&dr>=50?{dir:1,why:"DPR 原逻辑未留档，代理：价>EMA21 + RSI "+dr.toFixed(0)}
+      :px<de&&dr<50?{dir:-1,why:"DPR 原逻辑未留档，代理：价<EMA21 + RSI "+dr.toFixed(0)}
+      :{dir:0,why:"DPR 代理指标不同向（RSI "+dr.toFixed(0)+"），观望"}; }
+  /* 40 优化器 SwingBO 波段突破 */
+  if(need("opt-swingbo",m15.length>=21)){ var sw2=sigHiLo(m15,20,1);
+    R["opt-swingbo"]=px>=sw2.hi?{dir:1,why:"M15 突破近20根波段高点 "+f2(sw2.hi)}
+      :px<=sw2.lo?{dir:-1,why:"M15 跌破近20根波段低点 "+f2(sw2.lo)}
+      :{dir:0,why:"M15 波段区间 "+f2(sw2.lo)+"–"+f2(sw2.hi)+" 内未突破"}; }
+
+  SIG_CTX={px:px,ma50h1:ma50h1,ts72:ts72,atr15:m15.length?aiAtr(m15,14):0,
+    rsi15:c15.length?aiRsi(c15,14):null,rsi1h:c1.length?aiRsi(c1,14):null,
+    ema9_15:c15.length?aiEma(c15,9):null,ema21_15:c15.length?aiEma(c15,21):null,
+    donHi:donH.hi,donLo:donH.lo,
+    struct:m15.length>=48?sigHiLo(m15,48,0):(m15.length?sigHiLo(m15,m15.length,0):null),
+    vLong:vLong,vShort:vShort,n5:m5.length,n15:m15.length,n1:h1.length};
+  return R;
+}
+
+function sigRenderAgent(){
+  var el=document.getElementById("sigAgent"); if(!el) return;
+  var on=FULL_LIB.filter(function(s){return sigIsOn(s.id);});
+  var closed=FULL_LIB.length-on.length;
+  var L=0,Sd=0,W=0,ND=0,wSum=0,wScore=0;
+  on.forEach(function(s){ var r=SIG_RES[s.id], w=SIG_W[s.status]||1;
+    if(!r||r.dir==null){ ND++; return; }
+    wSum+=w; wScore+=w*r.dir;
+    if(r.dir>0)L++; else if(r.dir<0)Sd++; else W++; });
+  var decided=L+Sd+W;
+  var resonance=decided?Math.max(L,Sd)/decided*100:0;
+  var score=wSum?wScore/wSum:0;
+  var verdict,vc;
+  if(!SIG_AT){ verdict="等待数据"; vc="#F0B90B"; }
+  else if(score>=0.25){ verdict="做多"; vc="#0ECB81"; }
+  else if(score<=-0.25){ verdict="做空"; vc="#F6465D"; }
+  else { verdict="观望"; vc="#F0B90B"; }
+  var ctx=SIG_CTX, plan="";
+  if(ctx&&ctx.px>0&&ctx.struct){
+    var px=ctx.px, atr=ctx.atr15||px*0.001, hi=ctx.struct.hi, lo=ctx.struct.lo;
+    if(verdict==="做多"){
+      var eLo=Math.max(lo,px-0.5*atr), sl=eLo-1.0*atr, tp=px+2.0*atr;
+      plan='<div>入场区 <b>'+f2(eLo)+' – '+f2(px)+'</b> 回踩分批</div>'
+        +'<div>止损 <b class="neg">'+f2(sl)+'</b>（入场区下沿-1ATR）</div>'
+        +'<div>止盈 <b class="pos">'+f2(tp)+'</b>（+2ATR）</div>'
+        +'<div>失效位 <b>'+f2(lo-0.3*atr)+'</b> 跌破转观望/空</div>';
+    } else if(verdict==="做空"){
+      var eHi=Math.min(hi,px+0.5*atr), sl2=eHi+1.0*atr, tp2=px-2.0*atr;
+      plan='<div>入场区 <b>'+f2(px)+' – '+f2(eHi)+'</b> 反弹分批</div>'
+        +'<div>止损 <b class="neg">'+f2(sl2)+'</b>（入场区上沿+1ATR）</div>'
+        +'<div>止盈 <b class="pos">'+f2(tp2)+'</b>（-2ATR）</div>'
+        +'<div>失效位 <b>'+f2(hi+0.3*atr)+'</b> 站上转观望/多</div>';
+    } else {
+      plan='<div>入场区 <b>不追</b>，等突破 '+f2(hi)+' 转多 / 跌破 '+f2(lo)+' 转空</div>'
+        +'<div>止损 <b>—</b>（观望无单）</div><div>止盈 <b>—</b></div>'
+        +'<div>失效位 <b>'+f2(lo)+' / '+f2(hi)+'</b> 区间边界</div>';
+    }
+  }
+  var basis="";
+  if(ctx){
+    basis='<div class="hint" style="margin-top:10px;line-height:1.9">依据：打开 '+on.length+' 条（关闭 '+closed+'）· '
+      +'做多 <b class="pos">'+L+'</b> / 做空 <b class="neg">'+Sd+'</b> / 观望 <b>'+W+'</b>'
+      +(ND?' / 数据不足 <b>'+ND+'</b>（链上/新闻类不编）':'')
+      +' · 同向共振强度 <b>'+resonance.toFixed(0)+'%</b> · 加权评分 <b>'+(score>=0?"+":"")+score.toFixed(2)
+      +'</b>（候选×3/模拟×2/观察×1，≥+0.25 做多、≤-0.25 做空）<br>'
+      +'关键指标：现价 '+f2(ctx.px)
+      +(ctx.ma50h1!=null?' · H1 MA50 '+f2(ctx.ma50h1)+'（价在'+(ctx.px>ctx.ma50h1?"上":"下")+'）':'')
+      +(ctx.ts72!=null?' · 72h 动量 '+(ctx.ts72>=0?"+":"")+ctx.ts72.toFixed(2)+'%':'')
+      +(ctx.ema9_15!=null?' · M15 EMA9/21 '+(ctx.ema9_15>ctx.ema21_15?"多头":"空头"):'')
+      +(ctx.rsi15!=null?' · RSI M15 '+ctx.rsi15.toFixed(0)+' / H1 '+ctx.rsi1h.toFixed(0):'')
+      +' · 八策略共振 '+ctx.vLong+'多'+ctx.vShort+'空<br>'
+      +(ctx.struct?'结构位（近48根M15）：支撑 <b>'+f2(ctx.struct.lo)+'</b> / 阻力 <b>'+f2(ctx.struct.hi)+'</b> · ATR(M15) '+ctx.atr15.toFixed(2)+' · ':'')
+      +'数据 '+esc(SIG_SRC)+'（M5 '+ctx.n5+'/M15 '+ctx.n15+'/H1 '+ctx.n1+' 根）'
+      +(SIG_AT?' · 更新 '+hms(SIG_AT):'')
+      +'<br><b>共振 Agent 只分析不下单</b>，入场/止损/止盈按 ATR 与结构位机械计算，自己复核再动手。</div>';
+  }
+  var tot=Math.max(1,L+Sd+W+ND);
+  el.innerHTML='<div class="agent-head"><span style="font-size:15px;font-weight:800">共振 Agent</span>'
+    +'<span class="dim" style="font-size:12px">实时汇总全部打开策略 · 只分析不下单</span>'
+    +'<span style="margin-left:auto">当前评判 <span class="agent-verdict" style="color:'+vc+'">'+verdict+'</span></span></div>'
+    +'<div class="agent-bar"><i style="width:'+(L/tot*100)+'%;background:#0ECB81"></i>'
+    +'<i style="width:'+(W/tot*100)+'%;background:#5A6472"></i>'
+    +'<i style="width:'+(Sd/tot*100)+'%;background:#F6465D"></i>'
+    +'<i style="width:'+(ND/tot*100)+'%;background:#2A313B"></i></div>'
+    +'<div class="agent-grid">'
+    +'<div>做多 <b class="pos" style="font-size:18px">'+L+'</b> 条</div>'
+    +'<div>做空 <b class="neg" style="font-size:18px">'+Sd+'</b> 条</div>'
+    +'<div>观望 <b style="font-size:18px">'+W+'</b> 条</div>'
+    +'<div>共振强度 <b style="font-size:18px">'+resonance.toFixed(0)+'%</b> · 评分 <b>'+(score>=0?"+":"")+score.toFixed(2)+'</b></div>'
+    +plan+'</div>'+basis
+    +(SIG_ERR&&!SIG_AT?'<div class="hint" style="color:#F6465D;margin-top:6px">'+esc(SIG_ERR)+'</div>':"");
+}
+
+function sigRefresh(force){
+  if(SIG_BUSY) return;
+  if(!force&&SIG_AT&&Date.now()-SIG_AT<25000) return;
+  SIG_BUSY=true;
+  var base=USER_CONFIG.gateway.paths.candles+"?symbol="+encodeURIComponent(USER_CONFIG.symbol);
+  gwFetch(base+"&timeframe=M15&count=100",{timeout:15000})
+    .then(function(d){
+      var D={m5:sigParse(d,"M5"),m15:sigParse(d,"M15"),h1:sigParse(d,"H1")};
+      if(D.m15.length<30&&typeof S!=="undefined"&&S.candles&&S.candles.length>=60){
+        D={m5:aiAgg(S.candles,5),m15:aiAgg(S.candles,15),h1:aiAgg(S.candles,60)};
+        SIG_SRC="首页 M1 K 线聚合";
+      } else SIG_SRC="网关 /api/candles 真实 K 线";
+      if(D.m15.length<30||D.h1.length<20) throw new Error("网关 K 线不够（M15 "+D.m15.length+" 根/H1 "+D.h1.length+" 根），不出方向");
+      SIG_RES=sigCompute(D); SIG_AT=Date.now(); SIG_ERR="";
+    })
+    .catch(function(e){ SIG_ERR="信号监测没拿到真实 K 线："+((e&&e.message)||e)+"。不编方向，30 秒后重试。"; })
+    .then(function(){ SIG_BUSY=false; renderFullLib(); sigRenderAgent(); });
+}
+document.getElementById("sigAllOn").addEventListener("click",function(){
+  FULL_LIB.forEach(function(s){ sigOn[s.id]=true; }); sigSaveOn(); renderFullLib(); sigRenderAgent(); sigRefresh(false); });
+document.getElementById("sigAllOff").addEventListener("click",function(){
+  FULL_LIB.forEach(function(s){ sigOn[s.id]=false; }); sigSaveOn(); renderFullLib(); sigRenderAgent(); });
+sigRenderAgent();
+sigRefresh(true);
+setInterval(function(){ if(typeof S!=="undefined"&&S.view==="strategy") sigRefresh(false); },30000);
+
 
 /* ---- AI 分析：本地规则引擎，只用真实 K 线 ---- */
 function aiMs(t){ return t>0&&t<1e12?t*1000:t; } /* 网关 time 是秒，主图时间轴是毫秒，不换算斜线全画到图外 */
