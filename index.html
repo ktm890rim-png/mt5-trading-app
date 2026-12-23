@@ -7254,6 +7254,12 @@ function poolMapType(name){ var n=String(name||"").toLowerCase();
 function tvMergePool(){ var seen={}; FULL_LIB.forEach(function(s){seen[s.id]=1; if(s.source)seen[s.source]=1;});
   tvPoolLoad().forEach(function(s){ if(s&&s.id&&!seen[s.id]){ FULL_LIB.push(s); seen[s.id]=1; } }); }
 tvMergePool();
+/* 判死不留：智能体淘汰的策略移出策略库并持久化，刷新不复活 */
+var LIB_DEAD_KEY="libDeadV1";
+function libDeadLoad(){ try{ var a=JSON.parse(localStorage.getItem(LIB_DEAD_KEY)||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function libDeadAdd(id){ var a=libDeadLoad(); if(a.indexOf(id)<0){ a.push(id); try{ localStorage.setItem(LIB_DEAD_KEY,JSON.stringify(a.slice(-2000))); }catch(e){} } }
+(function(){ var dead={}; libDeadLoad().forEach(function(id){dead[id]=1;});
+  for(var i=FULL_LIB.length-1;i>=0;i--) if(dead[FULL_LIB[i].id]) FULL_LIB.splice(i,1); })();
 function tvParsePage(htmlText,url){
   var title=""; var m=htmlText.match(/property="og:title"\s+content="([^"]+)"/)||htmlText.match(/<title>([^<]+)<\/title>/i);
   if(m) title=m[1].replace(/\s*[—|-]\s*TradingView.*$/,"").trim();
@@ -8818,8 +8824,37 @@ function aggResults(rows, key){
            mdd: Math.max.apply(null, vals.map(v => v.mdd)), trades: vals.reduce((a,v)=>a+v.trades,0),
            win: median(vals.map(v => v.win)), pf: median(vals.map(v => v.pf)) };
 }
+/* 理论模块叠加：SMC/ICT BOS、布林、一目、斐波、前高前低、EMA200 趋势——作入场过滤，可单加可搭配 */
+const THEORY = {
+  smc:{name:"SMC/ICT结构突破"}, bb:{name:"布林带位置"}, ichi:{name:"一目均衡云"},
+  fib:{name:"斐波那契回撤区"}, phl:{name:"前高前低"}, ema200:{name:"EMA200趋势"}
+};
+function theoryOK(bars,i,dir,ov){
+  const C=bars[i].c;
+  if(ov==="ema200"){ if(i<200) return false; let e=bars[i-200].c,k=2/201; for(let j=i-199;j<=i;j++) e=bars[j].c*k+e*(1-k); return dir>0?C>e:C<e; }
+  if(ov==="bb"){ if(i<20) return false; let m=0; for(let j=i-19;j<=i;j++)m+=bars[j].c; m/=20; return dir>0?C>m:C<m; }
+  if(ov==="smc"){ if(i<20) return false; let hh=-1e18,ll=1e18; for(let j=i-20;j<i;j++){hh=Math.max(hh,bars[j].h);ll=Math.min(ll,bars[j].l);} return dir>0?C>hh:C<ll; }
+  if(ov==="phl"){ const d=bars[i].day; if(d==null||d<1) return false; let hh=-1e18,ll=1e18,found=false;
+    for(let j=i-1;j>=0&&bars[j].day>=d-1;j--){ if(bars[j].day===d-1){found=true;hh=Math.max(hh,bars[j].h);ll=Math.min(ll,bars[j].l);} }
+    if(!found) return false; return dir>0?C>hh:C<ll; }
+  if(ov==="ichi"){ if(i<52) return false; const hl=(n)=>{let hh=-1e18,ll=1e18;for(let j=i-n+1;j<=i;j++){hh=Math.max(hh,bars[j].h);ll=Math.min(ll,bars[j].l);}return (hh+ll)/2;};
+    const ten=hl(9),kij=hl(26),cloud=(hl(52)+kij)/2; return dir>0?(ten>kij&&C>cloud):(ten<kij&&C<cloud); }
+  if(ov==="fib"){ if(i<100) return false; let hh=-1e18,ll=1e18,hi=i,li=i;
+    for(let j=i-99;j<=i;j++){ if(bars[j].h>hh){hh=bars[j].h;hi=j;} if(bars[j].l<ll){ll=bars[j].l;li=j;} }
+    if(hh===ll) return false; const r=(C-ll)/(hh-ll);
+    return dir>0?(hi>li&&r>0.382&&r<0.786):(li>hi&&r>0.214&&r<0.618); }
+  return true;
+}
+function applyTheory(bars,sg,overlays){
+  if(!overlays||!overlays.length) return sg;
+  const out=Int8Array.from(sg);
+  for(let i=0;i<sg.length;i++){ const v=sg[i];
+    if(v===1||v===3||v===-1||v===-3){ const dir=v>0?1:-1;
+      for(const ov of overlays) if(!theoryOK(bars,i,dir,ov)){ out[i]=0; break; } } }
+  return out;
+}
 function evalOnTf(c, d){
-  const sg = signals(d.bars, c.type, c.p);
+  const sg = applyTheory(d.bars, signals(d.bars, c.type, c.p), c.overlays);
   const warm = Math.min(60, Math.max(10, Math.floor(d.split * 0.1)));
   return { tf:d.tf, n:d.n, source:d.source, ok:true,
            is: backtest(d.bars, sg, warm, d.split, RISK_BT, false),
@@ -9286,20 +9321,37 @@ function renderLive(){
   if(str){ const tl=X.trades.slice(-8).reverse();
     str.innerHTML=tl.length?tl.map(x=>'<div>'+(x.dir===1?"多":"空")+' '+x.lots.toFixed(2)+' 手 '+fmt(x.entry)+' → '+fmt(x.exit)+' <span class="'+(x.pnl>=0?"pos":"neg")+'">'+(x.pnl>=0?"+":"")+fmt(x.pnl)+'</span> '+esc(x.why)+'</div>').join(""):'暂无'; }
 }
+/* ---------- 策略库实时链接：结果回写卡片，通过回库标候选，淘汰移出判死不留 ---------- */
+function libWriteback(c, verdict){
+  if(typeof FULL_LIB==="undefined") return;
+  let idx=FULL_LIB.findIndex(s=>s.id===c.id);
+  if(idx<0){ if(!c.pass||!c.libEntry) return; FULL_LIB.push(c.libEntry); idx=FULL_LIB.length-1;
+    try{ const a=libDeadLoad().filter(id=>id!==c.id); localStorage.setItem(LIB_DEAD_KEY,JSON.stringify(a)); }catch(err){} }
+  const e=FULL_LIB[idx];
+  e.backtest={ net:Math.round(c.oos.eq-INIT_EQ), pf:+c.oos.pf.toFixed(2),
+    maxdd:-(Math.max(c.is.mdd,c.oos.mdd)*100).toFixed(1)+"%", trades:c.oos.trades,
+    period:"全周期样本外中位 M1/M5/M15/M45/H1/H4",
+    note:"智能体全周期回测"+(c.overlays&&c.overlays.length?"+"+c.overlays.map(o=>THEORY[o].name).join("+"):"")+"；样本内中位 "+pct(c.is.ret)+"，样本外中位 "+pct(c.oos.ret)+"；"+verdict };
+  if(c.pass){ e.status="candidate"; e.pool=0; }
+  else { FULL_LIB.splice(idx,1); if(typeof libDeadAdd==="function") libDeadAdd(c.id);
+    try{ const pool=tvPoolLoad().filter(s=>s.id!==c.id); tvPoolSave(pool); }catch(err){} }
+  if(typeof renderFullLib==="function") renderFullLib();
+  if(typeof sigRenderAgent==="function") sigRenderAgent();
+}
 /* ---------- 自主循环：搬运 → 回测 → 优化 → 风控 → 执行 ---------- */
 async function carryPhase(){
   T.round++; updCounts(); void 0;
   AGENTS.forEach(a => active(a.id, a.id === "carry"));
   $("v-flowState").textContent = "第 " + T.round + " 轮 · 搬运中";
-  think("carry", "出发去候选池搬 TV/quants 预抓+桥抓策略，模式解析近似回测", "WORK");
-  const poolSrc = (typeof FULL_LIB !== "undefined" ? FULL_LIB : []).filter(s => s.pool || String(s.id).indexOf("tv-queue-") === 0);
-  log("carry", "第 " + T.round + " 轮：自动搬运候选池 " + poolSrc.length + " 条（TV公开开源+quants136预抓库+桥抓入池，模式解析非原Pine执行）", "#4de1ff");
+  think("carry", "出发把策略库全部搬出去全周期回测优化，行的回库不行丢出", "WORK");
+  const poolSrc = (typeof FULL_LIB !== "undefined" ? FULL_LIB.slice() : []); /* 策略库全部弄出去测，一个不留 */
+  log("carry", "第 " + T.round + " 轮：策略库全部 " + poolSrc.length + " 条搬出全周期回测优化（模式解析近似非原Pine执行），通过回库标候选、淘汰移出判死不留", "#4de1ff");
   const batch = poolSrc.map((s, i) => {
-    const t = (s.ptype && TYPES[s.ptype]) ? s.ptype : (typeof poolMapType === "function" ? poolMapType(s.name) : "ema");
+    const t = (s.ptype && TYPES[s.ptype]) ? s.ptype : (typeof poolMapType === "function" ? poolMapType(s.name+" "+(s.logic||"")) : "ema");
     let h = 2166136261; const key = String(s.id) + "#" + T.round;
     for (let j = 0; j < key.length; j++){ h ^= key.charCodeAt(j); h = Math.imul(h, 16777619); }
     const r = mulberry32(h >>> 0);
-    return { id: s.id, label: s.name.replace(/^(TV候选|quants候选|TV桥抓) · /, ""), src: s.source, type: t, p: TYPES[t].rand(r) };
+    return { libEntry: s, id: s.id, label: s.name.replace(/^(TV候选|quants候选|TV桥抓) · /, ""), src: s.source, type: t, p: TYPES[t].rand(r) };
   });
   if (!batch.length){ const r = mulberry32(99 + T.round * 7919); const keys = Object.keys(TYPES);
     for (let i = 0; i < 48; i++){ const t = keys[Math.floor(r() * keys.length)]; batch.push({ id: T.round * 100 + i, type: t, p: TYPES[t].rand(r) }); } }
@@ -9342,6 +9394,7 @@ async function btPhase(){
     await sleep(T.pool.length>80?5:50);
     if (c.pass){ pass++; T.passed++; card.el.classList.add("ok"); survivors.push(c); }
     else { rej++; T.rejected++; card.el.classList.add("rej"); }
+    libWriteback(c, c.pass?"通过回库标候选":"淘汰移出策略库："+gateCheck(c).why.join("；"));
     card.el.innerHTML = "<b>" + sname(c) + "</b><small>全周期内 " + pct(c.is.ret) + " · 外 " + pct(c.oos.ret) + "</small>";
     updCounts();
     const g = gateCheck(c);
@@ -9398,6 +9451,21 @@ async function optPhase(){
   const oosOK = cand.oos.ret > 0 && oosPos >= Math.ceil(okTfs.length / 2);
   const adopt = improved && oosOK;
   T.chosen = adopt ? cand : base;
+  /* 理论搭配择优：SMC/布林/一目/斐波/前高前低/EMA200 单加+两两搭配，叠到策略上全周期复验 */
+  think("opt", "再试理论搭配：SMC/ICT·布林·一目·斐波·前高前低·EMA200 叠加择优", "WORK");
+  const thKeys=Object.keys(THEORY); const combos=thKeys.map(k=>[k]);
+  for(let a=0;a<thKeys.length;a++) for(let b=a+1;b<thKeys.length;b++) combos.push([thKeys[a],thKeys[b]]);
+  let thBest=null;
+  for(const ov of combos){
+    const tc=await evalCand({ id:T.chosen.id, label:T.chosen.label, src:T.chosen.src, type:T.chosen.type, p:T.chosen.p, overlays:ov });
+    if(!thBest||tc.score>thBest.score) thBest=tc;
+    think("opt", "搭配 "+ov.map(o=>THEORY[o].name).join("+")+"：外中位 "+pct(tc.oos.ret)+" → "+(tc.pass?"通过":"未通过"));
+  }
+  if(thBest && thBest.score>T.chosen.score && thBest.oos.ret>0){
+    log("opt", "理论搭配胜出："+thBest.overlays.map(o=>THEORY[o].name).join("+")+"，外中位 "+pct(T.chosen.oos.ret)+" → "+pct(thBest.oos.ret)+"，采用搭配版回库", "#3dff8f");
+    T.chosen=thBest;
+  } else log("opt", "理论搭配没打过原版（最佳搭配外中位 "+(thBest?pct(thBest.oos.ret):"--")+"），保留原版", "#f5d547");
+  libWriteback(T.chosen, T.chosen.pass?"优化后通过回库标候选":"优化后仍未通过，淘汰移出");
   renderTfBox(T.chosen);
   const verdict = !improved ? "没找到更好的参数，保留原参数" : !oosOK ? "样本内变好但全周期样本外不行，疑似过拟合，保留原参数" : "全周期样本内提升，样本外仍为正，采用新参数";
   log("opt", "全周期评估 " + results.length + " 组：内中位 " + pct(base.is.ret) + " → " + pct(cand.is.ret) + "，外中位 " + pct(base.oos.ret) + " → " + pct(cand.oos.ret) + "。" + tfSummary(cand) + "。" + verdict, adopt ? "#3dff8f" : "#f5d547");
