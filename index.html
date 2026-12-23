@@ -1373,15 +1373,14 @@
   <div class="top">
     <div class="brand"><span class="star">✦</span><div>XAUUSD 智能体中枢<small>AGENT CORE · AUTO STRATEGY LOOP</small></div></div>
     <span class="live"><i></i>自动运行</span>
-    <div class="tk"><span class="k">XAUUSD 示例价</span><span class="v" id="v-px">--</span></div>
-    <div class="tk"><span class="k">模拟盈亏 SIM PNL</span><span class="v big pos" id="v-pnl">+0.00</span></div>
-    <div class="tk"><span class="k">模拟权益</span><span class="v" id="v-eq">10,000.00</span></div>
+    <div class="tk"><span class="k">XAUUSD 网关价</span><span class="v" id="v-px">--</span></div>
+    <div class="tk"><span class="k">实盘浮盈亏</span><span class="v big pos" id="v-pnl">+0.00</span></div>
+    <div class="tk"><span class="k">实盘净值</span><span class="v" id="v-eq">10,000.00</span></div>
     <span class="sp"></span>
-    <span class="mode-switch" id="v-modeSwitch"><button type="button" data-mode="demo">演示</button><button type="button" data-mode="gateway">实盘/网关</button></span><span class="badge demo">演示版</span>
-    <span class="badge sim">示例数据 · 模拟盘</span>
+    <span class="badge sim">实盘 · 东京网关</span>
     <span class="dim" id="v-clock" style="font-size:10px">运行 00:00</span>
   </div>
-  <div class="banner" id="v-banner"><b>演示版 · 示例数据：</b>行情、策略和成交全部在浏览器本地生成，不连接 MT5 网关或真实账户，不下真实订单；回测和模拟结果<b>不代表未来收益</b>，不保证赚钱。</div>
+  <div class="banner" id="v-banner"><b>实盘/网关：</b>主图、价格、账户、持仓、成交全是东京网关真实数据（德普 442859）；连不上直接报错。模拟盘单独在底部「模拟盘」页。</div>
 
   <div class="grid">
     <div class="stage" id="v-stage">
@@ -1391,13 +1390,13 @@
     </div>
 
 
-    <div class="agv-chart" id="v-chartSlot"><div class="h"><b>主图 · 原版 TradingView 风格 K 线 + AI 画图</b><span id="v-chartSrc">示例数据</span></div><div id="v-chartHolder"></div>
+    <div class="agv-chart" id="v-chartSlot"><div class="h"><b>主图 · 原版 TradingView 风格 K 线 + AI 画图</b><span id="v-chartSrc">网关真实 K 线</span></div><div id="v-chartHolder"></div>
       <div class="agv-ai"><button type="button" data-vag="AI分析">🤖 AI 分析</button><button type="button" data-vag="支撑阻力">支撑阻力</button><button type="button" data-vag="趋势线">趋势线</button><button type="button" data-vag="通道">通道</button><button type="button" data-vag="斐波那契回撤">斐波那契</button><button type="button" data-vag="箱体区间">箱体</button><button type="button" data-vag="入场计划">入场计划</button><button type="button" data-vag="前高前低">前高前低</button><button type="button" data-vag="清除画线">清除画线</button><button type="button" id="v-openHome">在首页打开完整图表 ›</button></div>
       <div class="agv-msg" id="v-aiMsg">智能体会在思考时自动调用 AI 分析和 AI 画图，结果画在这张主图上；只画图，不下单。</div>
     </div>
 
     <div class="col L">
-      <div class="p"><div class="h"><b>XAUUSD M15 · 模拟盘实时</b><span id="v-chPx">--</span></div><canvas id="v-cvPx" height="120"></canvas></div>
+      <div class="p"><div class="h"><b>XAUUSD · 网关实时价</b><span id="v-chPx">--</span></div><canvas id="v-cvPx" height="120"></canvas></div>
       <div class="p"><div class="h"><b>当前策略</b><span id="v-stRound">第 0 轮</span></div>
         <div id="v-stName" style="font-size:14px;font-weight:700;color:var(--green)">等待筛选…</div>
         <div class="dim" id="v-stParams" style="font-size:10px;margin-top:2px">--</div>
@@ -1414,12 +1413,12 @@
     </div>
 
     <div class="col R">
-      <div class="p"><div class="h"><b>模拟权益曲线</b><span id="v-chEq">--</span></div><canvas id="v-cvEq" height="120"></canvas></div>
-      <div class="p"><div class="h"><b>模拟持仓</b><span>模拟盘</span></div><div id="v-posBox" class="dim" style="font-size:10.5px;line-height:1.6">执行 Agent 等待策略交接…</div></div>
-      <div class="p"><div class="h"><b>成交统计</b><span>模拟</span></div>
+      <div class="p"><div class="h"><b>实盘净值曲线</b><span id="v-chEq">--</span></div><canvas id="v-cvEq" height="120"></canvas></div>
+      <div class="p"><div class="h"><b>实盘持仓</b><span>网关</span></div><div id="v-posBox" class="dim" style="font-size:10.5px;line-height:1.6">执行 Agent 等待策略交接…</div></div>
+      <div class="p"><div class="h"><b>实盘成交统计</b><span>网关</span></div>
         <div class="kv"><span class="k">成交笔数</span><span id="v-nTrades">0</span></div>
         <div class="kv"><span class="k">胜率</span><span id="v-nWin">--</span></div>
-        <div class="kv"><span class="k">今日模拟盈亏</span><span id="v-nDay">0.00</span></div>
+        <div class="kv"><span class="k">实盘浮盈亏</span><span id="v-nDay">0.00</span></div>
         <div class="kv"><span class="k">风控</span><span class="dim">单笔风险 1% · 日亏上限 200</span></div>
       </div>
     </div>
@@ -1428,19 +1427,42 @@
       <div class="p"><div class="h"><b>智能体状态</b><span>5 AGENTS</span></div><div id="v-agList"></div></div>
     </div>
     <div class="col BR">
-      <div class="p agv-live"><div class="h"><b>实盘接口 · MT5 网关</b><span id="v-liveMode">演示</span></div>
+      <div class="p agv-live"><div class="h"><b>实盘接口 · MT5 网关</b><span id="v-liveMode">实盘/网关</span></div>
         <div class="st" id="v-gwInfo">网关地址：--</div>
         <label><input type="checkbox" id="v-liveEnable"> 允许智能体通过网关下真实订单（默认关闭）</label>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><button type="button" id="v-gwTest">测试网关连接（只读）</button><button type="button" id="v-gwSettings">⚙ 网关设置</button></div>
-        <div class="st" id="v-liveStat">真实下单默认关闭。智能体的自动交易只在模拟盘运行；打开实盘需要切到「实盘/网关」、填写令牌、勾选允许，并且每一笔都要确认。</div>
+        <div class="st" id="v-liveStat">真实下单默认关闭。填令牌、勾选允许后，每一笔真实下单仍逐笔确认。模拟盘在底部单独页，不混实盘。</div>
       </div>
-      <div class="p"><div class="h"><b>最近模拟成交</b><span>模拟盘</span></div><div id="v-tradeList" class="dim" style="font-size:10px;line-height:1.6">暂无</div></div>
+      <div class="p"><div class="h"><b>最近实盘成交</b><span>网关</span></div><div id="v-tradeList" class="dim" style="font-size:10px;line-height:1.6">暂无</div></div>
     </div>
 
     <div class="p LOG"><div class="h"><b>AGENT LOG · 每个智能体的思考和决定</b><span class="live"><i></i>实时</span></div><div class="log" id="v-log"></div></div>
   </div>
-  <div class="strip"><span><b>流程</b> 搬运候选 → 样本内回测 → 样本外检验 → 参数优化 → 风控门槛 → 模拟执行 → 循环</span><span><b>成本</b> 点差 0.30 · 手续费 3.5/手/边</span><span><b>风控</b> 止损 1.5×ATR · 止盈 3×ATR · 回撤熔断 10%</span><span><b>说明</b> 本地规则智能体，未连接大模型</span></div>
+  <div class="strip"><span><b>流程</b> 搬运候选 → 样本内回测 → 样本外检验 → 参数优化 → 风控门槛 → 实盘监控 → 循环</span><span><b>成本</b> 点差 0.30 · 手续费 3.5/手/边</span><span><b>风控</b> 止损 1.5×ATR · 止盈 3×ATR · 回撤熔断 10%</span><span><b>说明</b> 本地规则智能体，未连接大模型</span></div>
 </div>
+<main id="view-sim" class="view">
+<div class="app">
+  <div class="top"><div class="brand"><span class="star">✦</span><div>模拟盘<small>SIM · 真实行情驱动 · 不下真实订单</small></div></div>
+    <span class="badge sim">模拟盘</span></div>
+  <div class="banner"><b>模拟盘（单独页）：</b>用东京网关真实价格跑策略信号，空仓起步、无历史假成交；模拟成交只记在这里，不进实盘持仓/历史。连不上网关就停，不用示例价。</div>
+  <div class="grid">
+    <div class="col L">
+      <div class="p"><div class="h"><b>模拟账户</b><span id="sim-px">--</span></div>
+        <div class="kv"><span class="k">模拟盈亏</span><span id="sim-pnl">+0.00</span></div>
+        <div class="kv"><span class="k">模拟权益</span><span id="sim-eq">10,000.00</span></div>
+        <div class="kv"><span class="k">成交笔数</span><span id="sim-n">0</span></div>
+        <div class="kv"><span class="k">胜率</span><span id="sim-win">--</span></div>
+      </div>
+      <div class="p"><div class="h"><b>模拟持仓</b><span>模拟盘</span></div><div id="sim-pos" class="dim" style="font-size:10.5px;line-height:1.6">空仓 · 等待信号</div></div>
+    </div>
+    <div class="col R">
+      <div class="p"><div class="h"><b>模拟成交</b><span>模拟盘</span></div><div id="sim-trades" class="dim" style="font-size:10px;line-height:1.6">暂无</div></div>
+      <div class="p"><div class="h"><b>模拟日志</b><span>模拟盘</span></div><div class="log" id="sim-log"></div></div>
+    </div>
+  </div>
+</div>
+</main>
+
 <canvas id="v-chartAgent" style="position:absolute;pointer-events:none;z-index:6"></canvas>
 </main>
 
@@ -1458,6 +1480,8 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>持仓<span class="nav-badge" id="navPosBadge"></span></button>
     <button type="button" data-view="history">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 5.5A8 8 0 1 1 3.5 12"/><path d="M3.5 4v5h5"/><path d="M12 8v4.5l3.2 2"/></svg>历史</button>
+    <button type="button" data-view="sim">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M4 10h16M9 15h6"/></svg>模拟盘</button>
     <button type="button" data-view="me">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8.2" r="3.6"/><path d="M4.8 20.5a7.5 7.5 0 0 1 14.4 0"/></svg>我的</button>
   </div>
@@ -1678,154 +1702,19 @@ function gwFetch(path, opts){
 }
 </script>
 <script>
-/* ===== 演示 / 实盘网关 模式层（新增）=====
-   演示（默认）：所有网关读取由本地示例数据应答，不向网关发任何请求；所有写请求（下单/平仓/改单）一律拦下。
-   实盘/网关：原样走原有 gwFetch → 东京网关 → MT5 交易商；拉不到就显示原有的错误提示，不拿示例数据顶。 */
+/* ===== 实盘模式（无演示）：行情/账户/持仓全走东京网关真实数据，连不上报错不用示例顶替 ===== */
 (function(){
-  var KEY = "xau_agent_mode";
-  var mode = "demo";
-  try { mode = localStorage.getItem(KEY) === "gateway" ? "gateway" : "demo"; } catch(e){}
-  window.APP_MODE = mode;
-  window.DEMO_WRITES_BLOCKED = 0;
-  window.setAppMode = function(m){
-    m = m === "gateway" ? "gateway" : "demo";
-    if (m === window.APP_MODE) return;
-    if (m === "gateway" && !confirm("切换到「实盘/网关」模式？\n页面会读取网关地址 " + (USER_CONFIG.gateway.base||"（未填）") + " 的真实行情、持仓和账户。\n智能体自动交易仍然只在模拟盘运行；真实下单仍需令牌和手动确认。")) return;
-    try { localStorage.setItem(KEY, m); } catch(e){}
-    location.reload();
-  };
-
-  /* ---- 示例数据生成（固定种子，可复现） ---- */
-  function rng(seed){ var a = seed>>>0; return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-  var R = rng(20261224);
-  function gauss(){ var u = 0, v = 0; while(!u) u = R(); while(!v) v = R(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
-  var M1 = [], px = 4180, N = 3000;
-  var endMin = Math.floor(Date.now()/60000)*60000;
-  var startMin = endMin - (N-1)*60000;
-  for (var i = 0; i < N; i++){
-    var drift = Math.sin(i/180) * 0.35 + Math.sin(i/47) * 0.25;
-    var o = px, c = o + drift + gauss() * 1.6;
-    var h = Math.max(o,c) + Math.abs(gauss()) * 0.9, l = Math.min(o,c) - Math.abs(gauss()) * 0.9;
-    M1.push({ time: Math.floor((startMin + i*60000)/1000), open:+o.toFixed(2), high:+h.toFixed(2), low:+l.toFixed(2), close:+c.toFixed(2), volume: Math.round(80 + R()*220) });
-    px = c;
-  }
-  var DEMO = { price: px, bal: 10000, positions: [], history: [], nextId: 900001 };
-  window.DEMO_DATA = DEMO;
-  function demoTick(){
-    var last = M1[M1.length-1];
-    var bucket = Math.floor(Date.now()/60000)*60000/1000;
-    var np = DEMO.price + Math.sin(Date.now()/9000)*0.12 + gauss()*0.28;
-    DEMO.price = np;
-    if (bucket > last.time){
-      M1.push({ time: bucket, open: last.close, high: Math.max(last.close, np), low: Math.min(last.close, np), close: np, volume: 1 });
-      if (M1.length > 4000) M1.shift();
-    } else {
-      last.close = +np.toFixed(2); last.high = +Math.max(last.high, np).toFixed(2); last.low = +Math.min(last.low, np).toFixed(2); last.volume++;
-    }
-    // 示例持仓的止损止盈
-    DEMO.positions.slice().forEach(function(p){
-      var hit = null;
-      if (p.side === "buy"){ if (p.sl && np <= p.sl) hit = "sl"; else if (p.tp && np >= p.tp) hit = "tp"; }
-      else { if (p.sl && np >= p.sl) hit = "sl"; else if (p.tp && np <= p.tp) hit = "tp"; }
-      if (hit) demoClose(p, hit);
-    });
-  }
-  setInterval(demoTick, 700);
-  function agg(mins, count){
-    var span = mins*60, out = [], cur = null;
-    M1.forEach(function(k){
-      var b = Math.floor(k.time/span)*span;
-      if (!cur || cur.time !== b){ cur = { time:b, open:k.open, high:k.high, low:k.low, close:k.close, volume:k.volume }; out.push(cur); }
-      else { cur.high = Math.max(cur.high,k.high); cur.low = Math.min(cur.low,k.low); cur.close = k.close; cur.volume += k.volume; }
-    });
-    return out.slice(-count);
-  }
-  window.demoAgg = agg;
-  function fl(p){ var px2 = p.side === "buy" ? DEMO.price : DEMO.price + 0.25; return +(((px2 - p.open_price) * (p.side === "buy" ? 1 : -1)) * p.volume * 100).toFixed(2); }
-  function demoClose(p, why){
-    var pnl = fl(p);
-    DEMO.positions = DEMO.positions.filter(function(x){ return x !== p; });
-    DEMO.bal = +(DEMO.bal + pnl).toFixed(2);
-    DEMO.history.unshift({ ticket:p.ticket, position_id:p.ticket, symbol:"XAUUSD.c", side:p.side, volume:p.volume, open_price:p.open_price, close_price:+DEMO.price.toFixed(2), open_time:p.open_time, close_time:Math.floor(Date.now()/1000), time:Math.floor(Date.now()/1000), profit:pnl, commission:0, swap:0, magic:0, comment:"示例 " + (why||"平仓") });
-  }
-  function account(){
-    var prof = DEMO.positions.reduce(function(s,p){ return s + fl(p); }, 0);
-    return { ok:true, connected:true, logged_in:true, server:"演示示例账户", symbol:"XAUUSD.c", balance:DEMO.bal, equity:+(DEMO.bal+prof).toFixed(2), margin:0, margin_free:+(DEMO.bal+prof).toFixed(2), margin_level:0, profit:+prof.toFixed(2), currency:"USD", leverage:500, account:{ login:String(USER_CONFIG.expectLogin), server:"演示示例账户", balance:DEMO.bal, equity:+(DEMO.bal+prof).toFixed(2), currency:"USD" } };
-  }
-  function q(path){ var o = {}, s = path.split("?")[1] || ""; s.split("&").forEach(function(kv){ var a = kv.split("="); if (a[0]) o[decodeURIComponent(a[0])] = decodeURIComponent(a[1]||""); }); return o; }
-  function demoRespond(path, opts){
-    var P = USER_CONFIG.gateway.paths, p0 = path.split("?")[0], Q = q(path);
-    var method = String((opts && opts.method) || "GET").toUpperCase();
-    if (method !== "GET" && method !== "HEAD"){
-      window.DEMO_WRITES_BLOCKED++;
-      return Promise.reject(new Error("演示模式：示例数据，不会向网关发送下单/平仓/改单请求"));
-    }
-    var res;
-    if (p0 === P.health) res = { ok:true, demo:true };
-    else if (p0 === P.quotes){ var b = +DEMO.price.toFixed(2), a = +(b + 0.25).toFixed(2); res = { ok:true, symbol:"XAUUSD.c", bid:b, ask:a, ts:Math.floor(Date.now()/1000), quotes:[{ symbol:"XAUUSD.c", bid:b, ask:a, time:Math.floor(Date.now()/1000) }] }; }
-    else if (p0 === P.candles){
-      var tf = String(Q.timeframe || Q.tf || "M1").toUpperCase();
-      var mins = { M1:1, M5:5, M15:15, M30:30, H1:60, H4:240 }[tf] || 1;
-      var cnt = +(Q.count || Q.limit || 400);
-      if (tf === "M1") cnt = Math.max(cnt, 400);
-      var rows = agg(mins, Math.max(cnt, tf === "M1" ? 400 : 300));
-      var c = {}; c[tf] = rows; if (tf !== "M1") c.M1 = agg(1, 1500);
-      res = { ok:true, symbol:"XAUUSD.c", candles:c };
-    }
-    else if (p0 === P.account) res = account();
-    else if (p0 === P.positions) res = { ok:true, positions: DEMO.positions.map(function(p){ return Object.assign({}, p, { price_current:+DEMO.price.toFixed(2), profit: fl(p) }); }) };
-    else if (p0 === P.history) res = { ok:true, history: DEMO.history };
-    else if (p0 === P.orders) res = { ok:true, orders: [] };
-    else res = { ok:true };
-    return new Promise(function(r){ setTimeout(function(){ r(JSON.parse(JSON.stringify(res))); }, 30); });
-  }
-  window.demoRespond = demoRespond;
-
-  var _gwFetch = gwFetch;
-  gwFetch = function(path, opts){
-    if (window.APP_MODE === "demo") return demoRespond(path, opts);
-    return _gwFetch(path, opts);
-  };
-  window.__origGwFetch = _gwFetch;
-
-  /* ---- 顶部模式开关 ---- */
-  function mountSwitch(){
-    var host = document.querySelector(".top-in"); if (!host || document.getElementById("modeSwitch")) return;
-    var box = document.createElement("span"); box.id = "modeSwitch"; box.className = "mode-switch";
-    box.innerHTML = '<button type="button" data-mode="demo">演示</button><button type="button" data-mode="gateway">实盘/网关</button>';
-    var gear = document.getElementById("gearBtn");
-    host.insertBefore(box, gear);
-    box.querySelectorAll("button").forEach(function(b){
-      b.classList.toggle("sel", b.getAttribute("data-mode") === window.APP_MODE);
-      b.addEventListener("click", function(){ window.setAppMode(b.getAttribute("data-mode")); });
-    });
-    var tag = document.createElement("div"); tag.id = "modeBanner"; tag.className = "mode-banner";
-    var cb = document.getElementById("connBanner");
+  window.APP_MODE = "gateway";
+  try { localStorage.removeItem("xau_agent_mode"); } catch(e){}
+  window.setAppMode = function(){};
+  function mountBanner(){
+    var cb = document.getElementById("connBanner"); if (!cb || document.getElementById("modeBanner")) return;
+    var tag = document.createElement("div"); tag.id = "modeBanner"; tag.className = "mode-banner live";
+    tag.innerHTML = "<b>实盘/网关</b>：东京网关真实行情 · 德普 " + USER_CONFIG.expectLogin + "；连不上直接报错，不用示例数据顶替。模拟盘在底部「模拟盘」页单独看。";
     cb.parentNode.insertBefore(tag, cb);
-    updateBanner();
   }
-  function updateBanner(){
-    var tag = document.getElementById("modeBanner"); if (!tag) return;
-    if (window.APP_MODE === "demo"){
-      tag.className = "mode-banner demo";
-      tag.innerHTML = "<b>演示版 · 示例数据</b>：行情、K线、账户、持仓都是浏览器本地生成的示例，不连 MT5 网关，所有下单/平仓/改单都被拦下。示例结果不代表未来收益。要连交易商请切到「实盘/网关」。";
-      var qs = document.getElementById("quoteSrc"); if (qs) qs.textContent = "示例数据 · 演示模式";
-    } else {
-      tag.className = "mode-banner live";
-      tag.innerHTML = "<b>实盘/网关模式</b>：读取 " + (USER_CONFIG.gateway.base || "（未填网关地址）") + " 的真实数据；连不上会直接报错，不用示例数据顶替。";
-    }
-  }
-  window.updateModeBanner = updateBanner;
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountSwitch); else mountSwitch();
-  setInterval(function(){
-    if (window.APP_MODE !== "demo") return;
-    document.querySelectorAll("[data-conn-badge]").forEach(function(el){ if (el.textContent !== "演示 · 示例数据") el.textContent = "演示 · 示例数据"; el.className = "sim-badge"; });
-    var ab = document.getElementById("acctBadge"); if (ab && ab.textContent !== "示例账户") ab.textContent = "示例账户";
-    var cb = document.getElementById("connBanner");
-    if (cb && cb.getAttribute("data-demo") !== "1"){ cb.setAttribute("data-demo","1"); }
-    if (cb && cb.innerHTML.indexOf("演示模式") < 0) cb.innerHTML = '<div class="conn-banner-in ok"><span>● <b>演示模式</b> · 示例数据 · 示例账户 DEMO · XAUUSD.c · 不连网关，不下真实订单</span></div>';
-    var qs = document.getElementById("quoteSrc"); if (qs && qs.textContent.indexOf("示例") < 0) qs.textContent = "示例数据 · 演示模式";
-  }, 500);
+  window.updateModeBanner = mountBanner;
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountBanner); else mountBanner();
 })();
 </script>
 <script>
@@ -1880,7 +1769,7 @@ function renderConn(){
       + (USER_CONFIG.gateway.token ? '' : '<button type="button" data-conn="settings">去填令牌</button>') + '</div>';
   } else if (GW.lastErr){
     html = '<div class="conn-banner-in err"><span><b>'+(GW.everOk ? "网关断了，下面的数字停在最后一次同步。" : "还没连上东京网关，所以下面是空的。")+'</b><br>'
-      + esc(GW.lastErr) + '<br><span style="opacity:.8">我不拿演示行情顶真实账户。看守正在自动重连，不用刷新；隧道地址要是变了，去设置里换新的。</span></span><span class="sp"></span>'
+      + esc(GW.lastErr) + '<br><span style="opacity:.8">我不拿示例行情顶真实账户。看守正在自动重连，不用刷新；隧道地址要是变了，去设置里换新的。</span></span><span class="sp"></span>'
       + '<button type="button" data-conn="retry">立刻重试</button><button type="button" data-conn="settings">网关设置</button></div>';
   } else {
     html = '<div class="conn-banner-in wait"><span>正在连东京网关读德普 '+USER_CONFIG.expectLogin+' 的行情、持仓和账户…</span></div>';
@@ -8527,47 +8416,16 @@ window.aiDrawCmd=function(text){
 
 "use strict";
 /* =====================================================================
-   克劳德交易App · 策略 Agent 演示版
-   全部数据在浏览器本地生成（示例数据），没有任何网络请求，不会下真实订单。
+   克劳德交易App · 策略 Agent（实盘）
+   回测用真实历史 M15；实盘页价格/账户/持仓/成交走东京网关；模拟盘单独页、真实价驱动。
    ===================================================================== */
 
 const INIT_EQ = 10000, CONTRACT = 100, SPREAD = 0.30, COMM = 3.5;
-const BARS_PER_DAY = 92;            // 示例：每天约 23 小时 × 4 根 M15
-const HIST_DAYS = 130, FWD_DAYS = 45;
-const HIST_N = HIST_DAYS * BARS_PER_DAY;
-const SPLIT = Math.floor(HIST_N * 0.7);
+let HIST_N = 0, SPLIT = 0; // 真实历史 M15 载入后赋值
 
 /* ---------- 随机数（可复现） ---------- */
 function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function gauss(r){ let u = 0, v = 0; while (u === 0) u = r(); while (v === 0) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
-
-/* ---------- 示例 XAUUSD M15 行情 ---------- */
-function genMarket(seed){
-  const r = mulberry32(seed);
-  const total = HIST_N + FWD_DAYS * BARS_PER_DAY;
-  const bars = [];
-  let p = 3310, regime = 1, left = 0, vol = 1;
-  const start = Date.UTC(2026, 5, 1, 0, 0); // 示例起始时间
-  let t = start, dayIdx = 0, inDay = 0;
-  for (let i = 0; i < total; i++){
-    if (left <= 0){ const x = r(); regime = x < 0.36 ? 1 : x < 0.66 ? -1 : 0; left = 250 + Math.floor(r() * 700); }
-    left--;
-    vol = 0.92 * vol + 0.08 * (0.6 + r() * 1.1) + (r() < 0.01 ? 1.2 : 0);
-    vol = Math.min(vol, 3);
-    const session = 0.75 + 0.45 * Math.sin((inDay / BARS_PER_DAY) * Math.PI); // 盘中波动略大
-    const drift = regime * 0.09 + (regime === 0 ? (3380 - p) * 0.0008 : 0);
-    const sd = 2.6 * vol * session;
-    const o = p;
-    const c = o + drift + gauss(r) * sd;
-    const wick1 = Math.abs(gauss(r)) * sd * 0.55, wick2 = Math.abs(gauss(r)) * sd * 0.55;
-    const h = Math.max(o, c) + wick1, l = Math.min(o, c) - wick2;
-    bars.push({ t, o, h, l, c, day: dayIdx });
-    p = c;
-    inDay++; t += 15 * 60000;
-    if (inDay >= BARS_PER_DAY){ inDay = 0; dayIdx++; t += 60 * 60000; if (new Date(t).getUTCDay() === 6) t += 2 * 86400000; }
-  }
-  return bars;
-}
 
 /* ---------- 指标 ---------- */
 function ema(src, n){ const k = 2 / (n + 1), out = new Float64Array(src.length); let e = src[0]; for (let i = 0; i < src.length; i++){ e = i === 0 ? src[0] : src[i] * k + e * (1 - k); out[i] = i >= n - 1 ? e : NaN; } return out; }
@@ -8769,8 +8627,13 @@ function scoreOf(is, oos){
 }
 function isScore(is){ let s = is.ret / Math.max(is.mdd, 0.02); if (is.trades < 15) s -= 2; return s; }
 
-const SEED = 13;
-let MKT = genMarket(SEED);
+/* 回测用内嵌真实历史 M15（2026-05-24→11-05，10732根）；执行价用网关实时价 */
+let MKT = (function(){ var a=OPT_DATA_M15, bars=[], tt=OPT_DATA_META.startMin, day=-1, lastDay="";
+  for (var i=0;i<a.length;i+=5){ tt+=a[i]; var d=new Date(tt*60000), dk=d.getUTCFullYear()+"-"+d.getUTCMonth()+"-"+d.getUTCDate();
+    if (dk!==lastDay){ day++; lastDay=dk; }
+    bars.push({ t:tt*60000, o:a[i+1], h:a[i+2], l:a[i+3], c:a[i+4], day:day }); }
+  return bars; })();
+HIST_N = MKT.length; SPLIT = Math.floor(HIST_N * 0.7);
 const RISK_BT = { sl: 1.5, tp: 3.0, riskPct: 0.01, maxLot: 0.05 };
 const fmt = (x, d = 2) => (x == null || isNaN(x)) ? "--" : Number(x).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 const pct = (x) => (x == null || isNaN(x)) ? "--" : (x >= 0 ? "+" : "") + (x * 100).toFixed(2) + "%";
@@ -9127,16 +8990,19 @@ function updCounts(){ $("v-nCarry").textContent = T.carried; $("v-nPass").textCo
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 function shortP(c){ return Object.values(c.p).map(v => +(+v).toFixed(1)).join("/"); }
 function voidc(){}
-const X = { on: false, strat: null, sg: null, atr: null, i: HIST_N, price: MKT[HIST_N].o, bal: INIT_EQ, pos: null, pending: 0, px: [], eq: [], marks: [], trades: [], day: -1, dayStart: INIT_EQ, blocked: false, peak: INIT_EQ, startIdx: HIST_N, tradesAtStart: 0, halted: false };
+const X = { on: false, strat: null, sg: null, atr: null, i: HIST_N-1, price: MKT[HIST_N-1].c, bal: INIT_EQ, pos: null, pending: 0, px: [], eq: [], marks: [], trades: [], day: -1, dayStart: INIT_EQ, blocked: false, peak: INIT_EQ, startIdx: HIST_N, tradesAtStart: 0, halted: false };
 const RISK = { maxLot: 0.05, riskPct: 0.01, sl: 1.5, tp: 3.0, dayLoss: 200, dd: 0.10 };
+function simLog(msg,color){ const el=document.getElementById("sim-log"); if(!el) return;
+  const d=document.createElement("div"); d.textContent=new Date().toLocaleTimeString()+" "+msg; if(color) d.style.color=color;
+  el.prepend(d); while(el.children.length>60) el.lastChild.remove(); }
 function xEq(){ let fl = 0; if (X.pos){ const p = X.pos; const px = p.dir === 1 ? X.price - SPREAD / 2 : X.price + SPREAD / 2; fl = (px - p.entry) * p.dir * p.lots * CONTRACT; } return X.bal + fl; }
 function xClose(px, why){
   const p = X.pos; if (!p) return;
   const exit = p.dir === 1 ? px - SPREAD / 2 : px + SPREAD / 2;
   const pnl = (exit - p.entry) * p.dir * p.lots * CONTRACT - COMM * p.lots * 2;
-  X.bal += pnl; X.trades.push({ t: MKT[X.i].t, dir: p.dir, lots: p.lots, entry: p.entry, exit, pnl, why });
+  X.bal += pnl; X.trades.push({ t: Date.now(), dir: p.dir, lots: p.lots, entry: p.entry, exit, pnl, why });
   X.marks.push({ i: X.px.length, k: "exit" });
-  log("exec", "平" + (p.dir === 1 ? "多" : "空") + " " + p.lots.toFixed(2) + " 手 @ " + fmt(exit) + "，" + why + "，盈亏 " + (pnl >= 0 ? "+" : "") + fmt(pnl), pnl >= 0 ? "#3dff8f" : "#ff4d6d");
+  simLog("平" + (p.dir === 1 ? "多" : "空") + " " + p.lots.toFixed(2) + " 手 @ " + fmt(exit) + "，" + why + "，盈亏 " + (pnl >= 0 ? "+" : "") + fmt(pnl), pnl >= 0 ? "#3dff8f" : "#ff4d6d");
   think("exec", "平仓：" + why + "，这笔 " + (pnl >= 0 ? "赚 " : "亏 ") + fmt(Math.abs(pnl)));
   X.pos = null;
 }
@@ -9148,86 +9014,66 @@ function xOpen(dir, px){
   X.pos = { dir, entry, lots, sl: dir === 1 ? entry - slD : entry + slD, tp: dir === 1 ? entry + tpD : entry - tpD };
   X.marks.push({ i: X.px.length, k: dir === 1 ? "buy" : "sell" });
   const why = sname(X.strat) + " 出现" + (dir === 1 ? "做多" : "做空") + "信号";
-  log("exec", "模拟" + (dir === 1 ? "买入" : "卖出") + " " + lots.toFixed(2) + " 手 @ " + fmt(entry) + "，止损 " + fmt(X.pos.sl) + "，止盈 " + fmt(X.pos.tp), "#d6dde6");
+  simLog("模拟" + (dir === 1 ? "买入" : "卖出") + " " + lots.toFixed(2) + " 手 @ " + fmt(entry) + "，止损 " + fmt(X.pos.sl) + "，止盈 " + fmt(X.pos.tp), "#d6dde6");
   think("exec", (dir === 1 ? "开多" : "开空") + " " + lots.toFixed(2) + " 手：" + why + "，按 1% 风险算手数");
   const g = AGS.exec; sparks.push({ x: g.x, y: g.y, r: 18, a: 1, c: dir === 1 ? "#3dff8f" : "#ff4d6d" }); sparks.push({ x: CORE.x, y: CORE.y, r: CORE.r, a: .9, c: dir === 1 ? "#3dff8f" : "#ff4d6d" });
 }
-function xBar(){
-  if (X.i >= MKT.length){ X.i = HIST_N; } // 示例后续行情走完就循环（演示）
-  const b = MKT[X.i];
-  if (b.day !== X.day){ X.day = b.day; X.dayStart = xEq(); X.blocked = false; }
-  if (X.pending === 9 && X.pos) xClose(b.o, "信号平仓");
-  else if (X.pending === 1 || X.pending === -1){
-    if (X.pos && X.pos.dir !== X.pending) xClose(b.o, "反向信号");
-    if (!X.pos && !X.blocked) xOpen(X.pending, b.o);
-    else if (!X.pos && X.blocked) log("risk", "有开仓信号，但今天已到每日最大亏损，不开新单", "#f5d547");
-  }
-  X.pending = 0;
-  // 盘中路径
-  const up = b.c >= b.o, seq = up ? [b.o, b.l, b.h, b.c] : [b.o, b.h, b.l, b.c];
-  const steps = [];
-  for (let s = 0; s < 6; s++){ const x = (s + 1) / 6 * 3, k = Math.min(2, Math.floor(x)), f = x - k; steps.push(seq[k] + (seq[k + 1] - seq[k]) * f); }
-  X.path = steps; X.sub = 0; X.bar = b;
-}
+let _lastTick=0;
 function xTick(){
   if (!X.on) return;
-  if (!X.path || X.sub >= X.path.length){ if (X.path) X.i++; xBar(); if (!X.on) return; }
-  X.price = X.path[X.sub++];
-  if (X.pos){ const p = X.pos;
-    if (p.dir === 1){ if (X.price <= p.sl) xClose(X.price, "止损"); else if (X.price >= p.tp) xClose(X.price, "止盈"); }
-    else { if (X.price >= p.sl) xClose(X.price, "止损"); else if (X.price <= p.tp) xClose(X.price, "止盈"); }
+  const now=Date.now(); if (now-_lastTick<500) return; _lastTick=now;
+  const live=(typeof S!=="undefined" && (S.bidPx||S.mid))||0;
+  if (!live){ renderLive(); return; } // 连不上网关就停，不用示例价
+  X.price=live;
+  if (X.pos){ const p=X.pos;
+    if (p.dir===1){ if (X.price<=p.sl) xClose(X.price,"止损"); else if (X.price>=p.tp) xClose(X.price,"止盈"); }
+    else { if (X.price>=p.sl) xClose(X.price,"止损"); else if (X.price<=p.tp) xClose(X.price,"止盈"); }
   }
-  const eq = xEq(); X.peak = Math.max(X.peak, eq);
-  const dayPnl = eq - X.dayStart;
-  if (!X.blocked && dayPnl <= -RISK.dayLoss){ X.blocked = true; if (X.pos) xClose(X.price, "日亏到线平仓"); X.pending = 0; log("risk", "今日模拟亏损达到 " + RISK.dayLoss + "，今天停止开新单", "#ff4d6d"); think("risk", "日亏到线，今天停止开新单", "STOP"); }
-  if ((X.peak - eq) / X.peak >= RISK.dd){ if (X.pos) xClose(X.price, "回撤熔断平仓"); log("risk", "回撤达到 " + (RISK.dd * 100) + "%，熔断并要求重新找策略", "#ff4d6d"); X.halted = true; X.on = false; }
-  X.px.push(X.price); X.eq.push(eq);
-  if (X.px.length > 260){ X.px.shift(); X.eq.shift(); X.marks.forEach(m => m.i--); X.marks = X.marks.filter(m => m.i >= 0); }
-  if (X.sub >= X.path.length){
-    const s = X.sg[X.i];
-    if (s){
-      if (X.pos){
-        if (s === 3 || s === -3){ if (X.pos.dir !== Math.sign(s)) X.pending = Math.sign(s); }
-        else if (s === 1 && X.pos.dir === -1) X.pending = 1;
-        else if (s === -1 && X.pos.dir === 1) X.pending = -1;
-        else if (s === 2 && X.pos.dir === 1) X.pending = 9;
-        else if (s === -2 && X.pos.dir === -1) X.pending = 9;
-      } else { if (s === 1 || s === 3) X.pending = 1; else if (s === -1 || s === -3) X.pending = -1; }
-      if (X.pending) log("exec", fmtT(MKT[X.i].t) + " 收盘出现" + (X.pending === 9 ? "平仓" : X.pending === 1 ? "做多" : "做空") + "信号，下一根开盘模拟执行", "#4de1ff");
-    } else if ((X.i - X.startIdx) % 12 === 0) think("exec", "扫描 " + fmtT(MKT[X.i].t) + "：暂无信号，" + (X.pos ? "继续持有并盯止损止盈" : "空仓等待"));
+  if (X.strat && X.sg){
+    const s=X.sg[X.sg.length-1];
+    if (!X.pos && !X.blocked && (s===1||s===3)) xOpen(1,live);
+    else if (!X.pos && !X.blocked && (s===-1||s===-3)) xOpen(-1,live);
+    else if (X.pos && ((X.pos.dir===1&&(s===-1||s===-3||s===2))||(X.pos.dir===-1&&(s===1||s===3||s===-2)))) xClose(live,"信号平仓");
   }
+  const eq=xEq(); X.peak=Math.max(X.peak,eq);
+  if (X.peak>0 && (X.peak-eq)/X.peak>=RISK.dd && !X.halted){ X.halted=true; if (X.pos) xClose(X.price,"回撤熔断"); }
+  X.px.push(X.price); if (X.px.length>240) X.px.shift();
+  X.eq.push(eq); if (X.eq.length>240) X.eq.shift();
   renderLive();
 }
 function renderLive(){
-  const eq = xEq(), pnl = eq - INIT_EQ;
-  const pe = $("v-pnl"); const txt = (pnl >= 0 ? "+" : "") + fmt(pnl);
-  if (pe.textContent !== txt){ pe.textContent = txt; }
-  pe.className = "v big " + (pnl >= 0 ? "pos" : "neg");
-  $("v-eq").textContent = fmt(eq);
-  $("v-px").textContent = fmt(X.price); $("v-chPx").textContent = fmt(X.price);
-  $("v-chEq").textContent = fmt(eq);
-  const pb = $("v-posBox");
-  if (!X.strat) pb.innerHTML = '<span class="dim">执行 Agent 等待策略交接…</span>';
-  else {
-    let h = '执行中：<b style="color:#3dff8f">' + sname(X.strat) + '</b>';
-    if (X.pos){ const p = X.pos, px = p.dir === 1 ? X.price - SPREAD / 2 : X.price + SPREAD / 2, fl = (px - p.entry) * p.dir * p.lots * CONTRACT;
-      h += '<br><span class="' + (p.dir === 1 ? "pos" : "neg") + '">' + (p.dir === 1 ? "模拟多" : "模拟空") + ' ' + p.lots.toFixed(2) + ' 手</span> 开 ' + fmt(p.entry) + '<br><span class="neg">SL ' + fmt(p.sl) + '</span> <span class="pos">TP ' + fmt(p.tp) + '</span> <span class="' + (fl >= 0 ? "pos" : "neg") + '">浮盈 ' + (fl >= 0 ? "+" : "") + fmt(fl) + '</span>';
-    } else h += '<br><span class="dim">当前空仓 · 等待信号</span>';
-    pb.innerHTML = h;
-  }
-  const st = X.strat;
-  if (st){ $("v-stName").textContent = sname(st); $("v-stParams").textContent = shortP(st); $("v-stIS").textContent = st.is ? pct(st.is.ret) : "--"; $("v-stOOS").textContent = st.oos ? pct(st.oos.ret) : "--";
-    $("v-stDD").textContent = st.is ? (Math.max(st.is.mdd, st.oos.mdd) * 100).toFixed(1) + "%" : "--"; }
-  $("v-stRound").textContent = "第 " + T.round + " 轮";
-  $("v-nTrades").textContent = X.trades.length;
-  const wins = X.trades.filter(t => t.pnl > 0).length; $("v-nWin").textContent = X.trades.length ? (wins / X.trades.length * 100).toFixed(0) + "%" : "--";
-  const dp = eq - X.dayStart; $("v-nDay").textContent = (dp >= 0 ? "+" : "") + fmt(dp); $("v-nDay").className = dp >= 0 ? "pos" : "neg";
-  const tl = X.trades.slice(-5).reverse();
-  $("v-tradeList").innerHTML = tl.length ? tl.map(t => '<div>' + (t.dir === 1 ? "<span class='pos'>多</span>" : "<span class='neg'>空</span>") + " " + t.lots.toFixed(2) + " 手 " + fmt(t.entry) + " → " + fmt(t.exit) + " <span class='" + (t.pnl >= 0 ? "pos" : "neg") + "'>" + (t.pnl >= 0 ? "+" : "") + fmt(t.pnl) + "</span> <span class='dim'>" + t.why + "</span></div>").join("") : '<span class="dim">暂无</span>';
-  lineChart($("v-cvPx"), X.px, "#4de1ff", { marks: X.marks, empty: "执行开始后显示实时示例行情", minSpan: 4 });
-  lineChart($("v-cvEq"), X.eq, "#f5d547", { base: INIT_EQ, empty: "执行开始后显示模拟权益", minSpan: 60, fy: v => v.toFixed(0) });
+  const live=(typeof S!=="undefined"&&(S.bidPx||S.mid))||0;
+  const a=(typeof S!=="undefined"&&S.account)||{};
+  const profit=(a.profit!=null?+a.profit:0), equity=(a.equity!=null?+a.equity:null);
+  $("v-px").textContent=live?fmt(live):"--"; $("v-chPx").textContent=live?fmt(live):"网关未连";
+  const pe=$("v-pnl"); pe.textContent=(profit>=0?"+":"")+fmt(profit); pe.className="v big "+(profit>=0?"pos":"neg");
+  $("v-eq").textContent=equity!=null?fmt(equity):"--"; $("v-chEq").textContent=equity!=null?fmt(equity):"--";
+  const pos=(typeof S!=="undefined"&&S.positions)||[];
+  $("v-posBox").innerHTML=pos.length?pos.map(p=>'<div>'+esc(String(p.side||p.type||""))+' '+esc(String(p.volume||p.lots||""))+' 手 开 '+esc(String(p.open_price||p.price_open||"--"))+' 浮盈 '+esc(String(p.profit!=null?p.profit:"--"))+'</div>').join(""):'<span class="dim">实盘空仓（网关）</span>';
+  const hist=((typeof S!=="undefined"&&S.history)||[]).slice(0,5);
+  $("v-tradeList").innerHTML=hist.length?hist.map(h=>'<div>'+esc(String(h.side||h.type||""))+' '+esc(String(h.volume||h.lots||""))+' 手 '+esc(String(h.open_price||"--"))+' → '+esc(String(h.close_price||"--"))+' <span class="'+((+h.profit)>=0?"pos":"neg")+'">'+esc(String(h.profit!=null?h.profit:"--"))+'</span></div>').join(""):'<span class="dim">暂无实盘成交（网关）</span>';
+  $("v-nTrades").textContent=((typeof S!=="undefined"&&S.history)||[]).length;
+  $("v-nWin").textContent="--";
+  const dp=$("v-nDay"); dp.textContent=(profit>=0?"+":"")+fmt(profit); dp.className=profit>=0?"pos":"neg";
+  const st=X.strat;
+  if (st){ $("v-stName").textContent=sname(st); $("v-stParams").textContent=shortP(st); $("v-stIS").textContent=st.is?pct(st.is.ret):"--"; $("v-stOOS").textContent=st.oos?pct(st.oos.ret):"--";
+    $("v-stDD").textContent=st.is?(Math.max(st.is.mdd,st.oos.mdd)*100).toFixed(1)+"%":"--"; }
+  $("v-stRound").textContent="第 "+T.round+" 轮";
+  lineChart($("v-cvPx"),X.px,"#4de1ff",{empty:"等网关实时价…",minSpan:4});
+  lineChart($("v-cvEq"),X.eq,"#f5d547",{empty:"等网关净值…",minSpan:60,fy:v=>v.toFixed(0)});
+  /* 模拟盘单独页 */
+  const seq=xEq(), spnl=seq-INIT_EQ;
+  const spx=document.getElementById("sim-px"); if(spx) spx.textContent=live?fmt(live):"网关未连";
+  const sp=document.getElementById("sim-pnl"); if(sp){ sp.textContent=(spnl>=0?"+":"")+fmt(spnl); sp.className=spnl>=0?"pos":"neg"; }
+  const se=document.getElementById("sim-eq"); if(se) se.textContent=fmt(seq);
+  const sn=document.getElementById("sim-n"); if(sn) sn.textContent=X.trades.length;
+  const sw=document.getElementById("sim-win"); if(sw) sw.textContent=X.trades.length?(X.trades.filter(x=>x.pnl>0).length/X.trades.length*100).toFixed(0)+"%":"--";
+  const spos=document.getElementById("sim-pos");
+  if(spos) spos.innerHTML=X.pos?('<span class="'+(X.pos.dir===1?"pos":"neg")+'">'+(X.pos.dir===1?"模拟多":"模拟空")+' '+X.pos.lots.toFixed(2)+' 手</span> 开 '+fmt(X.pos.entry)+'<br>SL '+fmt(X.pos.sl)+' TP '+fmt(X.pos.tp)):'空仓 · 等待信号';
+  const str=document.getElementById("sim-trades");
+  if(str){ const tl=X.trades.slice(-8).reverse();
+    str.innerHTML=tl.length?tl.map(x=>'<div>'+(x.dir===1?"多":"空")+' '+x.lots.toFixed(2)+' 手 '+fmt(x.entry)+' → '+fmt(x.exit)+' <span class="'+(x.pnl>=0?"pos":"neg")+'">'+(x.pnl>=0?"+":"")+fmt(x.pnl)+'</span> '+esc(x.why)+'</div>').join(""):'暂无'; }
 }
-
 /* ---------- 自主循环：搬运 → 回测 → 优化 → 风控 → 执行 ---------- */
 async function carryPhase(){
   T.round++; updCounts(); void 0;
@@ -9352,8 +9198,8 @@ async function handoff(ok){
   else {
     const p = sidePos(4, 1); moveCard(card, p.x, p.y);
     await sleep(600);
-    if (X.strat && sname(X.strat) === sname(use)) log("exec", "接到策略：" + sname(use) + "（" + shortP(use) + "），更新参数后继续模拟交易", "#3dff8f");
-    else log("exec", "接到策略：" + sname(use) + "（" + shortP(use) + "），开始在模拟盘自动交易", "#3dff8f");
+    if (X.strat && sname(X.strat) === sname(use)) log("exec", "接到策略：" + sname(use) + "（" + shortP(use) + "），更新参数后继续模拟盘交易", "#3dff8f");
+    else log("exec", "接到策略：" + sname(use) + "（" + shortP(use) + "），开始在模拟盘（单独页）自动交易", "#3dff8f");
     if (X.pos && X.strat && X.strat.type !== use.type) xClose(X.price, "换策略平仓");
     X.strat = use; X.sg = signals(MKT, use.type, use.p); X.atr = atr(MKT, 14);
     X.startIdx = X.i; X.tradesAtStart = X.trades.length; X.peak = xEq(); X.halted = false;
@@ -9363,12 +9209,11 @@ async function handoff(ok){
     dropCard(card);
   }
   if (!X.on && X.strat){ X.on = true; active("exec", true); AGS.exec.pill = "RUN"; }
-  $("v-flowState").textContent = "第 " + T.round + " 轮 · 模拟执行中";
+  $("v-flowState").textContent = "第 " + T.round + " 轮 · 实盘监控中";
 }
 async function runLoop(){
-  log("系统", "演示版启动：Agent 自动搬运策略 → 回测检验 → 优化 → 风控 → 模拟执行，全程自动循环。", "#f5d547");
-  X.price = MKT[HIST_N - 1].c;
-  for (let k = HIST_N - 120; k < HIST_N; k++){ X.px.push(MKT[k].c); X.eq.push(INIT_EQ); }
+  log("系统", "实盘启动：Agent 自动搬运策略 → 真实历史回测 → 优化 → 风控 → 实盘监控（模拟盘单独页）。", "#f5d547");
+  X.price = MKT[HIST_N - 1].c; X.px=[]; X.eq=[]; X.trades=[]; X.pos=null;
   renderLive();
   while (true){
     await carryPhase();
@@ -9389,7 +9234,7 @@ async function runLoop(){
     active("carry", false);
     const dEq = xEq() - eqStart;
     if (X.halted) log("risk", "执行中触发回撤熔断，Agent 重新去搬运和检验策略", "#ff4d6d");
-    else log("exec", "本轮模拟执行小结：" + (X.trades.length - startTrades) + " 笔成交，权益变化 " + (dEq >= 0 ? "+" : "") + fmt(dEq) + "。Agent 开始下一轮搬运，寻找更好的策略", "#3dff8f");
+    else log("exec", "本轮模拟盘小结：" + (X.trades.length - startTrades) + " 笔成交，权益变化 " + (dEq >= 0 ? "+" : "") + fmt(dEq) + "。Agent 开始下一轮搬运，寻找更好的策略", "#3dff8f");
     think("exec", "继续执行，等待是否更换策略", "RUN");
   }
 }
@@ -9439,7 +9284,7 @@ function drawChartAgent(t){
   ctx.fillStyle = "#2dff9a"; ctx.shadowColor = "#2dff9a"; ctx.shadowBlur = 16; ctx.beginPath(); ctx.arc(x, y, rr, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
   ctx.fillStyle = "#0b0a14"; [-.34, .34].forEach(dx => { ctx.beginPath(); ctx.ellipse(x + dx * rr, y - rr * .08, rr * .13, rr * .24, 0, 0, 7); ctx.fill(); });
   ctx.font = "700 10px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#2dff9a";
-  const pos = X.pos ? (X.pos.dir === 1 ? "执行 · 持模拟多单" : "执行 · 持模拟空单") : "执行 · 盯盘找信号";
+  const pos = X.pos ? (X.pos.dir === 1 ? "执行 · 持模拟多单（模拟盘页）" : "执行 · 持模拟空单（模拟盘页）") : "执行 · 盯盘找信号";
   ctx.fillText(pos, x, y + rr + 14);
   if (chartAgent.flash && performance.now() - chartAgent.flash < 1500){
     const p = (performance.now() - chartAgent.flash) / 1500;
@@ -9487,39 +9332,32 @@ window.AGV_PLACE_CHART = placeChart;
 
 /* ---------- 模式、实盘接口面板 ---------- */
 function refreshModeUI(){
-  const demo = window.APP_MODE !== "gateway";
-  document.querySelectorAll("#v-modeSwitch button").forEach(b => b.classList.toggle("sel", (b.getAttribute("data-mode") === "gateway") !== demo));
-  document.getElementById("v-liveMode").textContent = demo ? "演示" : "实盘/网关";
-  document.getElementById("v-chartSrc").textContent = demo ? "示例数据 · 演示" : "网关真实 K 线";
-  document.getElementById("v-gwInfo").textContent = "网关地址：" + (USER_CONFIG.gateway.base || "（未填）") + " · 品种 " + USER_CONFIG.symbol + " · 令牌 " + (USER_CONFIG.gateway.token ? "已填" : "未填（只读）");
-  const bn = document.getElementById("v-banner");
-  if (bn) bn.innerHTML = demo ? "<b>演示版 · 示例数据：</b>行情、策略和成交全部在浏览器本地生成，不连接 MT5 网关或真实账户，不下真实订单；回测和模拟结果<b>不代表未来收益</b>，不保证赚钱。"
-    : "<b>实盘/网关模式：</b>主图、AI 分析和 AI 画图使用网关真实 K 线；智能体的自动交易仍在<b>模拟盘</b>运行。真实下单默认关闭，需手动开启并逐笔确认。";
-  const badge = document.querySelector("#view-agent .badge.sim"); if (badge) badge.textContent = demo ? "示例数据 · 模拟盘" : "网关数据 · 智能体模拟盘";
-  const k = document.querySelector("#view-agent .tk .k"); if (k) k.textContent = demo ? "XAUUSD 示例价" : "XAUUSD 网关价";
+  document.getElementById("v-liveMode").textContent="实盘/网关";
+  document.getElementById("v-chartSrc").textContent="网关真实 K 线";
+  document.getElementById("v-gwInfo").textContent="网关地址："+(USER_CONFIG.gateway.base||"（未填）")+" · 品种 "+USER_CONFIG.symbol+" · 令牌 "+(USER_CONFIG.gateway.token?"已填":"未填（只读）");
+  const bn=document.getElementById("v-banner");
+  if(bn) bn.innerHTML="<b>实盘/网关：</b>主图、价格、账户、持仓、成交全是东京网关真实数据（德普 442859）；连不上直接报错。模拟盘单独在底部「模拟盘」页。";
+  const badge=document.querySelector("#view-agent .badge.sim"); if(badge) badge.textContent="实盘 · 东京网关";
 }
-document.querySelectorAll("#v-modeSwitch button").forEach(b => b.addEventListener("click", () => window.setAppMode(b.getAttribute("data-mode"))));
 document.getElementById("v-gwSettings").addEventListener("click", () => showView("me", "settings"));
 document.getElementById("v-openHome").addEventListener("click", () => showView("home"));
 document.getElementById("v-gwTest").addEventListener("click", async () => {
   const st = document.getElementById("v-liveStat");
-  if (window.APP_MODE !== "gateway"){ st.textContent = "当前是演示模式，不连网关。切到「实盘/网关」后再测试（只读请求）。"; return; }
   st.textContent = "正在只读测试网关…";
   try { const h = await gwFetch(USER_CONFIG.gateway.paths.health, { timeout: 6000 }); const q = await gwFetch(USER_CONFIG.gateway.paths.quotes + "?symbol=" + encodeURIComponent(USER_CONFIG.symbol), { timeout: 6000 });
     st.textContent = "网关只读连接成功：" + JSON.stringify(h).slice(0, 80) + " · 报价 " + JSON.stringify(q).slice(0, 80);
   } catch (e) { st.textContent = "网关连接失败：" + (e && e.message || e) + "。不会用示例数据顶替。"; }
 });
-/* 实盘下单：默认关闭；开启需勾选 + 确认；每一笔都要再次确认。智能体自动交易永远只走模拟盘。 */
+/* 实盘下单：默认关闭；开启需勾选 + 确认；每一笔都要再次确认。模拟盘单独页，不混实盘。 */
 let LIVE_ENABLED = false;
 document.getElementById("v-liveEnable").addEventListener("change", function(){
   if (!this.checked){ LIVE_ENABLED = false; return; }
-  if (window.APP_MODE !== "gateway"){ alert("请先切到「实盘/网关」模式。"); this.checked = false; return; }
   if (!USER_CONFIG.gateway.token){ alert("还没填网关令牌，去 ⚙ 设置里填。"); this.checked = false; return; }
   LIVE_ENABLED = confirm("确认允许通过网关向 MT5 交易商发送真实订单？\n开启后每一笔真实下单仍会再次弹窗确认。");
   this.checked = LIVE_ENABLED;
 });
 window.agentLiveOrder = async function(dir, lots, sl, tp){
-  if (!LIVE_ENABLED || window.APP_MODE !== "gateway") throw new Error("实盘下单未开启");
+  if (!LIVE_ENABLED) throw new Error("实盘下单未开启");
   if (!confirm("真实下单确认：" + (dir > 0 ? "买入" : "卖出") + " " + lots + " 手 " + USER_CONFIG.symbol + "？")) return null;
   return gwFetch(USER_CONFIG.gateway.paths.order, { method: "POST", body: JSON.stringify({ symbol: USER_CONFIG.symbol, type: dir > 0 ? "buy" : "sell", volume: +lots, sl: sl, tp: tp, comment: "agent-web" }), timeout: 20000 });
 };
