@@ -1449,13 +1449,13 @@
 
     <div class="p LOG"><div class="h"><b>AGENT LOG · 每个智能体的思考和决定</b><span class="live"><i></i>实时</span></div><div class="log" id="v-log"></div></div>
   </div>
-  <div class="strip"><span><b>流程</b> 搬运候选 → 全周期 M1/M5/M15/M45/H1/H4/D1 样本内回测 → 样本外检验 → 全周期参数优化 → 风控门槛 → 实盘监控 → 循环；数据不足周期不计入判定</span><span><b>成本</b> 点差 0.30 · 手续费 3.5/手/边</span><span><b>风控</b> 止损 1.5×ATR · 止盈 3×ATR · 回撤熔断 10%</span><span><b>说明</b> 本地规则智能体，未连接大模型</span></div>
+  <div class="strip"><span><b>流程</b> TV桥抓/策略库搬运 → 全周期回测 → 通过的逐个优化+理论搭配 → 风控 → 丢模拟盘自动跑（单独记账）；不通过全部移除删净 → 循环；数据不足周期不计入判定</span><span><b>成本</b> 点差 0.30 · 手续费 3.5/手/边</span><span><b>风控</b> 止损 1.5×ATR · 止盈 3×ATR · 回撤熔断 10%</span><span><b>说明</b> 本地规则智能体，未连接大模型</span></div>
 </div>
 <main id="view-sim" class="view">
 <div class="app">
   <div class="top"><div class="brand"><span class="star">✦</span><div>模拟盘<small>SIM · 真实行情驱动 · 不下真实订单</small></div></div>
     <span class="badge sim">模拟盘</span></div>
-  <div class="banner"><b>模拟盘（单独页）：</b>用东京网关真实价格跑策略信号，空仓起步、无历史假成交；模拟成交只记在这里，不进实盘持仓/历史。连不上网关就停，不用示例价。</div>
+  <div class="banner"><b>模拟盘（单独页）：</b>回测通过的策略逐个优化+理论搭配后自动丢进来，用东京网关真实价格/K线跑信号，每条单独记账；不通过的全部移除不进模拟盘。空仓起步、无历史假成交；模拟成交只记在这里，不进实盘持仓/历史。连不上网关就停，不用示例价。</div>
   <div class="grid">
     <div class="col L">
       <div class="p"><div class="h"><b>模拟账户</b><span id="sim-px">--</span></div>
@@ -1464,6 +1464,7 @@
         <div class="kv"><span class="k">成交笔数</span><span id="sim-n">0</span></div>
         <div class="kv"><span class="k">胜率</span><span id="sim-win">--</span></div>
       </div>
+      <div class="p"><div class="h"><b>模拟盘在跑策略（通过→优化搭配→模拟）</b><span>单独记账</span></div><div id="sim-runners" class="dim" style="font-size:10.5px;line-height:1.7">暂无 · 等智能体回测通过后自动丢进来跑</div></div>
       <div class="p"><div class="h"><b>模拟持仓</b><span>模拟盘</span></div><div id="sim-pos" class="dim" style="font-size:10.5px;line-height:1.6">空仓 · 等待信号</div></div>
     </div>
     <div class="col R">
@@ -7251,8 +7252,9 @@ function poolMapType(name){ var n=String(name||"").toLowerCase();
   if(/supertrend|chandelier|atr|volatility/.test(n)) return "atrt";
   if(/donchian|breakout|orb|order block|fvg|liquidity|structure|bos|choch|supply|demand|pivot|support|resistance|fibonacci|session|killzone|pattern|pin bar|inside bar|gap|swing|smc|ict|sniper|scalping|range/.test(n)) return "don";
   return "ema"; }
-function tvMergePool(){ var seen={}; FULL_LIB.forEach(function(s){seen[s.id]=1; if(s.source)seen[s.source]=1;});
-  tvPoolLoad().forEach(function(s){ if(s&&s.id&&!seen[s.id]){ FULL_LIB.push(s); seen[s.id]=1; } }); }
+function tvMergePool(){ var seen={}, dead={}; try{ libDeadLoad().forEach(function(id){dead[id]=1;}); }catch(e){}
+  FULL_LIB.forEach(function(s){seen[s.id]=1; if(s.source)seen[s.source]=1;});
+  tvPoolLoad().forEach(function(s){ if(s&&s.id&&s.pool&&!dead[s.id]&&!seen[s.id]){ FULL_LIB.push(s); seen[s.id]=1; } }); }
 tvMergePool();
 /* 判死不留：智能体淘汰的策略移出策略库并持久化，刷新不复活 */
 var LIB_DEAD_KEY="libDeadV1";
@@ -7310,14 +7312,16 @@ function tvBridgeGrab(){
           backtest:{net:null,pf:null,maxdd:null,trades:null,period:p.open?"待全周期回测":"闭源不回测",note:p.open?"智能体候选池自动回测优化":"只记名不破解"},
           logic:p.open?"桥抓公开页模式解析→近似类型，非原Pine执行；源码树已在公开页内。":"闭源/付费：只记名，不破解、不绕登录墙。",
           risk:"只候选不上实盘：模式解析未真执行原Pine，未经模拟盘验证禁止自动下单。"};
-        pool=pool.filter(function(s){return s.id!==entry.id;}); pool.push(entry); tvPoolSave(pool);
-        if(!FULL_LIB.some(function(s){return s.id===entry.id;})) FULL_LIB.push(entry);
-        if(p.open){got++; log("✓ 入候选池："+p.title);}else{named++; log("○ 闭源只记名："+p.title);}
+        if(p.open){ pool=pool.filter(function(s){return s.id!==entry.id;}); pool.push(entry); tvPoolSave(pool);
+          try{ var _d=libDeadLoad().filter(function(id){return id!==entry.id;}); localStorage.setItem(LIB_DEAD_KEY,JSON.stringify(_d)); }catch(e){}
+          if(!FULL_LIB.some(function(s){return s.id===entry.id;})) FULL_LIB.push(entry);
+          got++; log("✓ 入候选池自动进流水线："+p.title+"（回测通过→优化搭配→模拟盘；不通过淘汰删净）");
+        }else{ named++; log("○ 闭源/付费只记名不入策略库："+p.title); }
       }).catch(function(e){ failed++; log("✗ 抓不到 "+url+"："+((e&&e.message)||e)); });
     });
   });
   chain.then(function(){
-    log("桥抓完：入池 "+got+" · 闭源记名 "+named+" · 失败 "+failed+"。入池的下一轮智能体自动全周期回测优化。");
+    log("桥抓完：入池 "+got+" · 闭源记名 "+named+" · 失败 "+failed+"。入池的自动进智能体流水线：全周期回测→通过才优化搭配→模拟盘跑；不通过全部移除删净。");
     if(typeof renderFullLib==="function") renderFullLib();
   });
 }
@@ -9237,7 +9241,7 @@ function renderTfBox(c){
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 function shortP(c){ return Object.values(c.p).map(v => +(+v).toFixed(1)).join("/"); }
 function voidc(){}
-const X = { on: false, strat: null, sg: null, atr: null, i: HIST_N-1, price: MKT[HIST_N-1].c, bal: INIT_EQ, pos: null, pending: 0, px: [], eq: [], marks: [], trades: [], day: -1, dayStart: INIT_EQ, blocked: false, peak: INIT_EQ, startIdx: HIST_N, tradesAtStart: 0, halted: false };
+const X = { on: false, strat: null, sg: null, atr: null, i: HIST_N-1, price: MKT[HIST_N-1].c, bal: INIT_EQ, pos: null, pending: 0, px: [], eq: [], marks: [], trades: [], day: -1, dayStart: INIT_EQ, blocked: false, peak: INIT_EQ, startIdx: HIST_N, tradesAtStart: 0, halted: false, runners: [] };
 const RISK = { maxLot: 0.05, riskPct: 0.01, sl: 1.5, tp: 3.0, dayLoss: 200, dd: 0.10 };
 function simLog(msg,color){ const el=document.getElementById("sim-log"); if(!el) return;
   const d=document.createElement("div"); d.textContent=new Date().toLocaleTimeString()+" "+msg; if(color) d.style.color=color;
@@ -9265,6 +9269,57 @@ function xOpen(dir, px){
   think("exec", (dir === 1 ? "开多" : "开空") + " " + lots.toFixed(2) + " 手：" + why + "，按 1% 风险算手数");
   const g = AGS.exec; sparks.push({ x: g.x, y: g.y, r: 18, a: 1, c: dir === 1 ? "#3dff8f" : "#ff4d6d" }); sparks.push({ x: CORE.x, y: CORE.y, r: CORE.r, a: .9, c: dir === 1 ? "#3dff8f" : "#ff4d6d" });
 }
+
+/* ---------- 模拟盘多策略：通过→优化搭配→逐个丢模拟盘，单独记账，真实价/K线驱动 ---------- */
+function runnerEq(r){ let fl=0; if(r.pos){ const px=r.pos.dir===1?X.price-SPREAD/2:X.price+SPREAD/2; fl=(px-r.pos.entry)*r.pos.dir*r.pos.lots*CONTRACT; } return r.bal+fl; }
+function runnerClose(r,px,why){ const p=r.pos; if(!p) return;
+  const exit=p.dir===1?px-SPREAD/2:px+SPREAD/2;
+  const pnl=(exit-p.entry)*p.dir*p.lots*CONTRACT-COMM*p.lots*2;
+  r.bal+=pnl; r.trades.push({t:Date.now(),name:sname(r.strat),dir:p.dir,lots:p.lots,entry:p.entry,exit,pnl,why});
+  X.trades.push({t:Date.now(),name:sname(r.strat),dir:p.dir,lots:p.lots,entry:p.entry,exit,pnl,why});
+  simLog("["+sname(r.strat)+"] 平"+(p.dir===1?"多":"空")+" "+p.lots.toFixed(2)+" 手 @ "+fmt(exit)+"，"+why+"，盈亏 "+(pnl>=0?"+":"")+fmt(pnl), pnl>=0?"#3dff8f":"#ff4d6d");
+  r.pos=null; }
+function runnerOpen(r,dir,px,atrV){ if(!atrV||isNaN(atrV)) return;
+  const slD=RISK.sl*atrV, tpD=RISK.tp*atrV;
+  const lots=sizeLots(runnerEq(r),slD,RISK.riskPct,RISK.maxLot);
+  const entry=dir===1?px+SPREAD/2:px-SPREAD/2;
+  r.pos={dir,entry,lots,sl:dir===1?entry-slD:entry+slD,tp:dir===1?entry+tpD:entry-tpD};
+  simLog("["+sname(r.strat)+"] 模拟"+(dir===1?"买入":"卖出")+" "+lots.toFixed(2)+" 手 @ "+fmt(entry)+"，SL "+fmt(r.pos.sl)+" TP "+fmt(r.pos.tp),"#d6dde6"); }
+function deploySim(list){
+  const keep={};
+  (list||[]).forEach(c=>{ keep[c.id]=1;
+    let r=X.runners.find(x=>x.id===c.id);
+    if(r){ r.strat=c; simLog("["+sname(c)+"] 优化搭配版更新参数，继续模拟盘单独记账（权益 "+fmt(runnerEq(r))+"）","#3dff8f"); }
+    else { r={id:c.id,strat:c,bal:INIT_EQ,pos:null,trades:[],peak:INIT_EQ,halted:false,lastBar:0};
+      X.runners.push(r); simLog("["+sname(c)+"] 通过+优化搭配完成，丢进模拟盘自动跑（单独记账 "+fmt(INIT_EQ)+" 起步）","#3dff8f"); }
+  });
+  X.runners.slice().forEach(r=>{ if(!keep[r.id]){ if(r.pos) runnerClose(r,X.price,"策略淘汰移出模拟盘");
+    simLog("["+sname(r.strat)+"] 不在通过名单，移出模拟盘","#ff4d6d"); X.runners.splice(X.runners.indexOf(r),1); } });
+  X.on=X.runners.length>0; X.strat=list&&list[0]?list[0]:null;
+  renderLive();
+}
+function runnersTick(live){
+  const bars=(typeof S!=="undefined"&&S.candles)||[];
+  X.runners.forEach(r=>{
+    if(r.pos){ const p=r.pos;
+      if(p.dir===1){ if(live<=p.sl) runnerClose(r,live,"止损"); else if(live>=p.tp) runnerClose(r,live,"止盈"); }
+      else { if(live>=p.sl) runnerClose(r,live,"止损"); else if(live<=p.tp) runnerClose(r,live,"止盈"); } }
+    if(!r.halted && bars.length>=60){
+      const lastT=bars[bars.length-1].t||bars.length;
+      if(lastT!==r.lastBar){ r.lastBar=lastT;
+        const sg=applyTheory(bars,signals(bars,r.strat.type,r.strat.p),r.strat.overlays);
+        const s=sg[sg.length-2]; /* 已收线信号，防末根重绘 */
+        const a=atr(bars,14), atrV=a[a.length-2];
+        if(!r.pos&&(s===1||s===3)) runnerOpen(r,1,live,atrV);
+        else if(!r.pos&&(s===-1||s===-3)) runnerOpen(r,-1,live,atrV);
+        else if(r.pos&&((r.pos.dir===1&&(s===-1||s===-3||s===2))||(r.pos.dir===-1&&(s===1||s===3||s===-2)))) runnerClose(r,live,"信号平仓");
+      }
+    }
+    const eq=runnerEq(r); r.peak=Math.max(r.peak,eq);
+    if(r.peak>0&&(r.peak-eq)/r.peak>=RISK.dd&&!r.halted){ r.halted=true; if(r.pos) runnerClose(r,live,"回撤熔断"); simLog("["+sname(r.strat)+"] 回撤熔断停跑","#ff4d6d"); }
+  });
+}
+
 let _lastTick=0;
 function xTick(){
   if (!X.on) return;
@@ -9272,6 +9327,10 @@ function xTick(){
   const live=(typeof S!=="undefined" && (S.bidPx||S.mid))||0;
   if (!live){ renderLive(); return; } // 连不上网关就停，不用示例价
   X.price=live;
+  if (X.runners.length){ runnersTick(live);
+    X.px.push(X.price); if (X.px.length>240) X.px.shift();
+    X.eq.push(X.runners.reduce((a,r)=>a+runnerEq(r),0)); if (X.eq.length>240) X.eq.shift();
+    renderLive(); return; }
   if (X.pos){ const p=X.pos;
     if (p.dir===1){ if (X.price<=p.sl) xClose(X.price,"止损"); else if (X.price>=p.tp) xClose(X.price,"止盈"); }
     else { if (X.price>=p.sl) xClose(X.price,"止损"); else if (X.price<=p.tp) xClose(X.price,"止盈"); }
@@ -9308,18 +9367,26 @@ function renderLive(){
   $("v-stRound").textContent="第 "+T.round+" 轮";
   lineChart($("v-cvPx"),X.px,"#4de1ff",{empty:"等网关实时价…",minSpan:4});
   lineChart($("v-cvEq"),X.eq,"#f5d547",{empty:"等网关净值…",minSpan:60,fy:v=>v.toFixed(0)});
-  /* 模拟盘单独页 */
-  const seq=xEq(), spnl=seq-INIT_EQ;
+  /* 模拟盘单独页：多策略单独记账汇总 */
+  const runners=X.runners||[];
+  const seq=runners.length?runners.reduce((a,r)=>a+runnerEq(r),0):xEq();
+  const sbase=runners.length?INIT_EQ*runners.length:INIT_EQ;
+  const spnl=seq-sbase;
+  const allTrades=runners.length?runners.flatMap(r=>r.trades):X.trades;
   const spx=document.getElementById("sim-px"); if(spx) spx.textContent=live?fmt(live):"网关未连";
   const sp=document.getElementById("sim-pnl"); if(sp){ sp.textContent=(spnl>=0?"+":"")+fmt(spnl); sp.className=spnl>=0?"pos":"neg"; }
   const se=document.getElementById("sim-eq"); if(se) se.textContent=fmt(seq);
-  const sn=document.getElementById("sim-n"); if(sn) sn.textContent=X.trades.length;
-  const sw=document.getElementById("sim-win"); if(sw) sw.textContent=X.trades.length?(X.trades.filter(x=>x.pnl>0).length/X.trades.length*100).toFixed(0)+"%":"--";
+  const sn=document.getElementById("sim-n"); if(sn) sn.textContent=allTrades.length;
+  const sw=document.getElementById("sim-win"); if(sw) sw.textContent=allTrades.length?(allTrades.filter(x=>x.pnl>0).length/allTrades.length*100).toFixed(0)+"%":"--";
+  const sr=document.getElementById("sim-runners");
+  if(sr) sr.innerHTML=runners.length?runners.map(r=>{ const eq=runnerEq(r),pl=eq-INIT_EQ;
+    return '<div><b>'+esc(sname(r.strat))+'</b>'+(r.strat.overlays&&r.strat.overlays.length?' +'+r.strat.overlays.map(o=>THEORY[o].name).join("+"):'')+'<br>权益 '+fmt(eq)+' · 盈亏 <span class="'+(pl>=0?"pos":"neg")+'">'+(pl>=0?"+":"")+fmt(pl)+'</span> · '+r.trades.length+'笔 · '+(r.pos?(r.pos.dir===1?"模拟多":"模拟空")+" "+r.pos.lots.toFixed(2)+"手 @"+fmt(r.pos.entry):"空仓等信号")+(r.halted?' · 已熔断':'')+'</div>'; }).join(""):'暂无 · 等智能体回测通过后自动丢进来跑';
   const spos=document.getElementById("sim-pos");
-  if(spos) spos.innerHTML=X.pos?('<span class="'+(X.pos.dir===1?"pos":"neg")+'">'+(X.pos.dir===1?"模拟多":"模拟空")+' '+X.pos.lots.toFixed(2)+' 手</span> 开 '+fmt(X.pos.entry)+'<br>SL '+fmt(X.pos.sl)+' TP '+fmt(X.pos.tp)):'空仓 · 等待信号';
+  if(spos){ const ps=runners.filter(r=>r.pos);
+    spos.innerHTML=ps.length?ps.map(r=>esc(sname(r.strat))+' <span class="'+(r.pos.dir===1?"pos":"neg")+'">'+(r.pos.dir===1?"模拟多":"模拟空")+' '+r.pos.lots.toFixed(2)+' 手</span> 开 '+fmt(r.pos.entry)+'<br>SL '+fmt(r.pos.sl)+' TP '+fmt(r.pos.tp)).join("<hr>"):'空仓 · 等待信号'; }
   const str=document.getElementById("sim-trades");
-  if(str){ const tl=X.trades.slice(-8).reverse();
-    str.innerHTML=tl.length?tl.map(x=>'<div>'+(x.dir===1?"多":"空")+' '+x.lots.toFixed(2)+' 手 '+fmt(x.entry)+' → '+fmt(x.exit)+' <span class="'+(x.pnl>=0?"pos":"neg")+'">'+(x.pnl>=0?"+":"")+fmt(x.pnl)+'</span> '+esc(x.why)+'</div>').join(""):'暂无'; }
+  if(str){ const tl=allTrades.slice(-8).reverse();
+    str.innerHTML=tl.length?tl.map(x=>'<div>'+esc(x.name||"")+' '+(x.dir===1?"多":"空")+' '+x.lots.toFixed(2)+' 手 '+fmt(x.entry)+' → '+fmt(x.exit)+' <span class="'+(x.pnl>=0?"pos":"neg")+'">'+(x.pnl>=0?"+":"")+fmt(x.pnl)+'</span> '+esc(x.why)+'</div>').join(""):'暂无'; }
 }
 /* ---------- 策略库实时链接：结果回写卡片，通过回库标候选，淘汰移出判死不留 ---------- */
 function libWriteback(c, verdict){
@@ -9409,112 +9476,131 @@ async function btPhase(){
   T.best = survivors[0] || T.pool.slice().sort((a, b) => b.score - a.score)[0];
   renderTfBox(T.best);
   log("bt", "全周期检验完成：" + pass + " 个通过， " + rej + " 个淘汰。最佳：" + sname(T.best) + "（" + tfSummary(T.best) + "）", "#c084fc");
-  think("bt", "完成： " + pass + " 通过 / " + rej + " 淘汰，把最佳交给优化", "DONE");
+  think("bt", "完成： " + pass + " 通过 / " + rej + " 淘汰，通过的全部交给优化搭配", "DONE");
+  /* 不通过全部移除删净：再扫一遍确保不在策略库 */
+  if(typeof FULL_LIB!=="undefined"){ const keepIds=new Set(survivors.map(c=>c.id));
+    T.pool.forEach(c=>{ if(!keepIds.has(c.id)){ const ix=FULL_LIB.findIndex(e=>e.id===c.id); if(ix>=0) FULL_LIB.splice(ix,1);
+      if(typeof libDeadAdd==="function") libDeadAdd(c.id);
+      try{ tvPoolSave(tvPoolLoad().filter(x=>x.id!==c.id)); }catch(err){} } });
+    if(typeof renderFullLib==="function") renderFullLib(); }
+  log("bt", "不通过的 " + rej + " 条已全部移除策略库删净；通过的 " + pass + " 条丢去优化+理论搭配，最后丢模拟盘跑", "#c084fc");
   const best = mkCard(T.best); best.el.classList.add("best"); const b = sidePos(1, 1); moveCard(best, b.x, b.y);
   T.bestCard = best;
   await sleep(500);
 }
-async function optPhase(){
-  void 2; active("bt", false); active("opt", true);
-  $("v-flowState").textContent = "第 " + T.round + " 轮 · 全周期参数优化";
-  const base = T.best;
-  const card = T.bestCard; const o = sidePos(2, -1); moveCard(card, o.x, o.y);
-  think("opt", "只在各周期样本内搜索 " + sname(base) + " 的参数，样本外留着检验", "WORK");
-  log("opt", "开始全周期优化 " + sname(base) + "：M1/M5/M15/M45/H1/H4/D1 样本内评分，数据不足周期不计入", "#f5d547");
-  agentAiStep("opt");
+async function optimizeOne(base, card){
+  think("opt", "优化 " + sname(base) + "：样本内搜参 + 理论搭配择优", "WORK");
+  log("opt", "开始优化通过者 " + sname(base) + "：全周期样本内评分，数据不足周期不计入", "#f5d547");
   await loadTfData(); clearInd();
   const okTfs = TF_ORDER.filter(tf => TF_DATA[tf].ok);
-  const evalParamsIS = async (p) => {
+  const evalParamsIS = async (pp) => {
     const rows = [];
     for (const tf of okTfs){
       const d = TF_DATA[tf];
       const warm = Math.min(60, Math.max(10, Math.floor(d.split * 0.1)));
-      rows.push({ tf, is: backtest(d.bars, signals(d.bars, base.type, p), warm, d.split, RISK_BT, false) });
+      rows.push({ tf, is: backtest(d.bars, applyTheory(d.bars, signals(d.bars, base.type, pp), base.overlays), warm, d.split, RISK_BT, false) });
     }
     const isAgg = aggResults(rows.map(r => ({ is:r.is })), "is");
     const sc = rows.reduce((a,r) => a + Math.max(-3, Math.min(3, isScore(r.is))), 0) / rows.length;
-    return { p, is:isAgg, sc, rows };
+    return { p:pp, is:isAgg, sc, rows };
   };
   const baseSc = base.tfResults.filter(r => r.ok).reduce((a,r) => a + Math.max(-3, Math.min(3, isScore(r.is))), 0) / Math.max(1, base.tfResults.filter(r => r.ok).length);
   const r = mulberry32(4242 + (typeof base.id === "number" ? base.id : String(base.id).split("").reduce((a,ch)=>a+ch.charCodeAt(0),0)) + T.round);
   const queue = gridFor(base.type, base.p);
   const results = []; const seen = new Set(); let bestIS = null;
-  const ev = async (p) => { const k = JSON.stringify(p); if (seen.has(k)) return; seen.add(k);
-    const c = await evalParamsIS(p); results.push(c); if (!bestIS || c.sc > bestIS.sc) bestIS = c;
-    if (results.length % 6 === 0){ think("opt", "全周期已试 " + results.length + " 组参数，当前样本内中位最佳 " + pct(bestIS.is.ret)); card.el.innerHTML = "<b>" + sname(base) + "</b><small>" + shortP({ p: bestIS.p }) + "</small>"; await sleep(30); } };
+  const ev = async (pp) => { const k = JSON.stringify(pp); if (seen.has(k)) return; seen.add(k);
+    const c = await evalParamsIS(pp); results.push(c); if (!bestIS || c.sc > bestIS.sc) bestIS = c;
+    if (results.length % 6 === 0){ think("opt", sname(base) + " 已试 " + results.length + " 组，样本内中位最佳 " + pct(bestIS.is.ret));
+      if(card) card.el.innerHTML = "<b>" + sname(base) + "</b><small>" + shortP({ p: bestIS.p }) + "</small>"; await sleep(20); } };
   for (const q of queue) await ev(q);
   for (let i = 0; i < 36; i++) await ev(neighbors(base.type, (bestIS && r() < 0.7) ? bestIS.p : base.p, r, i < 18 ? 0.15 : 0.06));
   const top = results.slice().sort((a, b) => b.sc - a.sc)[0];
-  const cand = await evalCand({ id: base.id, label: base.label, src: base.src, type: base.type, p: top.p });
+  const cand = await evalCand({ id: base.id, label: base.label, src: base.src, type: base.type, p: top.p, overlays: base.overlays, libEntry: base.libEntry });
   const improved = top.sc > baseSc + 1e-9;
   const oosPos = cand.tfResults.filter(x => x.ok && x.oos.ret > 0).length;
   const oosOK = cand.oos.ret > 0 && oosPos >= Math.ceil(okTfs.length / 2);
-  const adopt = improved && oosOK;
-  T.chosen = adopt ? cand : base;
-  /* 理论搭配择优：SMC/布林/一目/斐波/前高前低/EMA200 单加+两两搭配，叠到策略上全周期复验 */
-  think("opt", "再试理论搭配：SMC/ICT·布林·一目·斐波·前高前低·EMA200 叠加择优", "WORK");
+  const adopt = improved && oosOK && cand.pass;
+  let chosen = adopt ? cand : base;
+  /* 理论搭配择优：SMC/布林/一目/斐波/前高前低/EMA200 单加+两两搭配 */
+  think("opt", sname(base) + " 再试理论搭配 21 种组合择优", "WORK");
   const thKeys=Object.keys(THEORY); const combos=thKeys.map(k=>[k]);
   for(let a=0;a<thKeys.length;a++) for(let b=a+1;b<thKeys.length;b++) combos.push([thKeys[a],thKeys[b]]);
   let thBest=null;
   for(const ov of combos){
-    const tc=await evalCand({ id:T.chosen.id, label:T.chosen.label, src:T.chosen.src, type:T.chosen.type, p:T.chosen.p, overlays:ov });
-    if(!thBest||tc.score>thBest.score) thBest=tc;
-    think("opt", "搭配 "+ov.map(o=>THEORY[o].name).join("+")+"：外中位 "+pct(tc.oos.ret)+" → "+(tc.pass?"通过":"未通过"));
+    const tc=await evalCand({ id:chosen.id, label:chosen.label, src:chosen.src, type:chosen.type, p:chosen.p, overlays:ov, libEntry:base.libEntry });
+    if(tc.pass && (!thBest||tc.score>thBest.score)) thBest=tc;
   }
-  if(thBest && thBest.score>T.chosen.score && thBest.oos.ret>0){
-    log("opt", "理论搭配胜出："+thBest.overlays.map(o=>THEORY[o].name).join("+")+"，外中位 "+pct(T.chosen.oos.ret)+" → "+pct(thBest.oos.ret)+"，采用搭配版回库", "#3dff8f");
-    T.chosen=thBest;
-  } else log("opt", "理论搭配没打过原版（最佳搭配外中位 "+(thBest?pct(thBest.oos.ret):"--")+"），保留原版", "#f5d547");
-  libWriteback(T.chosen, T.chosen.pass?"优化后通过回库标候选":"优化后仍未通过，淘汰移出");
-  renderTfBox(T.chosen);
-  const verdict = !improved ? "没找到更好的参数，保留原参数" : !oosOK ? "样本内变好但全周期样本外不行，疑似过拟合，保留原参数" : "全周期样本内提升，样本外仍为正，采用新参数";
-  log("opt", "全周期评估 " + results.length + " 组：内中位 " + pct(base.is.ret) + " → " + pct(cand.is.ret) + "，外中位 " + pct(base.oos.ret) + " → " + pct(cand.oos.ret) + "。" + tfSummary(cand) + "。" + verdict, adopt ? "#3dff8f" : "#f5d547");
-  think("opt", verdict, "DONE");
-  card.el.innerHTML = "<b>" + sname(T.chosen) + "</b><small>" + shortP(T.chosen) + "</small>";
+  if(thBest && thBest.score>chosen.score && thBest.oos.ret>0){
+    log("opt", sname(base) + " 理论搭配胜出：" + thBest.overlays.map(o=>THEORY[o].name).join("+") + "，外中位 " + pct(chosen.oos.ret) + " → " + pct(thBest.oos.ret) + "，采用搭配版", "#3dff8f");
+    chosen=thBest;
+  } else log("opt", sname(base) + " 理论搭配没打过原版，保留" + (adopt?"优化版":"原版"), "#f5d547");
+  const verdict = !improved ? "没找到更好的参数，保留原参数" : !oosOK ? "样本内变好但样本外不行，疑似过拟合，保留原参数" : "样本内提升且样本外仍为正，采用新参数";
+  log("opt", sname(base) + " 优化完（" + results.length + " 组）：外中位 " + pct(base.oos.ret) + " → " + pct(chosen.oos.ret) + "。" + verdict + (chosen.pass?"，通过，准备丢模拟盘":"，未通过，移除删净不进模拟盘"), chosen.pass ? "#3dff8f" : "#ff4d6d");
+  libWriteback(chosen, chosen.pass?"优化搭配后通过回库标候选，丢模拟盘跑":"优化搭配后未通过，淘汰移出删净");
+  return chosen;
+}
+async function optPhase(){
+  void 2; active("bt", false); active("opt", true);
+  $("v-flowState").textContent = "第 " + T.round + " 轮 · 通过者逐个优化搭配";
+  const card = T.bestCard; if(card){ const o = sidePos(2, -1); moveCard(card, o.x, o.y); }
+  agentAiStep("opt");
+  const list = (T.survivors && T.survivors.length) ? T.survivors.slice() : [];
+  T.optimized = [];
+  if(!list.length){
+    log("opt", "本轮 0 个通过：没有可优化的，不通过的已全部移除，不丢模拟盘", "#ff4d6d");
+    think("opt", "0 通过，无优化对象", "HOLD"); T.chosen = T.best; await sleep(600); return;
+  }
+  log("opt", "通过的 " + list.length + " 个逐个丢去优化+理论搭配，最后丢模拟盘跑：" + list.map(c=>sname(c)).join("、"), "#f5d547");
+  for(let i=0;i<list.length;i++){
+    $("v-flowState").textContent = "第 " + T.round + " 轮 · 优化搭配 " + (i+1) + "/" + list.length;
+    const chosen = await optimizeOne(list[i], i===0?card:null);
+    if(chosen.pass) T.optimized.push(chosen);
+    renderTfBox(chosen);
+  }
+  T.optimized.sort((a,b)=>b.score-a.score);
+  T.chosen = T.optimized[0] || list[0];
+  think("opt", "优化搭配完成：" + T.optimized.length + "/" + list.length + " 个仍通过，丢模拟盘", "DONE");
+  if(card) card.el.innerHTML = "<b>" + sname(T.chosen) + "</b><small>" + shortP(T.chosen) + "</small>";
   clearInd();
-  await sleep(1200);
+  await sleep(800);
 }
 async function riskPhase(){
   void 3; active("opt", false); active("risk", true);
   $("v-flowState").textContent = "第 " + T.round + " 轮 · 风控筛选";
-  const card = T.bestCard; const p = sidePos(3, 1); moveCard(card, p.x, p.y);
-  think("risk", "检查全周期回撤、交易次数、盈亏比、样本外表现", "WORK"); renderTfBox(T.chosen);
+  const card = T.bestCard; if(card){ const p = sidePos(3, 1); moveCard(card, p.x, p.y); }
+  think("risk", "逐个检查优化后策略回撤/笔数/样本外", "WORK"); renderTfBox(T.chosen);
   agentAiStep("risk");
-  await sleep(700);
-  const g = gateCheck(T.chosen);
-  T.riskOK = g.ok;
-  if (g.ok){
-    card.el.classList.remove("rej"); card.el.classList.add("best");
-    log("risk", "风控通过：" + sname(T.chosen) + " 最大回撤 " + (Math.max(T.chosen.is.mdd, T.chosen.oos.mdd) * 100).toFixed(1) + "%，全周期样本外中位 " + pct(T.chosen.oos.ret) + "（" + tfSummary(T.chosen) + "）。放行给执行，单笔风险 1%，日亏上限 " + RISK.dayLoss, "#3dff8f");
-    think("risk", "通过：回撤可控，交给执行 Agent", "PASS");
-  } else {
-    log("risk", "风控未通过：" + g.why.join("；") + "。本轮不换策略" + (X.strat ? "，继续用原来的" : "，仅以观察方式模拟运行"), "#ff4d6d");
-    think("risk", "未通过：" + g.why[0], "HOLD");
-  }
+  await sleep(500);
+  T.simList = [];
+  (T.optimized||[]).forEach(c=>{ const g=gateCheck(c);
+    if(g.ok){ T.simList.push(c);
+      log("risk", "风控通过丢模拟盘：" + sname(c) + " 回撤 " + (Math.max(c.is.mdd,c.oos.mdd)*100).toFixed(1) + "%，外中位 " + pct(c.oos.ret), "#3dff8f"); }
+    else { log("risk", "风控未通过移除删净：" + sname(c) + "：" + g.why.join("；"), "#ff4d6d");
+      libWriteback(Object.assign({},c,{pass:false}), "风控未通过，淘汰移出删净"); } });
+  T.riskOK = T.simList.length>0;
+  think("risk", T.riskOK ? ("通过 " + T.simList.length + " 个，全部丢模拟盘跑") : "无一通过风控，不进模拟盘", T.riskOK?"PASS":"HOLD");
   voidc("risk", "日亏上限 " + RISK.dayLoss + " · 回撤熔断 " + RISK.dd * 100 + "%");
-  await sleep(1100);
-  return g.ok;
+  await sleep(800);
+  return T.riskOK;
 }
 async function handoff(ok){
   void 4; active("risk", false);
   const card = T.bestCard;
-  const use = ok || !X.strat ? T.chosen : X.strat;
-  if (!ok && X.strat){ card.el.classList.add("rej"); dropCard(card); log("exec", "新策略没过风控，继续执行原来的 " + sname(X.strat), "#f5d547"); }
-  else {
-    const p = sidePos(4, 1); moveCard(card, p.x, p.y);
-    await sleep(600);
-    if (X.strat && sname(X.strat) === sname(use)) log("exec", "接到策略：" + sname(use) + "（" + shortP(use) + "），更新参数后继续模拟盘交易", "#3dff8f");
-    else log("exec", "接到策略：" + sname(use) + "（" + shortP(use) + "），开始在模拟盘（单独页）自动交易", "#3dff8f");
-    if (X.pos && X.strat && X.strat.type !== use.type) xClose(X.price, "换策略平仓");
-    X.strat = use; X.sg = signals(MKT, use.type, use.p); X.atr = atr(MKT, 14);
-    X.startIdx = X.i; X.tradesAtStart = X.trades.length; X.peak = xEq(); X.halted = false;
-    X.on = true;
+  const list = ok ? (T.simList||[]) : [];
+  if(list.length){
+    if(card){ const p = sidePos(4, 1); moveCard(card, p.x, p.y); await sleep(400); }
+    deploySim(list);
+    log("exec", "接到 " + list.length + " 个通过+优化搭配策略，全部丢模拟盘自动跑（单独记账）：" + list.map(c=>sname(c)).join("、"), "#3dff8f");
     active("exec", true); AGS.exec.pill = "RUN";
-    think("exec", "已接手 " + sname(use) + "，逐根 K 线扫描信号");
-    dropCard(card);
+    think("exec", "模拟盘跑着 " + list.length + " 个策略，真实价/K线驱动");
+    if(card) dropCard(card);
+  } else {
+    deploySim([]);
+    log("exec", "本轮无通过策略，模拟盘不跑新策略；不通过的已全部移除删净", "#ff4d6d");
+    think("exec", "无通过策略，模拟盘空仓等待", "HOLD");
+    if(card){ card.el.classList.add("rej"); dropCard(card); }
   }
-  if (!X.on && X.strat){ X.on = true; active("exec", true); AGS.exec.pill = "RUN"; }
-  $("v-flowState").textContent = "第 " + T.round + " 轮 · 实盘监控中";
+  $("v-flowState").textContent = "第 " + T.round + " 轮 · 模拟盘运行中（" + X.runners.length + " 个）";
 }
 async function runLoop(){
   log("系统", "实盘启动：Agent 自动搬运策略 → 全周期真实K线回测（M1/M5/M15/M45/H1/H4/D1）→ 全周期优化 → 风控 → 实盘监控（模拟盘单独页）。", "#f5d547");
@@ -9522,7 +9608,7 @@ async function runLoop(){
   try { await loadTfData(); renderTfBox(null);
     log("系统", "全周期K线已载入：" + TF_ORDER.map(tf => TF_DATA[tf].ok ? (tf + " " + TF_DATA[tf].n + "根/" + TF_DATA[tf].source) : (tf + " " + TF_DATA[tf].note)).join(" · "), "#f5d547");
   } catch (e) { log("系统", "全周期K线载入失败：" + e.message + "；数据不足周期不冒充", "#ff4d6d"); }
-  X.price = MKT[HIST_N - 1].c; X.px=[]; X.eq=[]; X.trades=[]; X.pos=null;
+  X.price = MKT[HIST_N - 1].c; X.px=[]; X.eq=[]; X.trades=[]; X.pos=null; X.runners=[];
   renderLive();
   while (true){
     await carryPhase();
@@ -9543,7 +9629,7 @@ async function runLoop(){
     active("carry", false);
     const dEq = xEq() - eqStart;
     if (X.halted) log("risk", "执行中触发回撤熔断，Agent 重新去搬运和检验策略", "#ff4d6d");
-    else log("exec", "本轮模拟盘小结：" + (X.trades.length - startTrades) + " 笔成交，权益变化 " + (dEq >= 0 ? "+" : "") + fmt(dEq) + "。Agent 开始下一轮搬运，寻找更好的策略", "#3dff8f");
+    else log("exec", "本轮模拟盘小结：" + X.runners.length + " 个策略在跑，" + (X.trades.length - startTrades) + " 笔成交。Agent 开始下一轮：桥抓/策略库→回测→通过优化搭配→模拟盘，不通过删净", "#3dff8f");
     think("exec", "继续执行，等待是否更换策略", "RUN");
   }
 }
