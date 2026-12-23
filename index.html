@@ -1380,7 +1380,7 @@
     <span class="badge sim">实盘 · 东京网关</span>
     <span class="dim" id="v-clock" style="font-size:10px">运行 00:00</span>
   </div>
-  <div class="banner" id="v-banner"><b>实盘/网关：</b>主图、价格、账户、持仓、成交全是东京网关真实数据（德普 442859）；连不上直接报错。模拟盘单独在底部「模拟盘」页。</div>
+  <div class="banner" id="v-banner"><b>实盘/网关：</b>主图、价格、账户、持仓、成交全是东京网关真实数据（德普 442859）；连不上直接报错。智能体回测/优化走全周期真实K线 M1/M5/M15/M45/H1/H4/D1，数据不足的周期明示且不计入判定。模拟盘单独在底部「模拟盘」页。</div>
 
   <div class="grid">
     <div class="stage" id="v-stage">
@@ -1400,10 +1400,11 @@
       <div class="p"><div class="h"><b>当前策略</b><span id="v-stRound">第 0 轮</span></div>
         <div id="v-stName" style="font-size:14px;font-weight:700;color:var(--green)">等待筛选…</div>
         <div class="dim" id="v-stParams" style="font-size:10px;margin-top:2px">--</div>
-        <div class="kv"><span class="k">样本内收益</span><span id="v-stIS">--</span></div>
-        <div class="kv"><span class="k">样本外收益</span><span id="v-stOOS">--</span></div>
+        <div class="kv"><span class="k">全周期样本内中位</span><span id="v-stIS">--</span></div>
+        <div class="kv"><span class="k">全周期样本外中位</span><span id="v-stOOS">--</span></div>
         <div class="kv"><span class="k">最大回撤</span><span id="v-stDD">--</span></div>
       </div>
+      <div class="p"><div class="h"><b>全周期回测</b><span>M1→D1</span></div><div id="v-tfBox" class="dim" style="font-size:10.5px;line-height:1.7">真实K线载入中…</div></div>
       <div class="p"><div class="h"><b>策略搬运统计</b><span>累计</span></div>
         <div class="kv"><span class="k">已搬运候选</span><span id="v-nCarry">0</span></div>
         <div class="kv"><span class="k">通过检验</span><span class="pos" id="v-nPass">0</span></div>
@@ -1438,7 +1439,7 @@
 
     <div class="p LOG"><div class="h"><b>AGENT LOG · 每个智能体的思考和决定</b><span class="live"><i></i>实时</span></div><div class="log" id="v-log"></div></div>
   </div>
-  <div class="strip"><span><b>流程</b> 搬运候选 → 样本内回测 → 样本外检验 → 参数优化 → 风控门槛 → 实盘监控 → 循环</span><span><b>成本</b> 点差 0.30 · 手续费 3.5/手/边</span><span><b>风控</b> 止损 1.5×ATR · 止盈 3×ATR · 回撤熔断 10%</span><span><b>说明</b> 本地规则智能体，未连接大模型</span></div>
+  <div class="strip"><span><b>流程</b> 搬运候选 → 全周期 M1/M5/M15/M45/H1/H4/D1 样本内回测 → 样本外检验 → 全周期参数优化 → 风控门槛 → 实盘监控 → 循环；数据不足周期不计入判定</span><span><b>成本</b> 点差 0.30 · 手续费 3.5/手/边</span><span><b>风控</b> 止损 1.5×ATR · 止盈 3×ATR · 回撤熔断 10%</span><span><b>说明</b> 本地规则智能体，未连接大模型</span></div>
 </div>
 <main id="view-sim" class="view">
 <div class="app">
@@ -8417,11 +8418,12 @@ window.aiDrawCmd=function(text){
 "use strict";
 /* =====================================================================
    克劳德交易App · 策略 Agent（实盘）
-   回测用真实历史 M15；实盘页价格/账户/持仓/成交走东京网关；模拟盘单独页、真实价驱动。
+   回测/优化用全周期真实K线 M1/M5/M15/M45/H1/H4/D1（M45/H1/H4/D1 由真实 M5 重采样，D1 为 UTC 日线）；
+   数据不足周期明示且不计入判定，不冒充。实盘页走东京网关；模拟盘单独页、真实价驱动。
    ===================================================================== */
 
 const INIT_EQ = 10000, CONTRACT = 100, SPREAD = 0.30, COMM = 3.5;
-let HIST_N = 0, SPLIT = 0; // 真实历史 M15 载入后赋值
+let HIST_N = 0, SPLIT = 0; // M15 基准集载入后赋值（执行信号仍用 M15 末根口径）
 
 /* ---------- 随机数（可复现） ---------- */
 function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -8430,14 +8432,16 @@ function gauss(r){ let u = 0, v = 0; while (u === 0) u = r(); while (v === 0) v 
 /* ---------- 指标 ---------- */
 function ema(src, n){ const k = 2 / (n + 1), out = new Float64Array(src.length); let e = src[0]; for (let i = 0; i < src.length; i++){ e = i === 0 ? src[0] : src[i] * k + e * (1 - k); out[i] = i >= n - 1 ? e : NaN; } return out; }
 function sma(src, n){ const out = new Float64Array(src.length).fill(NaN); let s = 0; for (let i = 0; i < src.length; i++){ s += src[i]; if (i >= n) s -= src[i - n]; if (i >= n - 1) out[i] = s / n; } return out; }
-function stdev(src, n){ const out = new Float64Array(src.length).fill(NaN); for (let i = n - 1; i < src.length; i++){ let m = 0; for (let j = i - n + 1; j <= i; j++) m += src[j]; m /= n; let v = 0; for (let j = i - n + 1; j <= i; j++) v += (src[j] - m) ** 2; out[i] = Math.sqrt(v / n); } return out; }
+function stdev(src, n){ const out = new Float64Array(src.length).fill(NaN); let s = 0, sq = 0; for (let i = 0; i < src.length; i++){ s += src[i]; sq += src[i]*src[i]; if (i >= n){ s -= src[i-n]; sq -= src[i-n]*src[i-n]; } if (i >= n-1){ const m = s/n; out[i] = Math.sqrt(Math.max(0, sq/n - m*m)); } } return out; }
 function rsi(src, n){ const out = new Float64Array(src.length).fill(NaN); let g = 0, l = 0; for (let i = 1; i < src.length; i++){ const d = src[i] - src[i - 1], up = Math.max(d, 0), dn = Math.max(-d, 0); if (i <= n){ g += up / n; l += dn / n; if (i === n) out[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; out[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } } return out; }
 function atr(bars, n){ const out = new Float64Array(bars.length).fill(NaN); let a = 0; for (let i = 0; i < bars.length; i++){ const tr = i === 0 ? bars[0].h - bars[0].l : Math.max(bars[i].h - bars[i].l, Math.abs(bars[i].h - bars[i - 1].c), Math.abs(bars[i].l - bars[i - 1].c)); if (i < n){ a += tr / n; if (i === n - 1) out[i] = a; } else { a = (a * (n - 1) + tr) / n; out[i] = a; } } return out; }
-function rollMax(src, n, shift){ const out = new Float64Array(src.length).fill(NaN); for (let i = 0; i < src.length; i++){ const e = i - shift; if (e - n + 1 < 0) continue; let m = -Infinity; for (let j = e - n + 1; j <= e; j++) m = Math.max(m, src[j]); out[i] = m; } return out; }
-function rollMin(src, n, shift){ const out = new Float64Array(src.length).fill(NaN); for (let i = 0; i < src.length; i++){ const e = i - shift; if (e - n + 1 < 0) continue; let m = Infinity; for (let j = e - n + 1; j <= e; j++) m = Math.min(m, src[j]); out[i] = m; } return out; }
+function rollMax(src, n, shift){ const out = new Float64Array(src.length).fill(NaN); const dq = []; let head = 0; for (let i = 0; i < src.length; i++){ const e = i - shift; if (e >= 0){ while (dq.length > head && src[dq[dq.length-1]] <= src[e]) dq.pop(); dq.push(e); } while (dq.length > head && dq[head] < e - n + 1) head++; if (e - n + 1 >= 0 && dq.length > head) out[i] = src[dq[head]]; } return out; }
+function rollMin(src, n, shift){ const out = new Float64Array(src.length).fill(NaN); const dq = []; let head = 0; for (let i = 0; i < src.length; i++){ const e = i - shift; if (e >= 0){ while (dq.length > head && src[dq[dq.length-1]] >= src[e]) dq.pop(); dq.push(e); } while (dq.length > head && dq[head] < e - n + 1) head++; if (e - n + 1 >= 0 && dq.length > head) out[i] = src[dq[head]]; } return out; }
 
-const IND = {}; // 指标缓存
-function ind(key, fn){ if (!IND[key]) IND[key] = fn(); return IND[key]; }
+let IND = {}; // 指标缓存（按周期隔离，绝不跨周期串数据）
+let IND_SCOPE = "M15";
+function ind(key, fn){ const k = IND_SCOPE + "|" + key; if (!IND[k]) IND[k] = fn(); return IND[k]; }
+function clearInd(){ IND = {}; }
 
 /* ---------- 策略类型定义 ---------- */
 const ri = (r, a, b) => a + Math.floor(r() * (b - a + 1));
@@ -8464,7 +8468,9 @@ const PNAME = { f: "快线", s: "慢线", tr: "趋势过滤EMA", n: "周期", lo
 
 /* 返回信号数组：1 开多 / -1 开空 / 2 平多 / -2 平空 / 3 平多并开空 / -3 平空并开多 / 0 无 */
 function signals(bars, type, p){
-  const N = bars.length, C = bars.map(b => b.c), H = bars.map(b => b.h), L = bars.map(b => b.l);
+  IND_SCOPE = bars.tfName || "M15";
+  const N = bars.length;
+  const C = bars._C || (bars._C = bars.map(b => b.c)), H = bars._H || (bars._H = bars.map(b => b.h)), L = bars._L || (bars._L = bars.map(b => b.l));
   const sg = new Int8Array(N);
   if (type === "ema"){
     const ef = ind("ema" + p.f, () => ema(C, p.f)), es = ind("ema" + p.s, () => ema(C, p.s));
@@ -8560,6 +8566,7 @@ function sizeLots(eq, slDist, riskPct, maxLot){
 }
 /* 在 bars[from, to) 上回测。信号在收盘产生，下一根开盘成交；同一根里止损止盈都碰到按止损算（保守）。 */
 function backtest(bars, sg, from, to, risk, keepCurve){
+  IND_SCOPE = bars.tfName || "M15";
   const A = ind("atr14", () => atr(bars, 14));
   let eq = INIT_EQ, peak = eq, mdd = 0;
   let pos = null, pending = 0; // pending: 1/-1 开仓, 9 平仓
@@ -8627,41 +8634,123 @@ function scoreOf(is, oos){
 }
 function isScore(is){ let s = is.ret / Math.max(is.mdd, 0.02); if (is.trades < 15) s -= 2; return s; }
 
-/* 回测用内嵌真实历史 M15（2026-05-24→11-05，10732根）；执行价用网关实时价 */
+/* 全周期真实K线：M1/M5 数据包 + M15 内嵌；M45/H1/H4/D1 由真实 M5 重采样（M5 载入失败则由 M15 重采样并明示）。
+   每周期独立 70/30 样本内/外；少于 300 根判数据不足、不计入判定，绝不用别的周期冒充。 */
 let MKT = (function(){ var a=OPT_DATA_M15, bars=[], tt=OPT_DATA_META.startMin, day=-1, lastDay="";
   for (var i=0;i<a.length;i+=5){ tt+=a[i]; var d=new Date(tt*60000), dk=d.getUTCFullYear()+"-"+d.getUTCMonth()+"-"+d.getUTCDate();
     if (dk!==lastDay){ day++; lastDay=dk; }
     bars.push({ t:tt*60000, o:a[i+1], h:a[i+2], l:a[i+3], c:a[i+4], day:day }); }
-  return bars; })();
+  bars.tfName = "M15"; return bars; })();
 HIST_N = MKT.length; SPLIT = Math.floor(HIST_N * 0.7);
 const RISK_BT = { sl: 1.5, tp: 3.0, riskPct: 0.01, maxLot: 0.05 };
 const fmt = (x, d = 2) => (x == null || isNaN(x)) ? "--" : Number(x).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 const pct = (x) => (x == null || isNaN(x)) ? "--" : (x >= 0 ? "+" : "") + (x * 100).toFixed(2) + "%";
 const pad = (n) => String(n).padStart(2, "0");
 function fmtT(t){ const d = new Date(t); return pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()) + " " + pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()); }
-function esc(s){ return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function esc(s){ return String(s).replace(/[&<>\"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 function pstr(type, p){ return Object.keys(p).map(k => (PNAME[k] || k) + " " + (typeof p[k] === "number" ? (+p[k].toFixed(2)) : p[k])).join(" · "); }
 function sname(c){ return TYPES[c.type].name; }
-function evalCand(c){
-  const sg = signals(MKT, c.type, c.p);
-  c.is = backtest(MKT, sg, 60, SPLIT, RISK_BT, false);
-  c.oos = backtest(MKT, sg, SPLIT, HIST_N, RISK_BT, false);
-  c.score = scoreOf(c.is, c.oos);
+
+const TF_ORDER = ["M1","M5","M15","M45","H1","H4","D1"];
+const TF_MIN_BARS = 300;
+let TF_DATA = null, TF_LOADING = null;
+function tfRange(bars){ return bars && bars.length ? fmtT(bars[0].t) + "→" + fmtT(bars[bars.length-1].t) : "--"; }
+function mkTf(tf, bars, source, note){
+  bars.tfName = tf;
+  const ok = bars.length >= TF_MIN_BARS;
+  return { tf, bars, n: bars.length, split: Math.floor(bars.length * 0.7), source,
+           ok, note: ok ? (note || "") : ("数据不足：" + bars.length + "根 < " + TF_MIN_BARS + "根，不计入判定") };
+}
+function resampleTf(src, mins, tf){
+  const span = mins * 60000, out = []; let cur = null, key = null;
+  for (const b of src){
+    const k = Math.floor(b.t / span) * span;
+    if (k !== key){ key = k; cur = { t:k, o:b.o, h:b.h, l:b.l, c:b.c, day:b.day }; out.push(cur); }
+    else { if (b.h > cur.h) cur.h = b.h; if (b.l < cur.l) cur.l = b.l; cur.c = b.c; }
+  }
+  out.tfName = tf; return out;
+}
+async function fetchPack(file){
+  const r = await fetch(file);
+  if (!r.ok) throw new Error(file + " HTTP " + r.status);
+  if (typeof DecompressionStream === "undefined") throw new Error("浏览器不支持 DecompressionStream");
+  const txt = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text();
+  const obj = JSON.parse(txt), a = obj.data, bars = []; let tt = obj.meta.startMin, day = -1, lastDay = "";
+  for (let i = 0; i < a.length; i += 5){ tt += a[i]; const d = new Date(tt*60000), dk = d.getUTCFullYear()+"-"+d.getUTCMonth()+"-"+d.getUTCDate();
+    if (dk !== lastDay){ day++; lastDay = dk; }
+    bars.push({ t:tt*60000, o:a[i+1], h:a[i+2], l:a[i+3], c:a[i+4], day }); }
+  return bars;
+}
+async function loadTfData(){
+  if (TF_DATA) return TF_DATA;
+  if (TF_LOADING) return TF_LOADING;
+  TF_LOADING = (async () => {
+    const data = { M15: mkTf("M15", MKT, "内嵌真实M15") };
+    let m5 = null;
+    try { const b = await fetchPack("data-m1.json.gz"); data.M1 = mkTf("M1", b, "真实M1数据包"); }
+    catch (e) { data.M1 = { tf:"M1", bars:[], n:0, split:0, source:"真实M1数据包", ok:false, note:"数据不足：M1数据包没载入（" + e.message + "），不计入判定" }; }
+    try { m5 = await fetchPack("data-m5.json.gz"); data.M5 = mkTf("M5", m5, "真实M5数据包"); }
+    catch (e) { data.M5 = { tf:"M5", bars:[], n:0, split:0, source:"真实M5数据包", ok:false, note:"数据不足：M5数据包没载入（" + e.message + "），不计入判定" }; }
+    const src = m5 || MKT, srcName = m5 ? "真实M5重采样" : "真实M15重采样（M5包未载入）";
+    data.M45 = mkTf("M45", resampleTf(src, 45, "M45"), srcName);
+    data.H1  = mkTf("H1",  resampleTf(src, 60, "H1"),  srcName);
+    data.H4  = mkTf("H4",  resampleTf(src, 240, "H4"), srcName);
+    data.D1  = mkTf("D1",  resampleTf(src, 1440, "D1"), srcName + "·UTC日线");
+    TF_DATA = data; return data;
+  })();
+  return TF_LOADING;
+}
+function median(arr){ const a = arr.slice().sort((x,y)=>x-y); if (!a.length) return 0; const m = Math.floor(a.length/2); return a.length % 2 ? a[m] : (a[m-1]+a[m])/2; }
+function aggResults(rows, key){
+  const vals = rows.map(r => r[key]);
+  return { ret: median(vals.map(v => v.ret)), eq: INIT_EQ * (1 + median(vals.map(v => v.ret))),
+           mdd: Math.max.apply(null, vals.map(v => v.mdd)), trades: vals.reduce((a,v)=>a+v.trades,0),
+           win: median(vals.map(v => v.win)), pf: median(vals.map(v => v.pf)) };
+}
+function evalOnTf(c, d){
+  const sg = signals(d.bars, c.type, c.p);
+  const warm = Math.min(60, Math.max(10, Math.floor(d.split * 0.1)));
+  return { tf:d.tf, n:d.n, source:d.source, ok:true,
+           is: backtest(d.bars, sg, warm, d.split, RISK_BT, false),
+           oos: backtest(d.bars, sg, d.split, d.n, RISK_BT, false) };
+}
+async function evalCand(c, onTf){
+  const data = await loadTfData();
+  const rows = [];
+  for (const tf of TF_ORDER){
+    const d = data[tf];
+    if (!d.ok){ rows.push({ tf, n:d.n, source:d.source, ok:false, note:d.note }); continue; }
+    if (onTf) onTf(tf, d);
+    rows.push(evalOnTf(c, d));
+    await new Promise(r => setTimeout(r, 0)); // 让页面喘气，不卡死手机
+  }
+  const okRows = rows.filter(r => r.ok);
+  c.tfResults = rows;
+  c.is = aggResults(okRows, "is"); c.oos = aggResults(okRows, "oos");
+  c.score = okRows.length ? okRows.reduce((a,r) => a + Math.max(-3, Math.min(3, scoreOf(r.is, r.oos))), 0) / okRows.length : -99;
   c.pass = gateCheck(c).ok;
   return c;
 }
 function gateCheck(c){
   const why = [];
-  if (c.is.trades < 15) why.push("样本内交易太少");
-  if (c.oos.trades < 5) why.push("样本外交易太少");
-  if (c.is.ret <= 0) why.push("样本内亏损");
-  if (c.oos.ret <= 0) why.push("样本外亏损");
-  if (Math.max(c.is.mdd, c.oos.mdd) > 0.15) why.push("回撤超过15%");
-  if (c.is.pf < 1.1) why.push("样本内盈亏比<1.1");
-  if (c.oos.pf < 1.0) why.push("样本外盈亏比<1.0");
-  if (c.is.ret > 0 && c.oos.ret > 0 && (c.oos.ret / (HIST_N - SPLIT)) < 0.25 * (c.is.ret / SPLIT)) why.push("样本外明显衰减，疑似过拟合");
+  const rows = (c.tfResults || []).filter(r => r.ok);
+  if (rows.length < 4){ why.push("可用周期不足4个（数据不足周期不冒充）"); return { ok:false, why }; }
+  const oosPos = rows.filter(r => r.oos.ret > 0).length;
+  if (c.is.ret <= 0) why.push("全周期样本内中位亏损");
+  if (c.oos.ret <= 0) why.push("全周期样本外中位亏损");
+  if (oosPos < Math.ceil(rows.length * 2 / 3)) why.push("样本外为正周期太少（" + oosPos + "/" + rows.length + "）");
+  if (Math.max(c.is.mdd, c.oos.mdd) > 0.15) why.push("某周期回撤超过15%");
+  if (c.is.pf < 1.05) why.push("样本内中位盈亏比<1.05");
+  if (c.oos.pf < 1.0) why.push("样本外中位盈亏比<1.0");
+  if (median(rows.map(r => r.is.trades)) < 10) why.push("样本内中位交易太少");
+  if (median(rows.map(r => r.oos.trades)) < 5) why.push("样本外中位交易太少");
   return { ok: why.length === 0, why };
 }
+function tfSummary(c){
+  if (!c || !c.tfResults) return "全周期结果待回测";
+  return c.tfResults.map(r => r.ok ? (r.tf + " 内" + pct(r.is.ret) + "/外" + pct(r.oos.ret)) : (r.tf + " 数据不足")).join(" · ");
+}
+
 function neighbors(type, p, r, scale){
   const sp = TYPES[type].space, q = Object.assign({}, p);
   const keys = Object.keys(sp);
@@ -8987,6 +9076,18 @@ function lineChart(cv, data, color, opt){
 
 const T = { round: 0, carried: 0, passed: 0, rejected: 0, pool: [], best: null, chosen: null, phase: "boot" };
 function updCounts(){ $("v-nCarry").textContent = T.carried; $("v-nPass").textContent = T.passed; $("v-nRej").textContent = T.rejected; $("v-mPass").style.width = (T.carried ? T.passed / T.carried * 100 : 0) + "%"; }
+function renderTfBox(c){
+  const el = $("v-tfBox"); if (!el) return;
+  if (!TF_DATA){ el.textContent = "全周期真实K线载入中（M1/M5数据包 + M15内嵌，M45/H1/H4/D1重采样）…"; return; }
+  el.innerHTML = TF_ORDER.map(tf => {
+    const d = TF_DATA[tf];
+    const r = c && c.tfResults ? c.tfResults.filter(x => x.tf === tf)[0] : null;
+    if (!d.ok) return '<div><b style="color:#ff9f2e">' + tf + '</b> ' + esc(d.note) + '</div>';
+    let line = '<div><b>' + tf + '</b> ' + d.n.toLocaleString() + '根 · ' + esc(d.source) + ' · ' + tfRange(d.bars);
+    if (r && r.ok) line += '<br>内 <span class="' + (r.is.ret>=0?"pos":"neg") + '">' + pct(r.is.ret) + '</span>（' + r.is.trades + '笔） / 外 <span class="' + (r.oos.ret>=0?"pos":"neg") + '">' + pct(r.oos.ret) + '</span>（' + r.oos.trades + '笔）';
+    return line + '</div>';
+  }).join("");
+}
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 function shortP(c){ return Object.values(c.p).map(v => +(+v).toFixed(1)).join("/"); }
 function voidc(){}
@@ -9107,80 +9208,99 @@ async function carryPhase(){
 }
 async function btPhase(){
   void 1; active("carry", false); active("bt", true);
-  $("v-flowState").textContent = "第 " + T.round + " 轮 · 回测检验";
-  think("bt", "逐个回测：先样本内，再拿样本外检验", "WORK");
-  log("bt", "接手候选，开始逐个回测（计入点差 0.30 和手续费）", "#c084fc");
+  $("v-flowState").textContent = "第 " + T.round + " 轮 · 全周期回测检验";
+  think("bt", "逐个全周期回测：M1/M5/M15/M45/H1/H4/D1 各自样本内→样本外", "WORK");
+  await loadTfData(); renderTfBox(null); clearInd();
+  log("bt", "全周期真实K线：" + TF_ORDER.map(tf => TF_DATA[tf].ok ? (tf + " " + TF_DATA[tf].n + "根") : (tf + " 数据不足不计入")).join(" · "), "#c084fc");
+  log("bt", "接手候选，开始逐个全周期回测（计入点差 0.30 和手续费）", "#c084fc");
   agentAiStep("bt");
   let pass = 0, rej = 0;
   const survivors = [];
   for (let i = 0; i < T.pool.length; i++){
-    const c = evalCand(T.pool[i]);
+    const c = await evalCand(T.pool[i], (tf) => { if (i % 6 === 0) think("bt", "第 " + (i+1) + "/48 个全周期回测中…正在跑 " + tf); });
     const card = mkCard(c);
     const a = sidePos(0, 1); moveCard(card, a.x, a.y);
-    await sleep(40);
+    await sleep(30);
     const b = sidePos(1, i % 2 ? 1 : -1); moveCard(card, b.x, b.y + ((i % 3) - 1) * 24);
-    await sleep(70);
+    await sleep(50);
     if (c.pass){ pass++; T.passed++; card.el.classList.add("ok"); survivors.push(c); }
     else { rej++; T.rejected++; card.el.classList.add("rej"); }
-    card.el.innerHTML = "<b>" + sname(c) + "</b><small>内 " + pct(c.is.ret) + " · 外 " + pct(c.oos.ret) + "</small>";
+    card.el.innerHTML = "<b>" + sname(c) + "</b><small>全周期内 " + pct(c.is.ret) + " · 外 " + pct(c.oos.ret) + "</small>";
     updCounts();
     const g = gateCheck(c);
-    think("bt", sname(c) + "：样本内 " + pct(c.is.ret) + "，样本外 " + pct(c.oos.ret) + " → " + (c.pass ? "通过" : "淘汰：" + g.why[0]));
-    if (c.pass || i % 6 === 5) log("bt", sname(c) + " 样本内 " + pct(c.is.ret) + " / 样本外 " + pct(c.oos.ret) + (c.pass ? "，通过检验" : "，淘汰：" + g.why[0]), c.pass ? "#3dff8f" : "#ff4d6d");
+    think("bt", sname(c) + "：全周期内中位 " + pct(c.is.ret) + "，外中位 " + pct(c.oos.ret) + " → " + (c.pass ? "通过" : "淘汰：" + g.why[0]));
+    if (c.pass || i % 6 === 5) log("bt", sname(c) + " " + tfSummary(c) + (c.pass ? "，通过检验" : "，淘汰：" + g.why[0]), c.pass ? "#3dff8f" : "#ff4d6d");
     voidc("bt", "通过 " + pass + " · 淘汰 " + rej);
-    await sleep(50);
+    await sleep(30);
     dropCard(card);
   }
   survivors.sort((a, b) => b.score - a.score);
   T.survivors = survivors;
   T.best = survivors[0] || T.pool.slice().sort((a, b) => b.score - a.score)[0];
-  log("bt", "检验完成：" + pass + " 个通过，" + rej + " 个淘汰。最佳：" + sname(T.best) + "（样本外 " + pct(T.best.oos.ret) + "）", "#c084fc");
-  think("bt", "完成：" + pass + " 通过 / " + rej + " 淘汰，把最佳交给优化", "DONE");
+  renderTfBox(T.best);
+  log("bt", "全周期检验完成：" + pass + " 个通过， " + rej + " 个淘汰。最佳：" + sname(T.best) + "（" + tfSummary(T.best) + "）", "#c084fc");
+  think("bt", "完成： " + pass + " 通过 / " + rej + " 淘汰，把最佳交给优化", "DONE");
   const best = mkCard(T.best); best.el.classList.add("best"); const b = sidePos(1, 1); moveCard(best, b.x, b.y);
   T.bestCard = best;
   await sleep(500);
 }
 async function optPhase(){
   void 2; active("bt", false); active("opt", true);
-  $("v-flowState").textContent = "第 " + T.round + " 轮 · 参数优化";
+  $("v-flowState").textContent = "第 " + T.round + " 轮 · 全周期参数优化";
   const base = T.best;
   const card = T.bestCard; const o = sidePos(2, -1); moveCard(card, o.x, o.y);
-  think("opt", "只在样本内搜索 " + sname(base) + " 的参数，样本外留着检验", "WORK");
-  log("opt", "开始优化 " + sname(base) + "：只看样本内，避免偷看样本外", "#f5d547");
+  think("opt", "只在各周期样本内搜索 " + sname(base) + " 的参数，样本外留着检验", "WORK");
+  log("opt", "开始全周期优化 " + sname(base) + "：M1/M5/M15/M45/H1/H4/D1 样本内评分，数据不足周期不计入", "#f5d547");
   agentAiStep("opt");
-  await sleep(500);
+  await loadTfData(); clearInd();
+  const okTfs = TF_ORDER.filter(tf => TF_DATA[tf].ok);
+  const evalParamsIS = async (p) => {
+    const rows = [];
+    for (const tf of okTfs){
+      const d = TF_DATA[tf];
+      const warm = Math.min(60, Math.max(10, Math.floor(d.split * 0.1)));
+      rows.push({ tf, is: backtest(d.bars, signals(d.bars, base.type, p), warm, d.split, RISK_BT, false) });
+    }
+    const isAgg = aggResults(rows.map(r => ({ is:r.is })), "is");
+    const sc = rows.reduce((a,r) => a + Math.max(-3, Math.min(3, isScore(r.is))), 0) / rows.length;
+    return { p, is:isAgg, sc, rows };
+  };
+  const baseSc = base.tfResults.filter(r => r.ok).reduce((a,r) => a + Math.max(-3, Math.min(3, isScore(r.is))), 0) / Math.max(1, base.tfResults.filter(r => r.ok).length);
   const r = mulberry32(4242 + base.id + T.round);
   const queue = gridFor(base.type, base.p);
   const results = []; const seen = new Set(); let bestIS = null;
-  const ev = (p) => { const k = JSON.stringify(p); if (seen.has(k)) return; seen.add(k); const is = backtest(MKT, signals(MKT, base.type, p), 60, SPLIT, RISK_BT, false); const c = { p, is, sc: isScore(is) }; results.push(c); if (!bestIS || c.sc > bestIS.sc) bestIS = c; };
-  queue.forEach(ev);
-  for (let i = 0; i < 60; i++){ ev(neighbors(base.type, (bestIS && r() < 0.7) ? bestIS.p : base.p, r, i < 30 ? 0.15 : 0.06)); if (i % 10 === 9){ think("opt", "已试 " + results.length + " 组参数，当前样本内最佳 " + pct(bestIS.is.ret)); voidc("opt", "已评估 " + results.length + " 组"); card.el.innerHTML = "<b>" + sname(base) + "</b><small>" + shortP({ p: bestIS.p }) + "</small>"; await sleep(220); } }
+  const ev = async (p) => { const k = JSON.stringify(p); if (seen.has(k)) return; seen.add(k);
+    const c = await evalParamsIS(p); results.push(c); if (!bestIS || c.sc > bestIS.sc) bestIS = c;
+    if (results.length % 6 === 0){ think("opt", "全周期已试 " + results.length + " 组参数，当前样本内中位最佳 " + pct(bestIS.is.ret)); card.el.innerHTML = "<b>" + sname(base) + "</b><small>" + shortP({ p: bestIS.p }) + "</small>"; await sleep(30); } };
+  for (const q of queue) await ev(q);
+  for (let i = 0; i < 36; i++) await ev(neighbors(base.type, (bestIS && r() < 0.7) ? bestIS.p : base.p, r, i < 18 ? 0.15 : 0.06));
   const top = results.slice().sort((a, b) => b.sc - a.sc)[0];
-  const oos = backtest(MKT, signals(MKT, base.type, top.p), SPLIT, HIST_N, RISK_BT, false);
-  const improved = top.sc > isScore(base.is) + 1e-9;
-  const oosOK = oos.ret > 0 && oos.ret >= base.oos.ret * 0.6;
+  const cand = await evalCand({ id: base.id, type: base.type, p: top.p });
+  const improved = top.sc > baseSc + 1e-9;
+  const oosPos = cand.tfResults.filter(x => x.ok && x.oos.ret > 0).length;
+  const oosOK = cand.oos.ret > 0 && oosPos >= Math.ceil(okTfs.length / 2);
   const adopt = improved && oosOK;
-  const cand = { id: base.id, type: base.type, p: top.p, is: top.is, oos };
-  cand.score = scoreOf(cand.is, cand.oos); cand.pass = gateCheck(cand).ok;
   T.chosen = adopt ? cand : base;
-  const verdict = !improved ? "没找到更好的参数，保留原参数" : !oosOK ? "样本内变好但样本外变差，疑似过拟合，保留原参数" : "样本内提升，样本外仍为正，采用新参数";
-  log("opt", "评估 " + results.length + " 组：样本内 " + pct(base.is.ret) + " → " + pct(top.is.ret) + "，样本外 " + pct(base.oos.ret) + " → " + pct(oos.ret) + "。" + verdict, adopt ? "#3dff8f" : "#f5d547");
+  renderTfBox(T.chosen);
+  const verdict = !improved ? "没找到更好的参数，保留原参数" : !oosOK ? "样本内变好但全周期样本外不行，疑似过拟合，保留原参数" : "全周期样本内提升，样本外仍为正，采用新参数";
+  log("opt", "全周期评估 " + results.length + " 组：内中位 " + pct(base.is.ret) + " → " + pct(cand.is.ret) + "，外中位 " + pct(base.oos.ret) + " → " + pct(cand.oos.ret) + "。" + tfSummary(cand) + "。" + verdict, adopt ? "#3dff8f" : "#f5d547");
   think("opt", verdict, "DONE");
   card.el.innerHTML = "<b>" + sname(T.chosen) + "</b><small>" + shortP(T.chosen) + "</small>";
+  clearInd();
   await sleep(1200);
 }
 async function riskPhase(){
   void 3; active("opt", false); active("risk", true);
   $("v-flowState").textContent = "第 " + T.round + " 轮 · 风控筛选";
   const card = T.bestCard; const p = sidePos(3, 1); moveCard(card, p.x, p.y);
-  think("risk", "检查回撤、交易次数、盈亏比、样本外表现", "WORK");
+  think("risk", "检查全周期回撤、交易次数、盈亏比、样本外表现", "WORK"); renderTfBox(T.chosen);
   agentAiStep("risk");
   await sleep(700);
   const g = gateCheck(T.chosen);
   T.riskOK = g.ok;
   if (g.ok){
     card.el.classList.remove("rej"); card.el.classList.add("best");
-    log("risk", "风控通过：" + sname(T.chosen) + " 最大回撤 " + (Math.max(T.chosen.is.mdd, T.chosen.oos.mdd) * 100).toFixed(1) + "%，样本外 " + pct(T.chosen.oos.ret) + "。放行给执行，单笔风险 1%，日亏上限 " + RISK.dayLoss, "#3dff8f");
+    log("risk", "风控通过：" + sname(T.chosen) + " 最大回撤 " + (Math.max(T.chosen.is.mdd, T.chosen.oos.mdd) * 100).toFixed(1) + "%，全周期样本外中位 " + pct(T.chosen.oos.ret) + "（" + tfSummary(T.chosen) + "）。放行给执行，单笔风险 1%，日亏上限 " + RISK.dayLoss, "#3dff8f");
     think("risk", "通过：回撤可控，交给执行 Agent", "PASS");
   } else {
     log("risk", "风控未通过：" + g.why.join("；") + "。本轮不换策略" + (X.strat ? "，继续用原来的" : "，仅以观察方式模拟运行"), "#ff4d6d");
@@ -9212,7 +9332,11 @@ async function handoff(ok){
   $("v-flowState").textContent = "第 " + T.round + " 轮 · 实盘监控中";
 }
 async function runLoop(){
-  log("系统", "实盘启动：Agent 自动搬运策略 → 真实历史回测 → 优化 → 风控 → 实盘监控（模拟盘单独页）。", "#f5d547");
+  log("系统", "实盘启动：Agent 自动搬运策略 → 全周期真实K线回测（M1/M5/M15/M45/H1/H4/D1）→ 全周期优化 → 风控 → 实盘监控（模拟盘单独页）。", "#f5d547");
+  renderTfBox(null);
+  try { await loadTfData(); renderTfBox(null);
+    log("系统", "全周期K线已载入：" + TF_ORDER.map(tf => TF_DATA[tf].ok ? (tf + " " + TF_DATA[tf].n + "根/" + TF_DATA[tf].source) : (tf + " " + TF_DATA[tf].note)).join(" · "), "#f5d547");
+  } catch (e) { log("系统", "全周期K线载入失败：" + e.message + "；数据不足周期不冒充", "#ff4d6d"); }
   X.price = MKT[HIST_N - 1].c; X.px=[]; X.eq=[]; X.trades=[]; X.pos=null;
   renderLive();
   while (true){
