@@ -1126,6 +1126,8 @@
       <button class="btn primary" type="button" id="tvBridgeGo">桥抓入池</button>
       <button class="btn" type="button" id="tvBridgeTest">试抓1条验桥</button>
     </div>
+    <div class="hint" id="tvAutoStatus">持续抓取：启动中…</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn" type="button" id="tvAutoToggle">暂停持续抓取</button><button class="btn" type="button" id="tvAutoNow">立即抓一轮</button></div>
     <pre id="tvBridgeLog" class="hint" style="white-space:pre-wrap;margin-top:8px"></pre>
   </div>
   <div class="hint" style="margin-bottom:10px">全部策略库：原48条 + 预抓候选池167（TV公开开源31含已入队8 + quants136，去重后新增159）+ 桥抓入池。候选池条目由智能体自动全周期 M1/M5/M15/M45/H1/H4/D1 回测优化，模式解析非原Pine执行，只候选不上实盘。回测数字是历史口径，不代表未来收益。点卡片看详情。</div>
@@ -7333,6 +7335,70 @@ document.addEventListener("click",function(ev){
     tvBridgeGrab();
   }
 });
+
+
+/* ===== TV社区持续抓取（2026-12-24 Sophia令不要断）=====
+   双路不断：①后台定时抓 tv-pool.json，App每5分钟轮询合并新条目进候选池流水线；
+   ②App内桥每15分钟自动抓TV社区列表页提取脚本链接，未见过的逐条桥抓入池（每轮≤5条防刷）。
+   只公开开源，闭源只记名；通过→优化搭配→模拟盘，不通过移除（流水线既有逻辑）。 */
+var TV_AUTO_KEY="tvAutoOnV1", TV_SEEN_KEY="tvAutoSeenV1";
+var tvAutoOn=true; try{ tvAutoOn=localStorage.getItem(TV_AUTO_KEY)!=="0"; }catch(e){}
+var tvAutoBusy=false, tvAutoLast="", tvAutoCount=0;
+function tvAutoStatus(t){ var el=document.getElementById("tvAutoStatus"); if(el) el.textContent="持续抓取："+(tvAutoOn?"开":"暂停")+" · "+t+(tvAutoLast?" · 上轮 "+tvAutoLast:"")+" · 本次打开新入池 "+tvAutoCount+" 条"; var b=document.getElementById("tvAutoToggle"); if(b) b.textContent=tvAutoOn?"暂停持续抓取":"恢复持续抓取"; }
+function tvSeenLoad(){ try{ var a=JSON.parse(localStorage.getItem(TV_SEEN_KEY)||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function tvSeenSave(a){ try{ localStorage.setItem(TV_SEEN_KEY,JSON.stringify(a.slice(-2000))); }catch(e){} }
+function tvMergeEntries(list,srcLabel){
+  var pool=tvPoolLoad(), have={}, dead={}, added=0;
+  pool.forEach(function(e){have[e.id]=1;}); FULL_LIB.forEach(function(e){have[e.id]=1;});
+  try{ libDeadLoad().forEach(function(id){dead[id]=1;}); }catch(e){}
+  (list||[]).forEach(function(e){ if(e&&e.id&&e.pool&&!have[e.id]&&!dead[e.id]){ pool.push(e); FULL_LIB.push(e); have[e.id]=1; added++; } });
+  if(added){ tvPoolSave(pool); tvAutoCount+=added; if(typeof renderFullLib==="function") renderFullLib(); }
+  return added;
+}
+function tvPollPool(){
+  if(!tvAutoOn) return Promise.resolve(0);
+  return fetch("tv-pool.json?v="+Date.now()).then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
+    .then(function(list){ var n=tvMergeEntries(list,"后台"); tvAutoStatus("后台池轮询完，新入池 "+n+" 条（池共 "+(list||[]).length+"）"); return n; })
+    .catch(function(e){ tvAutoStatus("后台池轮询失败："+((e&&e.message)||e)+"，下轮重试"); return 0; });
+}
+function tvAutoGrabRound(){
+  if(!tvAutoOn||tvAutoBusy) return Promise.resolve(0);
+  tvAutoBusy=true; tvAutoStatus("桥抓TV社区列表中…");
+  var seen={}; tvSeenLoad().forEach(function(x){seen[x]=1;});
+  FULL_LIB.forEach(function(e){ seen[e.id]=1; });
+  return tvFetchViaBridge("https://www.tradingview.com/scripts/",function(){}).then(function(res){
+    var urls=[], m, re=/https:\/\/www\.tradingview\.com\/script\/[A-Za-z0-9-]+/g;
+    while((m=re.exec(res.text))){ if(urls.indexOf(m[0])<0) urls.push(m[0]); }
+    var fresh=urls.filter(function(u){ var sid=u.split("/").pop().toLowerCase(); return !seen[sid]&&!seen["tv-bridge-"+sid]; }).slice(0,5);
+    tvAutoStatus("社区列表 "+urls.length+" 条，新见 "+fresh.length+" 条逐条桥抓…");
+    var chain=Promise.resolve(), added=0, seenArr=tvSeenLoad();
+    fresh.forEach(function(url){ chain=chain.then(function(){
+      var sid=url.split("/").pop().toLowerCase(); seenArr.push(sid); tvSeenSave(seenArr);
+      return tvFetchViaBridge(url,function(){}).then(function(r2){
+        var p=tvParsePage(r2.text,url);
+        var open=p.open||/OPEN-SOURCE SCRIPT/.test(r2.text);
+        if(!open){ return; }
+        var entry={id:"tv-bridge-"+sid,name:"TV社区抓 · "+p.title,
+          source:"TradingView公开开源"+(p.author?"（作者 "+p.author+"）":"")+" "+url+"；App桥持续抓取",
+          timeframe:"全周期",direction:"双向",status:"candidate",pool:1,ptype:poolMapType(p.title),
+          backtest:{net:null,pf:null,maxdd:null,trades:null,period:"待全周期回测",note:"智能体候选池自动回测优化"},
+          logic:"社区公开开源模式解析→近似类型，非原Pine执行。",risk:"只候选不上实盘：未经模拟盘验证禁止自动下单。"};
+        added+=tvMergeEntries([entry],"桥");
+      }).catch(function(){});
+    }); });
+    return chain.then(function(){ tvAutoLast=new Date().toLocaleTimeString(); tvAutoStatus("本轮桥抓完，新入池 "+added+" 条"); return added; });
+  }).catch(function(e){ tvAutoStatus("桥抓列表失败："+((e&&e.message)||e)+"，后台池仍轮询"); return 0; })
+  .then(function(n){ tvAutoBusy=false; return n; });
+}
+document.addEventListener("click",function(ev){
+  if(ev.target&&ev.target.id==="tvAutoToggle"){ tvAutoOn=!tvAutoOn; try{localStorage.setItem(TV_AUTO_KEY,tvAutoOn?"1":"0");}catch(e){} tvAutoStatus(tvAutoOn?"已恢复":"已暂停"); if(tvAutoOn){ tvPollPool(); tvAutoGrabRound(); } }
+  if(ev.target&&ev.target.id==="tvAutoNow"){ tvPollPool(); tvAutoGrabRound(); }
+});
+tvAutoStatus("启动");
+setTimeout(function(){ tvPollPool(); },3000);
+setTimeout(function(){ tvAutoGrabRound(); },8000);
+setInterval(function(){ tvPollPool(); },5*60*1000);
+setInterval(function(){ tvAutoGrabRound(); },15*60*1000);
 
 var FLT_LABEL={candidate:"可用候选",sim:"模拟待命",watch:"仅观察"};
 var FLT_COLOR={candidate:"#0ECB81",sim:"#F0B90B",watch:"#B07DFF"};
