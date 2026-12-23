@@ -60,6 +60,7 @@ select{background:rgba(255,255,255,.09);color:#fff;border:1px solid var(--line);
   <button id="btnStream">▶ 实时画面</button>
   <button class="gray" id="btnShot">截图</button>
   <button class="gray" id="btnRight">右键</button>
+  <button class="gray" id="btnSingle">单点模式</button>
   <button class="gray" onclick="send({type:'scroll',dy:600})">滚轮↑</button>
   <button class="gray" onclick="send({type:'scroll',dy:-600})">滚轮↓</button>
   <button class="gray" id="btnZoom">放大</button>
@@ -111,7 +112,7 @@ if(token)localStorage.setItem('rcToken',token);
 const $=id=>document.getElementById(id);
 const logEl=$('log');
 function log(t){logEl.textContent+=new Date().toLocaleTimeString()+' '+t+'\n';logEl.scrollTop=1e9;}
-let client=null,streaming=false,rightMode=false,lastFrameAt=0,frameTimes=[],pingAt=0,frameUrl='';
+let client=null,streaming=false,rightMode=false,singleMode=false,lastFrameAt=0,frameTimes=[],pingAt=0,frameUrl='';
 function onFrame(){$('hint').style.display='none';const now=Date.now();lastFrameAt=now;
  frameTimes.push(now);while(frameTimes.length&&now-frameTimes[0]>2000)frameTimes.shift();
  $('fps').textContent=Math.max(1,Math.round(frameTimes.length/2))+' 帧/秒';setOnline(true);}
@@ -150,6 +151,7 @@ $('btnStream').onclick=()=>{streaming=!streaming;$('btnStream').textContent=stre
  send({type:'stream',on:streaming,fps:15,width:960,quality:45,binary:true});setOnline(true);};
 $('btnShot').onclick=()=>send({type:'screenshot'});
 $('btnRight').onclick=()=>{rightMode=!rightMode;$('btnRight').className=rightMode?'on':'gray';log(rightMode?'右键模式：下一次点按是右键':'左键模式');};
+$('btnSingle').onclick=()=>{singleMode=!singleMode;$('btnSingle').className=singleMode?'on':'gray';log(singleMode?'单点模式：点一下只点一次（扩展图标/菜单用）':'普通模式：单击=双击打开');};
 $('btnApps').onclick=()=>{const b=$('appList');if(b.children.length)b.classList.toggle('open');else send({type:'list_apps'});};
 $('btnType').onclick=()=>{const v=$('kb').value;if(v){send({type:'type',text:v});$('kb').value='';}};
 $('kb').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnType').click();});
@@ -187,8 +189,9 @@ function showLoupe(p){loupeTarget=p;const li=$('loupeImg');li.style.backgroundIm
  li.style.backgroundPosition=(-(p.x*W*scale-W/2))+'px '+(-(p.y*W*scale*0.625-H/2))+'px';
  $('loupe').style.display='block';}
 $('loupeGo').onclick=()=>{if(!loupeTarget)return;const p=loupeTarget;
- send({type:'touch',action:'down',x:p.x,y:p.y,button:'left'});
- setTimeout(()=>send({type:'touch',action:'up',x:p.x,y:p.y,button:'left'}),60);
+ if(singleMode)send({type:'click',x:p.x,y:p.y,button:'left'});
+ else{send({type:'touch',action:'down',x:p.x,y:p.y,button:'left'});
+ setTimeout(()=>send({type:'touch',action:'up',x:p.x,y:p.y,button:'left'}),60);}
  $('loupe').style.display='none';};
 $('loupeCancel').onclick=()=>{$('loupe').style.display='none';};
 function ripple(e){const r=wrap.getBoundingClientRect(),t=e.touches[0],el=$('ripple');
@@ -197,16 +200,20 @@ function ripple(e){const r=wrap.getBoundingClientRect(),t=e.touches[0],el=$('rip
 wrap.addEventListener('touchstart',e=>{e.preventDefault();ripple(e);
  if(e.touches.length===2){releaseDown();pinch={...pinchInfo(e),zoom};return;}
  if(loupeMode&&e.touches.length===1){showLoupe(pos(e));return;}
+ if(singleMode&&e.touches.length===1){moved=false;return;}
  moved=false;const p=pos(e);downPos=p;downBtn=rightMode?'right':'left';downSent=true;
  send({type:'touch',action:'down',x:p.x,y:p.y,button:downBtn});},{passive:false});
-wrap.addEventListener('touchmove',e=>{e.preventDefault();if(loupeMode)return;
+wrap.addEventListener('touchmove',e=>{e.preventDefault();
  if(e.touches.length===2&&pinch){const n=pinchInfo(e);setZoom(pinch.zoom*n.d/pinch.d,n.cx,n.cy);return;}
+ if(loupeMode||singleMode)return;
  moved=true;const now=Date.now();if(now-lastMove<50)return;lastMove=now;
  const p=pos(e);send({type:'touch',action:'move',x:p.x,y:p.y});},{passive:false});
 wrap.addEventListener('touchend',e=>{e.preventDefault();
  if(pinch){if(e.touches.length<2)pinch=null;releaseDown();return;}
  if(loupeMode)return;
- const p=pos(e.changedTouches?{touches:e.changedTouches}:e);downPos=p;releaseDown();
+ const p=pos(e.changedTouches?{touches:e.changedTouches}:e);
+ if(singleMode){send({type:'click',x:p.x,y:p.y,button:rightMode?'right':'left'});}
+ else{downPos=p;releaseDown();}
  if(rightMode){rightMode=false;$('btnRight').className='gray';}
  if(!streaming)setTimeout(()=>send({type:'screenshot'}),600);},{passive:false});
 wrap.addEventListener('touchcancel',e=>{e.preventDefault();pinch=null;releaseDown();},{passive:false});
