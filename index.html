@@ -673,7 +673,7 @@
   #view-agent .banner{font-size:10.5px; line-height:1.5; color:#d9c27a; padding:5px 10px; border:1px dashed rgba(245,213,71,.35); border-radius:6px; background:rgba(245,213,71,.05);}
   #view-agent .banner b{color:var(--agv-yellow);}
   /* grid */
-  #view-agent .grid{display:grid; gap:8px; grid-template-columns:250px minmax(0,1fr) 250px; grid-template-areas:"l stage r" "bl stage br" "chart chart chart" "log log log";}
+  #view-agent .grid{display:grid; gap:8px; grid-template-columns:250px minmax(0,1fr) 250px; grid-template-areas:"l stage r" "bl stage br" "log log log";}
   #view-agent .L{grid-area:l;} #view-agent .R{grid-area:r;} #view-agent .BL{grid-area:bl;} #view-agent .BR{grid-area:br;} #view-agent .LOG{grid-area:log;}
   #view-agent .col{display:flex; flex-direction:column; gap:8px;}
   #view-agent .p{border:1px solid var(--agv-line); border-radius:8px; background:var(--panel); padding:6px 8px; position:relative; overflow:hidden;}
@@ -711,7 +711,7 @@
   #view-agent .meter{height:5px; border-radius:3px; background:rgba(120,140,190,.18); overflow:hidden; margin-top:3px;}
   #view-agent .meter i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--agv-cyan),var(--agv-purple)); transition:width .3s;}
   @media (max-width: 900px){
-    #view-agent .grid{grid-template-columns:1fr 1fr; grid-template-areas:"stage stage" "chart chart" "l r" "bl br" "log log";}
+    #view-agent .grid{grid-template-columns:1fr 1fr; grid-template-areas:"stage stage" "l r" "bl br" "log log";}
     #view-agent .stage{min-height:0; height:400px;}
     #view-agent .tk{padding:0 7px;} #view-agent .tk .v{font-size:15px;} #view-agent .tk .v.big{font-size:18px;}
     #view-agent .brand{font-size:13px;}
@@ -860,6 +860,8 @@ nav.bottom,.bottom-nav,[class*=bottom]{z-index:60}
           <button class="btn" type="button" data-aidraw="入场计划">入场计划</button>
           <button class="btn" type="button" data-aidraw="均线">均线</button>
           <button class="btn" type="button" data-aidraw="箱体区间">箱体</button>
+          <button class="btn" type="button" data-aidraw="通道">通道</button>
+          <button class="btn" type="button" data-aidraw="前高前低">前高前低</button>
         </div>
         <div class="dim" id="aiDrawMsg" style="font-size:12.5px;margin-top:8px;line-height:1.6">本地画图引擎，按你的话查真实 K 线画线，没有连接大模型；只画图不下单。</div>
       </div>
@@ -1419,10 +1421,6 @@ nav.bottom,.bottom-nav,[class*=bottom]{z-index:60}
     </div>
 
 
-    <div class="agv-chart" id="v-chartSlot"><div class="h"><b>主图 · 原版 TradingView 风格 K 线 + AI 画图</b><span id="v-chartSrc">网关真实 K 线</span></div><div id="v-chartHolder"></div>
-      <div class="agv-ai"><button type="button" data-vag="AI分析">🤖 AI 分析</button><button type="button" data-vag="支撑阻力">支撑阻力</button><button type="button" data-vag="趋势线">趋势线</button><button type="button" data-vag="通道">通道</button><button type="button" data-vag="斐波那契回撤">斐波那契</button><button type="button" data-vag="箱体区间">箱体</button><button type="button" data-vag="入场计划">入场计划</button><button type="button" data-vag="前高前低">前高前低</button><button type="button" data-vag="清除画线">清除画线</button><button type="button" id="v-openHome">在首页打开完整图表 ›</button></div>
-      <div class="agv-msg" id="v-aiMsg">智能体会在思考时自动调用 AI 分析和 AI 画图，结果画在这张主图上；只画图，不下单。</div>
-    </div>
 
     <div class="col L">
       <div class="p"><div class="h"><b>XAUUSD · 网关实时价</b><span id="v-chPx">--</span></div><canvas id="v-cvPx" height="120"></canvas></div>
@@ -9820,25 +9818,20 @@ async function agentAiStep(who){
 /* ---------- 图表搬运：把原版主图面板移到智能体视图 ---------- */
 const chartPanel = document.querySelector(".chart-panel");
 const chartHome = chartPanel ? chartPanel.parentElement : null;
-function placeChart(inAgent){
-  if (!chartPanel) return;
-  if (inAgent){ const h = document.getElementById("v-chartHolder"); if (chartPanel.parentElement !== h) h.appendChild(chartPanel); }
-  else if (chartHome && chartPanel.parentElement !== chartHome) chartHome.insertBefore(chartPanel, chartHome.firstChild);
-  setTimeout(() => { if (typeof drawChart === "function") drawChart(); layoutStage(); }, 60);
-}
+function placeChart(inAgent){ if(chartPanel&&chartHome&&chartPanel.parentElement!==chartHome)chartHome.insertBefore(chartPanel,chartHome.firstChild); setTimeout(()=>{if(typeof drawChart==="function")drawChart();layoutStage();},60); }
 window.AGV_PLACE_CHART = placeChart;
 
 /* ---------- 模式、实盘接口面板 ---------- */
 function refreshModeUI(){
   document.getElementById("v-liveMode").textContent="实盘/网关";
-  document.getElementById("v-chartSrc").textContent="网关真实 K 线";
+  var _cs=document.getElementById("v-chartSrc"); if(_cs)_cs.textContent="网关真实 K 线";
   document.getElementById("v-gwInfo").textContent="网关地址："+(USER_CONFIG.gateway.base||"（未填）")+" · 品种 "+USER_CONFIG.symbol+" · 令牌 "+(USER_CONFIG.gateway.token?"已填":"未填（只读）");
   const bn=document.getElementById("v-banner");
   if(bn) bn.innerHTML="<b>实盘/网关：</b>主图、价格、账户、持仓、成交全是东京网关真实数据（德普 442859）；连不上直接报错。模拟盘单独在底部「模拟盘」页。";
   const badge=document.querySelector("#view-agent .badge.sim"); if(badge) badge.textContent="实盘 · 东京网关";
 }
 document.getElementById("v-gwSettings").addEventListener("click", () => showView("me", "settings"));
-document.getElementById("v-openHome").addEventListener("click", () => showView("home"));
+var _oh=document.getElementById("v-openHome"); if(_oh)_oh.addEventListener("click", () => showView("home"));
 document.getElementById("v-gwTest").addEventListener("click", async () => {
   const st = document.getElementById("v-liveStat");
   st.textContent = "正在只读测试网关…";
@@ -9878,10 +9871,8 @@ refreshModeUI();
     _sv(name, sub);
     if (name === "agent") setTimeout(function(){ if (typeof drawChart === "function") drawChart(); window.dispatchEvent(new Event("resize")); }, 80);
   };
-  var holder = document.getElementById("v-chartHolder"), ov = document.getElementById("v-chartAgent");
-  if (holder && ov){ holder.style.position = "relative"; holder.appendChild(ov); }
   var q = new URLSearchParams(location.search);
-  showView(q.get("view") === "home" ? "home" : "agent");
+  showView(q.get("view") === "agent" ? "agent" : "home");
   var tfb = document.querySelector('[data-tf="1"]'); if (tfb) tfb.click();
 })();
 </script>
