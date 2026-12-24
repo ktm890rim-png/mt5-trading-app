@@ -1682,7 +1682,7 @@ function gwBase(){ return (USER_CONFIG.gateway.base||"").replace(/\/+$/,""); }
 function esc(t){ return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function gwFetch(path, opts){
   opts = opts || {};
-  var timeout = opts.timeout || 9000;
+  var timeout = opts.timeout || 20000;
   var ctrl = new AbortController(), to = setTimeout(function(){ ctrl.abort(); }, timeout);
   var method = String(opts.method || "GET").toUpperCase();
   var init;
@@ -1715,10 +1715,26 @@ function gwFetch(path, opts){
     /* https 页面直连东京 http 会被浏览器拦混合内容，旧隧道已死(403)。
        只读走 allorigins 桥读东京真实数据；写接口绝不走桥(令牌不外泄)。 */
     var direct = gwBase()+path;
-    var bridged = "https://api.allorigins.win/get?url="+encodeURIComponent("http://150.109.205.218"+path);
+    var tgt = encodeURIComponent("http://150.109.205.218"+path);
+    /* 多桥并行竞速：单桥在手机上常超时，哪个先回用哪个；超时放宽到20秒 */
+    var bridges = [
+      ["https://api.allorigins.win/raw?url="+tgt,false],
+      ["https://api.allorigins.win/get?url="+tgt,true],
+      ["https://api.codetabs.com/v1/proxy?quest="+tgt,false],
+      ["https://corsproxy.io/?url="+tgt,false],
+      ["https://api.cors.lol/?url="+tgt,false]
+    ];
+    function race(list){
+      return new Promise(function(res,rej){
+        var left=list.length, errs=[];
+        list.forEach(function(b){
+          attempt(b[0],b[1]).then(res).catch(function(e){ errs.push(e); if(--left===0) rej(errs[0]||new Error("桥全不通")); });
+        });
+      });
+    }
     var first = (location.protocol==="https:" && direct.indexOf("http://")===0)
-      ? attempt(bridged,true).catch(function(){ return attempt(bridged,true); })
-      : attempt(direct,false).catch(function(){ return attempt(bridged,true); });
+      ? race(bridges)
+      : attempt(direct,false).catch(function(){ return race(bridges); });
     return first.catch(function(e){
       if (e.name==="AbortError") throw new Error("连接超时（"+Math.round(timeout/1000)+" 秒没响应）");
       throw e;
@@ -9900,6 +9916,31 @@ refreshModeUI();
   var q = new URLSearchParams(location.search);
   showView(q.get("view") === "agent" ? "agent" : "home");
   var tfb = document.querySelector('[data-tf="1"]'); if (tfb) tfb.click();
+})();
+</script>
+
+<script>
+/* 模拟盘账本独立于网关：持久化+恢复+定时渲染，网关断了也显示账本 */
+(function(){
+  var KEY="simLedgerV1";
+  function save(){
+    try{
+      if(typeof X==="undefined"||!X.runners||!X.runners.length) return;
+      var data=X.runners.map(function(r){return {id:r.id,name:(r.strat&&r.strat.name)||r.id,bal:r.bal,pos:r.pos,trades:r.trades.slice(-50),peak:r.peak,halted:r.halted,overlays:(r.strat&&r.strat.overlays)||[]};});
+      localStorage.setItem(KEY,JSON.stringify({t:Date.now(),runners:data,trades:(X.trades||[]).slice(-50)}));
+    }catch(e){}
+  }
+  function restore(){
+    try{
+      if(typeof X==="undefined"||(X.runners&&X.runners.length)) return;
+      var d=JSON.parse(localStorage.getItem(KEY)||"null"); if(!d||!d.runners) return;
+      X.runners=d.runners.map(function(r){return {id:r.id,strat:{id:r.id,name:r.name,overlays:r.overlays||[]},bal:r.bal,pos:r.pos,trades:r.trades||[],peak:r.peak||r.bal,halted:!!r.halted,lastBar:0};});
+      X.trades=d.trades||[]; X.on=X.runners.length>0;
+    }catch(e){}
+  }
+  function tick(){ restore(); save(); if(typeof renderLive==="function"){ try{renderLive();}catch(e){} } }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",tick); else tick();
+  setInterval(tick,3000);
 })();
 </script>
 </body>
