@@ -7322,7 +7322,9 @@ var LIB_DEAD_KEY="libDeadV1";
 function libDeadLoad(){ try{ var a=JSON.parse(localStorage.getItem(LIB_DEAD_KEY)||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
 function libDeadAdd(id){ var a=libDeadLoad(); if(a.indexOf(id)<0){ a.push(id); try{ localStorage.setItem(LIB_DEAD_KEY,JSON.stringify(a.slice(-2000))); }catch(e){} } }
 (function(){ var dead={}; libDeadLoad().forEach(function(id){dead[id]=1;});
-  for(var i=FULL_LIB.length-1;i>=0;i--) if(dead[FULL_LIB[i].id]) FULL_LIB.splice(i,1); })();
+  for(var i=FULL_LIB.length-1;i>=0;i--) if(dead[FULL_LIB[i].id]) FULL_LIB.splice(i,1);
+  try{ var pa={}; JSON.parse(localStorage.getItem("libPassedV1")||"[]").forEach(function(id){pa[id]=1;});
+    FULL_LIB.forEach(function(e){ if(pa[e.id]){ e.passed=true; e.status="candidate"; e.pool=0; } }); }catch(e){} })();
 function tvParsePage(htmlText,url){
   var title=""; var m=htmlText.match(/property="og:title"\s+content="([^"]+)"/)||htmlText.match(/<title>([^<]+)<\/title>/i);
   if(m) title=m[1].replace(/\s*[—|-]\s*TradingView.*$/,"").trim();
@@ -7485,7 +7487,7 @@ function renderFullLib(){
   var counts={}; FULL_LIB.forEach(function(s){counts[s.status]=(counts[s.status]||0)+1;});
   var sub=document.getElementById("fullLibSub");
   if(sub) sub.textContent="共 "+FULL_LIB.length+" 条 · 候选 "+(counts.candidate||0)+" · 模拟待命 "+(counts.sim||0)+" · 观察 "+(counts.watch||0);
-  var list=FULL_LIB.filter(function(s){return fullLibFilter==="all"||s.status===fullLibFilter;});
+  var list=FULL_LIB.filter(function(s){return fullLibFilter==="all"||s.status===fullLibFilter;}).slice().sort(function(a,b){return (b.passed?1:0)-(a.passed?1:0);});
    var _total=list.length; if(!window.__flShowAll&&list.length>60) list=list.slice(0,60);
   var el=document.getElementById("fullLib"); if(!el) return;
   el.innerHTML=list.map(function(s){
@@ -7493,7 +7495,7 @@ function renderFullLib(){
     var on=sigIsOn(s.id);
     var head='<article class="strat-card'+(on?"":" sig-off")+'" data-flid="'+esc(s.id)+'" style="cursor:pointer"><div class="head"><div class="tx">'
       +'<div class="t">'+esc(s.name)+'<span class="tag">'+esc(s.timeframe)+'</span><span class="tag">'+esc(s.direction)+'</span>'
-      +'<span class="tag" style="color:'+FLT_COLOR[s.status]+';border-color:'+FLT_COLOR[s.status]+'">'+FLT_LABEL[s.status]+'</span></div>'
+      +'<span class="tag" style="color:'+FLT_COLOR[s.status]+';border-color:'+FLT_COLOR[s.status]+'">'+(s.passed?"✓已通过回库":FLT_LABEL[s.status])+'</span></div>'
       +'<div class="d">'+esc(s.logic)+'</div></div>'
       +'<span class="sig-state"><i class="sig-dot'+(on?"":" off")+'"></i>'+(on?"监测中":"已关闭")+'</span>'
       +'<button class="sw'+(on?" on":"")+'" type="button" data-sigsw="'+esc(s.id)+'" aria-label="策略开关"></button></div>'
@@ -9524,7 +9526,7 @@ function libWriteback(c, verdict){
     maxdd:-(Math.max(c.is.mdd,c.oos.mdd)*100).toFixed(1)+"%", trades:c.oos.trades,
     period:"全周期样本外中位 M1/M5/M15/M45/H1/H4",
     note:"智能体全周期回测"+(c.overlays&&c.overlays.length?"+"+c.overlays.map(o=>THEORY[o].name).join("+"):"")+"；样本内中位 "+pct(c.is.ret)+"，样本外中位 "+pct(c.oos.ret)+"；"+verdict };
-  if(c.pass){ e.status="candidate"; e.pool=0; }
+  if(c.pass){ e.status="candidate"; e.pool=0; e.passed=true; try{var pa=JSON.parse(localStorage.getItem("libPassedV1")||"[]"); if(pa.indexOf(c.id)<0){pa.push(c.id);localStorage.setItem("libPassedV1",JSON.stringify(pa.slice(-500)));} var dd=libDeadLoad().filter(function(id){return id!==c.id;}); localStorage.setItem(LIB_DEAD_KEY,JSON.stringify(dd));}catch(err){} }
   else { FULL_LIB.splice(idx,1); if(typeof libDeadAdd==="function") libDeadAdd(c.id);
     try{ const pool=tvPoolLoad().filter(s=>s.id!==c.id); tvPoolSave(pool); }catch(err){} }
   if(typeof renderFullLib==="function") renderFullLib();
@@ -9536,7 +9538,7 @@ async function carryPhase(){
   AGENTS.forEach(a => active(a.id, a.id === "carry"));
   $("v-flowState").textContent = "第 " + T.round + " 轮 · 搬运中";
   think("carry", "出发把策略库全部搬出去全周期回测优化，行的回库不行丢出", "WORK");
-  const poolSrc = (typeof FULL_LIB !== "undefined" ? FULL_LIB.slice() : []); /* 策略库全部弄出去测，一个不留 */
+  const poolSrc = (typeof FULL_LIB !== "undefined" ? FULL_LIB.filter(function(e){return !e.passed;}) : []); /* 已通过回库的不再重测删掉，新条目全部弄出去测 */
   log("carry", "第 " + T.round + " 轮：策略库全部 " + poolSrc.length + " 条搬出全周期回测优化（模式解析近似非原Pine执行），通过回库标候选、淘汰移出判死不留", "#4de1ff");
   const batch = poolSrc.map((s, i) => {
     const t = (s.ptype && TYPES[s.ptype]) ? s.ptype : (typeof poolMapType === "function" ? poolMapType(s.name+" "+(s.logic||"")) : "ema");
