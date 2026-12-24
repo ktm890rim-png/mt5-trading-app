@@ -741,6 +741,15 @@
   @media (max-width:900px){ #view-agent .stage{height:470px !important; min-height:0 !important;} }
   #view-agent .stage .tag, #view-agent .stage .tag2{background:rgba(3,4,7,.6);}
 
+
+  /* ===== 大章鱼 Agent + 抓取震屏 (20261224) ===== */
+  #view-agent .stage{background:radial-gradient(circle at 50% 46%,rgba(124,58,237,.34),rgba(8,10,24,.25) 58%,rgba(3,4,7,.4));}
+  #view-agent .scard{z-index:5;}
+  @keyframes octoShake{0%{transform:translate(0,0)}20%{transform:translate(-3px,1px)}40%{transform:translate(3px,-1px)}60%{transform:translate(-2px,-1px)}80%{transform:translate(2px,1px)}100%{transform:translate(0,0)}}
+  @keyframes octoShakeStrong{0%{transform:translate(0,0)}15%{transform:translate(-5px,2px)}35%{transform:translate(5px,-2px)}55%{transform:translate(-4px,-2px)}75%{transform:translate(3px,1px)}100%{transform:translate(0,0)}}
+  #view-agent.octo-shake .app{animation:octoShake .28s ease-in-out;}
+  #view-agent.octo-shake-strong .app{animation:octoShakeStrong .34s ease-in-out;}
+  @media (prefers-reduced-motion:reduce){#view-agent.octo-shake .app,#view-agent.octo-shake-strong .app{animation:none;}}
 /* layout fix 20261224 */
 html,body{overflow-x:hidden!important;max-width:100vw}
 *{max-width:100%}
@@ -1415,7 +1424,7 @@ nav.bottom,.bottom-nav,[class*=bottom]{z-index:60}
 
   <div class="grid">
     <div class="stage" id="v-stage">
-      <div class="tag">智能体协作 · 策略搬运 → 回测检验 → 优化 → 风控 → 执行</div>
+      <div class="tag">大章鱼智能体 · 策略搬运 → 回测检验 → 优化 → 风控 → 执行</div>
       <div class="tag2" id="v-flowState">启动中</div>
       <canvas id="v-cvStage"></canvas>
     </div>
@@ -9258,6 +9267,169 @@ function drawBubble(ctx, g, t){
   lines.forEach((l, i) => { ctx.fillStyle = i === 0 ? a.c : "#dbe3ee"; ctx.fillText(l, bx + 7, by + 15 + i * 13); });
 }
 
+
+/* ===== 大章鱼中枢：大脑袋 + 8 条触手抓策略卡/智能体 ===== */
+let octoMode = "scan", octoModeT = 0, octoLastShake = 0, octoCardSig = "", octoMoodSig = "", octoCheckT = 0;
+function octoShake(kind){
+  const now = performance.now();
+  if (now - octoLastShake < 2500) return; /* 防连抖 */
+  octoLastShake = now;
+  const view = document.getElementById("view-agent"); if (!view) return;
+  const cls = kind === "reject" ? "octo-shake-strong" : "octo-shake";
+  view.classList.remove("octo-shake", "octo-shake-strong");
+  void view.offsetWidth; /* 重启动画 */
+  view.classList.add(cls);
+  setTimeout(() => view.classList.remove(cls), 420);
+  try { if (navigator.vibrate) navigator.vibrate(kind === "reject" ? 50 : kind === "pass" ? 30 : 40); } catch (e) {}
+}
+function octoPoll(t){
+  if (t - octoCheckT < .22) return; octoCheckT = t;
+  /* 状态：看流程文字 + 智能体心情 */
+  const fs = (document.getElementById("v-flowState") || {}).textContent || "";
+  let mode = "scan";
+  if (/优化|模拟盘运行|通过/.test(fs)) mode = "pass";
+  AGENTS.forEach(a => { const g = AGS[a.id]; if (g.mood === -1 && performance.now() - g.moodT < 1600) mode = "reject"; else if (g.mood === 1 && performance.now() - g.moodT < 1600 && mode !== "reject") mode = "pass"; });
+  if (mode !== octoMode){ octoMode = mode; octoModeT = t; }
+  /* 抓取瞬间：策略卡出现/变 ok/rej/best，或心情突变 -> 震屏 */
+  const cards = stage.querySelectorAll(".scard");
+  let sig = cards.length + "|";
+  cards.forEach(c => { sig += c.className + ";"; });
+  const moodSig = AGENTS.map(a => AGS[a.id].mood + ":" + Math.floor(AGS[a.id].moodT / 500)).join(",");
+  if (octoCardSig && sig !== octoCardSig){
+    if (/rej/.test(sig) && !/rej/.test(octoCardSig)) octoShake("reject");
+    else if (/(ok|best)/.test(sig) && !/(ok|best)/.test(octoCardSig)) octoShake("pass");
+    else if (cards.length > parseInt(octoCardSig, 10)) octoShake("grasp");
+  } else if (octoMoodSig && moodSig !== octoMoodSig){
+    if (mode === "reject") octoShake("reject"); else if (mode === "pass") octoShake("pass");
+  }
+  octoCardSig = sig; octoMoodSig = moodSig;
+}
+function octoTentacle(ctx, x1, y1, x2, y2, t, seed, color, width, grasp){
+  const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1;
+  const nx = -dy / L, ny = dx / L;
+  const N = SW < 620 ? 12 : 16, pts = [];
+  for (let i = 0; i <= N; i++){
+    const u = i / N;
+    const wave = Math.sin(u * 7.5 - t * 3.2 + seed) * (7 + 13 * Math.sin(u * Math.PI)) * (grasp ? 1.25 : 1);
+    const curl = grasp ? Math.sin(u * Math.PI) * Math.sin(t * 5 + seed) * 8 : 0;
+    pts.push([x1 + dx * u + nx * (wave + curl), y1 + dy * u + ny * (wave + curl)]);
+  }
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (let i = 1; i <= N; i++){
+    const u = i / N;
+    ctx.strokeStyle = color; ctx.globalAlpha = .92;
+    ctx.lineWidth = Math.max(1.6, width * (1 - u * .78));
+    ctx.beginPath(); ctx.moveTo(pts[i - 1][0], pts[i - 1][1]); ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  /* 吸盘点 */
+  ctx.fillStyle = "rgba(255,255,255,.75)";
+  for (let i = 3; i < N; i += 3){ const u = i / N; ctx.beginPath(); ctx.arc(pts[i][0], pts[i][1], Math.max(1, width * .16 * (1 - u)), 0, 7); ctx.fill(); }
+  /* 抓取爪尖：三指收拢 */
+  const tip = pts[N], baseAng = Math.atan2(dy, dx);
+  const open = grasp ? .35 + .3 * Math.abs(Math.sin(t * 5 + seed)) : .8;
+  ctx.strokeStyle = color; ctx.lineWidth = 2.4;
+  [-1, 0, 1].forEach(k => {
+    const a = baseAng + k * open;
+    ctx.beginPath(); ctx.moveTo(tip[0], tip[1]);
+    ctx.quadraticCurveTo(tip[0] + Math.cos(a) * 11, tip[1] + Math.sin(a) * 11,
+      tip[0] + Math.cos(a + k * .5) * 15, tip[1] + Math.sin(a + k * .5) * 15);
+    ctx.stroke();
+  });
+  return pts;
+}
+function drawOctopus(ctx, t){
+  octoPoll(t);
+  const mode = octoMode;
+  const pal = mode === "pass" ? ["#34d399", "#a7f3d0", "#f5d547"]
+            : mode === "reject" ? ["#f43f5e", "#fda4af", "#ff9f2e"]
+            : ["#8b5cf6", "#c4b5fd", "#22d3ee"];
+  const speed = mode === "scan" ? 1 : 1.7;
+  const bob = Math.sin(t * 1.8 * speed) * 5;
+  const shakeX = mode === "reject" ? Math.sin(t * 42) * 2.2 : 0;
+  const cx = CORE.x + shakeX, cy = CORE.y + bob;
+  const breathe = 1 + Math.sin(t * 2.4 * speed) * .045;
+  const R = Math.max(46, CORE.r * 1.05) * breathe;
+  /* 目标：5 个智能体 + 策略库 + 图表口 + 最近一张策略卡 = 8 条触手 */
+  const targets = AGENTS.map(a => { const g = AGS[a.id]; return { x: g.x, y: g.y, c: a.c, on: g.on }; });
+  targets.push({ x: LIB.x + 14, y: LIB.y + 10, c: "#4de1ff", on: AGS.carry.on });
+  targets.push({ x: CHARTP.x - 16, y: CHARTP.y - 8, c: "#2dff9a", on: AGS.exec.on });
+  const cardEls = stage.querySelectorAll(".scard");
+  if (cardEls.length){
+    const el = cardEls[cardEls.length - 1];
+    targets.push({ x: parseFloat(el.style.left) || cx, y: parseFloat(el.style.top) || cy, c: pal[2], on: true, card: true });
+  } else {
+    targets.push({ x: cx + Math.cos(t * .7) * SW * .3, y: cy + Math.sin(t * .9) * SH * .26, c: pal[2], on: false });
+  }
+  /* 先画触手（在头后面） */
+  targets.forEach((tg, i) => {
+    const ang = Math.atan2(tg.y - cy, tg.x - cx);
+    const sx = cx + Math.cos(ang) * R * .72, sy = cy + Math.sin(ang) * R * .62;
+    const grasp = tg.on || tg.card;
+    octoTentacle(ctx, sx, sy, tg.x, tg.y, t * speed, i * 1.7, tg.on ? tg.c : pal[0], SW < 620 ? 9 : 12, grasp);
+  });
+  /* 大脑袋 */
+  const glow = ctx.createRadialGradient(cx, cy, R * .3, cx, cy, R * 2.3);
+  glow.addColorStop(0, hexA(pal[0], .4)); glow.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, cy, R * 2.3, 0, 7); ctx.fill();
+  const body = ctx.createRadialGradient(cx - R * .35, cy - R * .45, R * .12, cx, cy, R * 1.25);
+  body.addColorStop(0, "#ffffff"); body.addColorStop(.28, pal[1]); body.addColorStop(.72, pal[0]); body.addColorStop(1, pal[0]);
+  ctx.fillStyle = body; ctx.shadowColor = pal[0]; ctx.shadowBlur = 30;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - R * 1.22);
+  ctx.bezierCurveTo(cx + R * 1.12, cy - R * 1.18, cx + R * 1.08, cy + R * .55, cx + R * .78, cy + R * .92);
+  for (let k = 3; k >= -3; k--){
+    const wx = cx + k * R * .24, wy = cy + R * (.92 + .13 * Math.sin(t * 4 * speed + k * 1.3));
+    ctx.quadraticCurveTo(wx + R * .12, wy + R * .14, wx, wy);
+  }
+  ctx.bezierCurveTo(cx - R * 1.08, cy + R * .55, cx - R * 1.12, cy - R * 1.18, cx, cy - R * 1.22);
+  ctx.fill(); ctx.shadowBlur = 0;
+  /* 头顶斑点/脑纹 */
+  ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 2;
+  [-.45, 0, .45].forEach((dx, i) => {
+    ctx.beginPath();
+    ctx.arc(cx + dx * R, cy - R * .78, R * .2, Math.PI * .15, Math.PI * .95);
+    ctx.stroke();
+  });
+  ctx.fillStyle = "rgba(255,255,255,.65)";
+  [[-.62,-.35],[.6,-.5],[-.25,-.95],[.3,-.15]].forEach(pt => { ctx.beginPath(); ctx.arc(cx + pt[0] * R, cy + pt[1] * R, R * .055, 0, 7); ctx.fill(); });
+  /* 大眼睛：扫描时左右扫，通过时弯弯眼，淘汰时怒眼 */
+  const blink = (Math.sin(t * .9) > .985) ? .12 : 1;
+  const look = mode === "scan" ? Math.sin(t * 1.6) * R * .14 : 0;
+  [-.36, .36].forEach(dx => {
+    const ex = cx + dx * R + look, ey = cy - R * .22;
+    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(ex, ey, R * .21, R * .27 * blink, 0, 0, 7); ctx.fill();
+    if (mode === "pass"){
+      ctx.strokeStyle = "#0b0a14"; ctx.lineWidth = Math.max(3, R * .07); ctx.lineCap = "round";
+      ctx.beginPath(); ctx.arc(ex, ey + R * .05, R * .13, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+    } else {
+      ctx.fillStyle = "#0b0a14"; ctx.beginPath(); ctx.ellipse(ex + look * .4, ey + R * .03, R * .11, R * .17 * blink, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ex + look * .4 - R * .035, ey - R * .04, R * .035, 0, 7); ctx.fill();
+    }
+    if (mode === "reject"){
+      ctx.strokeStyle = "#0b0a14"; ctx.lineWidth = Math.max(3, R * .08); ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(ex - R * .2, ey - R * .38); ctx.lineTo(ex + R * .18, ey - R * .2); ctx.stroke();
+    }
+  });
+  /* 嘴 */
+  ctx.strokeStyle = "#0b0a14"; ctx.lineWidth = Math.max(3, R * .065); ctx.lineCap = "round";
+  ctx.beginPath();
+  if (mode === "pass") ctx.arc(cx, cy + R * .28, R * .24, Math.PI * .15, Math.PI * .85);
+  else if (mode === "reject"){ ctx.moveTo(cx - R * .18, cy + R * .48); ctx.quadraticCurveTo(cx, cy + R * .3, cx + R * .18, cy + R * .48); }
+  else ctx.ellipse(cx, cy + R * .4, R * .11, R * .14 + Math.sin(t * 3) * R * .03, 0, 0, 7);
+  ctx.stroke();
+  /* 腮红 */
+  ctx.fillStyle = "rgba(255,120,180,.45)";
+  [-.66, .66].forEach(dx => { ctx.beginPath(); ctx.ellipse(cx + dx * R, cy + R * .18, R * .15, R * .09, 0, 0, 7); ctx.fill(); });
+  /* 状态字 */
+  ctx.font = "700 11px " + getComputedStyle(document.body).fontFamily; ctx.textAlign = "center";
+  const label = mode === "pass" ? "章鱼中枢 · 通过抓取!" : mode === "reject" ? "章鱼中枢 · 淘汰甩掉!" : "章鱼中枢 · 扫描抓取中";
+  const w = ctx.measureText(label).width + 16;
+  ctx.fillStyle = "rgba(3,4,7,.78)"; ctx.fillRect(cx - w / 2, cy - R * 1.62, w, 18);
+  ctx.strokeStyle = pal[0]; ctx.lineWidth = 1; ctx.strokeRect(cx - w / 2, cy - R * 1.62, w, 18);
+  ctx.fillStyle = pal[1]; ctx.fillText(label, cx, cy - R * 1.62 + 13);
+}
+
 let lastT = 0;
 function drawStage(now){
   const ctx = cvS.getContext("2d"); const t = now / 1000;
@@ -9295,25 +9467,8 @@ function drawStage(now){
   ctx.restore();
   // 沿触须飞行的光点
   AGENTS.forEach(a => { const g = AGS[a.id]; if (!g.bez) return; const cnt = g.on ? 5 : 2; for (let k = 0; k < cnt; k++){ const u = ((t * (g.on ? .5 : .2) + k / cnt + g.seed) % 1); const p = g.bez[Math.min(g.bez.length - 1, Math.floor(u * g.bez.length))]; ctx.fillStyle = a.c; ctx.shadowColor = a.c; ctx.shadowBlur = 8; ctx.beginPath(); ctx.arc(p[0], p[1], g.on ? 2.4 : 1.5, 0, 7); ctx.fill(); ctx.shadowBlur = 0; } });
-  // 中枢白色智能体
-  const breathe = 1 + Math.sin(t * 2) * .03;
-  const cr = R * .66 * breathe;
-  const glow = ctx.createRadialGradient(CORE.x, CORE.y, cr * .4, CORE.x, CORE.y, cr * 2.2);
-  glow.addColorStop(0, "rgba(255,255,255,.35)"); glow.addColorStop(.5, "rgba(170,120,255,.18)"); glow.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(CORE.x, CORE.y, cr * 2.2, 0, 7); ctx.fill();
-  const body = ctx.createRadialGradient(CORE.x - cr * .3, CORE.y - cr * .35, cr * .1, CORE.x, CORE.y, cr);
-  body.addColorStop(0, "#ffffff"); body.addColorStop(.75, "#eceaff"); body.addColorStop(1, "#bdb4f0");
-  ctx.fillStyle = body; ctx.beginPath();
-  ctx.moveTo(CORE.x, CORE.y - cr * 1.15);
-  ctx.bezierCurveTo(CORE.x + cr * 1.15, CORE.y - cr * 1.1, CORE.x + cr * 1.05, CORE.y + cr * .9, CORE.x + cr * .6, CORE.y + cr);
-  ctx.quadraticCurveTo(CORE.x + cr * .3, CORE.y + cr * .8, CORE.x, CORE.y + cr);
-  ctx.quadraticCurveTo(CORE.x - cr * .3, CORE.y + cr * .8, CORE.x - cr * .6, CORE.y + cr);
-  ctx.bezierCurveTo(CORE.x - cr * 1.05, CORE.y + cr * .9, CORE.x - cr * 1.15, CORE.y - cr * 1.1, CORE.x, CORE.y - cr * 1.15);
-  ctx.fill();
-  const blink = (Math.sin(t * .9) > .985) ? .15 : 1;
-  const look = Math.sin(t * .5) * cr * .08;
-  ctx.fillStyle = "#0d0c14";
-  [-.3, .3].forEach(dx => { ctx.beginPath(); ctx.ellipse(CORE.x + dx * cr + look, CORE.y - cr * .2, cr * .13, cr * .27 * blink, 0, 0, 7); ctx.fill(); });
+  // 大章鱼中枢（大脑袋+8触手，状态变色，抓取震屏）
+  drawOctopus(ctx, t);
   // 策略库
   ctx.fillStyle = "rgba(77,225,255,.12)"; ctx.beginPath(); ctx.arc(LIB.x, LIB.y, 16, 0, 7); ctx.fill();
   ctx.strokeStyle = "rgba(77,225,255,.7)"; ctx.lineWidth = 1; ctx.strokeRect(LIB.x - 8, LIB.y - 9, 16, 18);
