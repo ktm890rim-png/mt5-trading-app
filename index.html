@@ -8831,6 +8831,41 @@ function signals(bars, type, p){
   return sg;
 }
 
+/* ---------- 策略自身止损：回测与模拟盘同一套口径，按策略类型映射结构/指标失效位 ----------
+   返回 {sl,tp,basis} 绝对价；止损距离<=点差+滑点成本(0.5点)或失效位在错误一侧时返回 null=信号不成立不开仓，不硬拉宽。 */
+const _stopCache=new WeakMap();
+function indB(bars,key,fn){ let m=_stopCache.get(bars); if(!m){m={};_stopCache.set(bars,m);} if(!m[key]) m[key]=fn(); return m[key]; }
+function stratStop(bars, i, dir, c, entry){
+  if(!c||i<1) return null;
+  const p=c.p||{}, type=c.type;
+  const C=bars._C||(bars._C=bars.map(b=>b.c)), H=bars._H||(bars._H=bars.map(b=>b.h)), L=bars._L||(bars._L=bars.map(b=>b.l));
+  const A=indB(bars,"atr14",()=>atr(bars,14)), a=A[i];
+  if(!a||isNaN(a)||a<=0) return null;
+  const buf=0.1*a; let sl=null, tp=null, basis="";
+  if(type==="don"){ const x=p.x||10;
+    if(dir===1){ sl=indB(bars,"ll"+x,()=>rollMin(L,x,1))[i]-buf; basis="Donchian离场通道下轨外"; }
+    else { sl=indB(bars,"hh"+x,()=>rollMax(H,x,1))[i]+buf; basis="Donchian离场通道上轨外"; }
+  } else if(type==="bb"||type==="bbmr"){ const n=p.n||20,k=p.k||2;
+    const m=indB(bars,"sma"+n,()=>sma(C,n))[i], sd=indB(bars,"sd"+n,()=>stdev(C,n))[i];
+    if(isNaN(m)||isNaN(sd)) return null;
+    if(type==="bb"){ sl=m; basis="布林中轨"; }
+    else { sl=dir===1?m-(k+1)*sd:m+(k+1)*sd; tp=m; basis="布林带外1σ，止盈中轨"; }
+  } else if(type==="ema"||type==="macd"){ const s=p.s||21;
+    const es=indB(bars,"ema"+s,()=>ema(C,s))[i]; if(isNaN(es)) return null;
+    sl=dir===1?es-buf:es+buf; basis=(type==="ema"?"EMA慢线":"MACD慢线EMA")+(dir===1?"下方":"上方");
+  } else if(type==="atrt"){ const m=p.m||2.5;
+    sl=entry-dir*m*a; basis="ATR趋势自身倍数"+m+"×ATR";
+  } else { /* rsi/kdj/其他：近14根摆动前低/前高外（结构失效位） */
+    let hh=-1e18,ll=1e18; for(let j=Math.max(0,i-13);j<=i;j++){ hh=Math.max(hh,H[j]); ll=Math.min(ll,L[j]); }
+    sl=dir===1?ll-buf:hh+buf; basis="近14根"+(dir===1?"前低":"前高")+"外";
+  }
+  if(sl==null||isNaN(sl)) return null;
+  const slD=(entry-sl)*dir;
+  if(slD<=SPREAD+0.2) return null; /* 止损距离盖不住点差+滑点，信号不成立 */
+  if(tp==null) tp=entry+dir*2*slD; /* 止盈=2倍该策略自身风险距离 */
+  if((tp-entry)*dir<=SPREAD+0.2) return null;
+  return { sl:sl, tp:tp, basis:basis, slD:slD };
+}
 /* ---------- 回测引擎 ---------- */
 function maxLotFor(eq){ return Math.max(0.01, Math.floor(eq / 2000) / 100); } // 示例规则：每 2000 美元权益最多 0.01 手
 function sizeLots(eq, slDist, riskPct, maxLot){
@@ -8840,7 +8875,7 @@ function sizeLots(eq, slDist, riskPct, maxLot){
   return Math.max(0.01, lots);
 }
 /* 在 bars[from, to) 上回测。信号在收盘产生，下一根开盘成交；同一根里止损止盈都碰到按止损算（保守）。 */
-function backtest(bars, sg, from, to, risk, keepCurve){
+function backtest(bars, sg, from, to, risk, keepCurve, cand){
   IND_SCOPE = bars.tfName || "M15";
   const A = ind("atr14", () => atr(bars, 14));
   let eq = INIT_EQ, peak = eq, mdd = 0;
@@ -8859,13 +8894,12 @@ function backtest(bars, sg, from, to, risk, keepCurve){
     else if (pending === 1 || pending === -1){
       if (pos && pos.dir !== pending) closePos(b.o, i, "反向信号");
       if (!pos){
-        const a = A[i - 1];
-        if (!isNaN(a) && a > 0){
-          const slD = risk.sl * a, tpD = risk.tp * a;
-          const entry = pending === 1 ? b.o + SPREAD / 2 : b.o - SPREAD / 2;
-          const lots = sizeLots(eq, slD, risk.riskPct, risk.maxLot);
-          pos = { dir: pending, entry, lots, sl: pending === 1 ? entry - slD : entry + slD, tp: pending === 1 ? entry + tpD : entry - tpD, i0: i };
-        }
+        const entry = pending === 1 ? b.o + SPREAD / 2 : b.o - SPREAD / 2;
+        const st = cand ? stratStop(bars, i - 1, pending, cand, entry) : null;
+        if (st){
+          const lots = sizeLots(eq, st.slD, risk.riskPct, risk.maxLot);
+          pos = { dir: pending, entry, lots, sl: st.sl, tp: st.tp, basis: st.basis, i0: i };
+        } /* st=null：止损盖不住成本，信号不成立不开仓 */
       }
     }
     pending = 0;
@@ -9015,8 +9049,8 @@ function evalOnTf(c, d){
   const sg = applyTheory(d.bars, signals(d.bars, c.type, c.p), c.overlays);
   const warm = Math.min(60, Math.max(10, Math.floor(d.split * 0.1)));
   return { tf:d.tf, n:d.n, source:d.source, ok:true,
-           is: backtest(d.bars, sg, warm, d.split, RISK_BT, false),
-           oos: backtest(d.bars, sg, d.split, d.n, RISK_BT, false) };
+           is: backtest(d.bars, sg, warm, d.split, RISK_BT, false, c),
+           oos: backtest(d.bars, sg, d.split, d.n, RISK_BT, false, c) };
 }
 async function evalCand(c, onTf){
   const data = await loadTfData();
@@ -9559,10 +9593,11 @@ function xClose(px, why){
 }
 function xOpen(dir, px){
   const a = X.atr[X.i - 1]; if (!a || isNaN(a)) return;
-  const slD = RISK.sl * a, tpD = RISK.tp * a, eq = xEq();
-  const lots = sizeLots(eq, slD, RISK.riskPct, RISK.maxLot);
+  const lots = 0.01;
   const entry = dir === 1 ? px + SPREAD / 2 : px - SPREAD / 2;
-  X.pos = { dir, entry, lots, sl: dir === 1 ? entry - slD : entry + slD, tp: dir === 1 ? entry + tpD : entry - tpD };
+  const st = X.strat ? stratStop(MKT, Math.min(X.i - 1, MKT.length - 1), dir, X.strat, entry) : null;
+  if (!st){ simLog("信号不成立不开仓：止损距离盖不住点差+滑点成本", "#f5d547"); return; }
+  X.pos = { dir, entry, lots, sl: st.sl, tp: st.tp, basis: st.basis };
   X.marks.push({ i: X.px.length, k: dir === 1 ? "buy" : "sell" });
   const why = sname(X.strat) + " 出现" + (dir === 1 ? "做多" : "做空") + "信号";
   simLog("模拟" + (dir === 1 ? "买入" : "卖出") + " " + lots.toFixed(2) + " 手 @ " + fmt(entry) + "，止损 " + fmt(X.pos.sl) + "，止盈 " + fmt(X.pos.tp), "#d6dde6");
@@ -9579,28 +9614,37 @@ function runnerClose(r,px,why){ const p=r.pos; if(!p) return;
   X.trades.push({t:Date.now(),name:sname(r.strat),dir:p.dir,lots:p.lots,entry:p.entry,exit,pnl,why});
   simLog("["+sname(r.strat)+"] 平"+(p.dir===1?"多":"空")+" "+p.lots.toFixed(2)+" 手 @ "+fmt(exit)+"，"+why+"，盈亏 "+(pnl>=0?"+":"")+fmt(pnl), pnl>=0?"#3dff8f":"#ff4d6d");
   r.pos=null; }
-function runnerOpen(r,dir,px,atrV){ if(!atrV||isNaN(atrV)) return;
-  const slD=RISK.sl*atrV, tpD=RISK.tp*atrV;
-  const lots=sizeLots(runnerEq(r),slD,RISK.riskPct,RISK.maxLot);
-  const entry=dir===1?px+SPREAD/2:px-SPREAD/2;
-  r.pos={dir,entry,lots,sl:dir===1?entry-slD:entry+slD,tp:dir===1?entry+tpD:entry-tpD};
-  simLog("["+sname(r.strat)+"] 模拟"+(dir===1?"买入":"卖出")+" "+lots.toFixed(2)+" 手 @ "+fmt(entry)+"，SL "+fmt(r.pos.sl)+" TP "+fmt(r.pos.tp),"#d6dde6"); }
+function runnerOpen(r,dir,px,bars){ const entry=dir===1?px+SPREAD/2:px-SPREAD/2;
+  const st=(bars&&bars.length>=2)?stratStop(bars,bars.length-2,dir,r.strat,entry):null;
+  if(!st){ simLog("["+sname(r.strat)+"] 信号不成立不开仓：该策略止损距离盖不住点差+滑点成本","#f5d547"); return; }
+  const lots=0.01; /* 模拟也按0.01手铁律 */
+  r.pos={dir,entry,lots,sl:st.sl,tp:st.tp,basis:st.basis};
+  simLog("["+sname(r.strat)+"] 模拟"+(dir===1?"买入":"卖出")+" "+lots.toFixed(2)+" 手 @ "+fmt(entry)+"，SL "+fmt(r.pos.sl)+" · "+st.basis+"，TP "+fmt(r.pos.tp),"#d6dde6"); }
+function simKey(c){ return sname(c)+"|"+(c.type||"")+"|"+((c.overlays||[]).slice().sort().join("+")); }
+function simStats(r){ const tr=r.trades||[]; const gp=tr.filter(x=>x.pnl>0).reduce((a,x)=>a+x.pnl,0), gl=-tr.filter(x=>x.pnl<0).reduce((a,x)=>a+x.pnl,0);
+  return { n:tr.length, win:tr.length?tr.filter(x=>x.pnl>0).length/tr.length*100:null, pf:gl>0?gp/gl:(gp>0?Infinity:null) }; }
+function simNormalize(r){ if(r.pos) r.pos.lots=0.01; }
+function simDedup(){ const seen={}; X.runners=X.runners.filter(r=>{ const k=simKey(r.strat); if(seen[k]){ simLog("["+sname(r.strat)+"] 重复 runner 合并去重，保留第一条账本","#f5d547"); return false; } seen[k]=1; simNormalize(r); return true; }); }
 function deploySim(list){
-  const keep={};
-  (list||[]).forEach(c=>{ keep[c.id]=1;
-    let r=X.runners.find(x=>x.id===c.id);
-    if(r){ r.strat=c; simLog("["+sname(c)+"] 优化搭配版更新参数，继续模拟盘单独记账（权益 "+fmt(runnerEq(r))+"）","#3dff8f"); }
+  simDedup();
+  (list||[]).forEach(c=>{ const k=simKey(c);
+    let r=X.runners.find(x=>simKey(x.strat)===k);
+    if(r){ r.id=c.id; r.strat=c; simLog("["+sname(c)+"] 已在模拟盘跑，更新参数保留账本不新建（权益 "+fmt(runnerEq(r))+"，已平 "+r.trades.length+" 笔）","#3dff8f"); }
     else { r={id:c.id,strat:c,bal:INIT_EQ,pos:null,trades:[],peak:INIT_EQ,halted:false,lastBar:0};
-      X.runners.push(r); simLog("["+sname(c)+"] 通过+优化搭配完成，丢进模拟盘自动跑（单独记账 "+fmt(INIT_EQ)+" 起步）","#3dff8f"); }
+      X.runners.push(r); simLog("["+sname(c)+"] 通过+优化搭配完成，丢进模拟盘自动跑（单独记账 "+fmt(INIT_EQ)+" 起步，0.01手，判死线已平30笔PF<1.0或回撤10%）","#3dff8f"); }
   });
-  X.runners.slice().forEach(r=>{ if(!keep[r.id]){ if(r.pos) runnerClose(r,X.price,"策略淘汰移出模拟盘");
-    simLog("["+sname(r.strat)+"] 不在通过名单，移出模拟盘","#ff4d6d"); X.runners.splice(X.runners.indexOf(r),1); } });
-  X.on=X.runners.length>0; X.strat=list&&list[0]?list[0]:null;
+  /* 在跑策略不因下一轮回测名单变化移出/强平：回测淘汰只影响候选池，判死只看模拟盘自身成绩 */
+  X.on=X.runners.length>0; X.strat=(list&&list[0])||X.strat;
   renderLive();
 }
+function simJudge(r,live){ const st=simStats(r), eq=runnerEq(r); const dd=r.peak>0?(r.peak-eq)/r.peak:0;
+  const pfTxt=st.pf==null?"样本不足":(st.pf===Infinity?"∞":st.pf.toFixed(2));
+  if(dd>=RISK.dd){ if(r.pos) runnerClose(r,live,"回撤熔断判死"); simLog("["+sname(r.strat)+"] 模拟盘判死移出：回撤 "+(dd*100).toFixed(1)+"%≥10%，已平 "+st.n+" 笔，PF "+pfTxt,"#ff4d6d"); return true; }
+  if(st.n>=30&&st.pf!=null&&st.pf<1.0){ if(r.pos) runnerClose(r,live,"模拟盘判死"); simLog("["+sname(r.strat)+"] 模拟盘判死移出：已平 "+st.n+" 笔，PF "+pfTxt+"<1.0，回撤 "+(dd*100).toFixed(1)+"%","#ff4d6d"); return true; }
+  return false; }
 function runnersTick(live){
   const bars=(typeof S!=="undefined"&&S.candles)||[];
-  X.runners.forEach(r=>{
+  X.runners.slice().forEach(r=>{
     if(r.pos){ const p=r.pos;
       if(p.dir===1){ if(live<=p.sl) runnerClose(r,live,"止损"); else if(live>=p.tp) runnerClose(r,live,"止盈"); }
       else { if(live>=p.sl) runnerClose(r,live,"止损"); else if(live<=p.tp) runnerClose(r,live,"止盈"); } }
@@ -9610,13 +9654,13 @@ function runnersTick(live){
         const sg=applyTheory(bars,signals(bars,r.strat.type,r.strat.p),r.strat.overlays);
         const s=sg[sg.length-2]; /* 已收线信号，防末根重绘 */
         const a=atr(bars,14), atrV=a[a.length-2];
-        if(!r.pos&&(s===1||s===3)) runnerOpen(r,1,live,atrV);
-        else if(!r.pos&&(s===-1||s===-3)) runnerOpen(r,-1,live,atrV);
+        if(!r.pos&&(s===1||s===3)) runnerOpen(r,1,live,bars);
+        else if(!r.pos&&(s===-1||s===-3)) runnerOpen(r,-1,live,bars);
         else if(r.pos&&((r.pos.dir===1&&(s===-1||s===-3||s===2))||(r.pos.dir===-1&&(s===1||s===3||s===-2)))) runnerClose(r,live,"信号平仓");
       }
     }
     const eq=runnerEq(r); r.peak=Math.max(r.peak,eq);
-    if(r.peak>0&&(r.peak-eq)/r.peak>=RISK.dd&&!r.halted){ r.halted=true; if(r.pos) runnerClose(r,live,"回撤熔断"); simLog("["+sname(r.strat)+"] 回撤熔断停跑","#ff4d6d"); }
+    if(simJudge(r,live)){ X.runners.splice(X.runners.indexOf(r),1); X.on=X.runners.length>0; }
   });
 }
 
@@ -9681,10 +9725,10 @@ function renderLive(){
   const sr=document.getElementById("sim-runners");
   if(sr) sr.innerHTML=runners.length?('<div style="font-size:12px;margin-bottom:4px"><b>共 '+runners.length+' 条策略在跑</b></div>'+runners.map((r,i)=>{ const eq=runnerEq(r),pl=eq-INIT_EQ,fl=eq-r.bal;
     const st=r.halted?"已熔断停跑":(r.pos?"持仓中":"在跑 · 等待信号");
-    return '<div style="border-top:1px solid rgba(255,255,255,.08);padding:5px 0"><b>'+(i+1)+'. '+esc(sname(r.strat))+'</b>'+(r.strat.overlays&&r.strat.overlays.length?' +'+r.strat.overlays.map(o=>THEORY[o].name).join("+"):'')+'<br>状态：'+st+(r.pos?'（'+(r.pos.dir===1?"模拟多":"模拟空")+" "+r.pos.lots.toFixed(2)+"手 @"+fmt(r.pos.entry)+'）':'')+'<br>余额 '+fmt(r.bal)+' · 净值 '+fmt(eq)+' · 浮盈亏 <span class="'+(fl>=0?"pos":"neg")+'">'+(fl>=0?"+":"")+fmt(fl)+'</span> · 总盈亏 <span class="'+(pl>=0?"pos":"neg")+'">'+(pl>=0?"+":"")+fmt(pl)+'</span><br>已平 '+r.trades.length+' 笔</div>'; }).join("")):('暂无在跑策略 · 原因：智能体第 '+T.round+' 轮已通过 '+T.passed+' 条，优化/风控未完成或未通过，通过后自动丢进来跑');
+    return '<div style="border-top:1px solid rgba(255,255,255,.08);padding:5px 0"><b>'+(i+1)+'. '+esc(sname(r.strat))+'</b>'+(r.strat.overlays&&r.strat.overlays.length?' +'+r.strat.overlays.map(o=>THEORY[o].name).join("+"):'')+'<br>状态：'+st+(r.pos?'（'+(r.pos.dir===1?"模拟多":"模拟空")+" "+r.pos.lots.toFixed(2)+"手 @"+fmt(r.pos.entry)+'）':'')+'<br>余额 '+fmt(r.bal)+' · 净值 '+fmt(eq)+' · 浮盈亏 <span class="'+(fl>=0?"pos":"neg")+'">'+(fl>=0?"+":"")+fmt(fl)+'</span> · 总盈亏 <span class="'+(pl>=0?"pos":"neg")+'">'+(pl>=0?"+":"")+fmt(pl)+'</span><br>已平 '+r.trades.length+'/30 笔 · 胜率 '+(simStats(r).win==null?'样本不足':simStats(r).win.toFixed(0)+'%')+' · PF '+(simStats(r).pf==null?'样本不足':(simStats(r).pf===Infinity?'∞':simStats(r).pf.toFixed(2)))+(r.trades.length<30?'（样本不足，未满30笔不判死）':'')+'</div>'; }).join("")):('暂无在跑策略 · 原因：智能体第 '+T.round+' 轮已通过 '+T.passed+' 条，优化/风控未完成或未通过，通过后自动丢进来跑');
   const spos=document.getElementById("sim-pos");
   if(spos){ const ps=runners.filter(r=>r.pos);
-    spos.innerHTML=ps.length?ps.map(r=>esc(sname(r.strat))+' <span class="'+(r.pos.dir===1?"pos":"neg")+'">'+(r.pos.dir===1?"模拟多":"模拟空")+' '+r.pos.lots.toFixed(2)+' 手</span> 开 '+fmt(r.pos.entry)+'<br>SL '+fmt(r.pos.sl)+' TP '+fmt(r.pos.tp)).join("<hr>"):'空仓 · 等待信号'; }
+    spos.innerHTML=ps.length?ps.map(r=>esc(sname(r.strat))+' <span class="'+(r.pos.dir===1?"pos":"neg")+'">'+(r.pos.dir===1?"模拟多":"模拟空")+' '+r.pos.lots.toFixed(2)+' 手</span> 开 '+fmt(r.pos.entry)+'<br>SL '+fmt(r.pos.sl)+' · '+(r.pos.basis||'策略止损')+'（距 '+Math.abs(r.pos.entry-r.pos.sl).toFixed(2)+' 点）TP '+fmt(r.pos.tp)+'（距 '+Math.abs(r.pos.tp-r.pos.entry).toFixed(2)+' 点）').join("<hr>"):'空仓 · 等待信号'; }
   const str=document.getElementById("sim-trades");
   if(str){ const tl=allTrades.slice(-8).reverse();
     str.innerHTML=tl.length?tl.map(x=>'<div>'+esc(x.name||"")+' '+(x.dir===1?"多":"空")+' '+x.lots.toFixed(2)+' 手 '+fmt(x.entry)+' → '+fmt(x.exit)+' <span class="'+(x.pnl>=0?"pos":"neg")+'">'+(x.pnl>=0?"+":"")+fmt(x.pnl)+'</span> '+esc(x.why)+'</div>').join(""):'暂无'; }
@@ -9799,7 +9843,7 @@ async function optimizeOne(base, card){
     for (const tf of okTfs){
       const d = TF_DATA[tf];
       const warm = Math.min(60, Math.max(10, Math.floor(d.split * 0.1)));
-      rows.push({ tf, is: backtest(d.bars, applyTheory(d.bars, signals(d.bars, base.type, pp), base.overlays), warm, d.split, RISK_BT, false) });
+      rows.push({ tf, is: backtest(d.bars, applyTheory(d.bars, signals(d.bars, base.type, pp), base.overlays), warm, d.split, RISK_BT, false, {type:base.type,p:pp,overlays:base.overlays}) });
     }
     const isAgg = aggResults(rows.map(r => ({ is:r.is })), "is");
     const sc = rows.reduce((a,r) => a + Math.max(-3, Math.min(3, isScore(r.is))), 0) / rows.length;
@@ -10058,7 +10102,7 @@ document.querySelectorAll("[data-vag]").forEach(b => b.addEventListener("click",
   else if (window.aiDrawCmd){ await window.aiDrawCmd(c); const m = document.getElementById("aiDrawMsg"); document.getElementById("v-aiMsg").textContent = m ? m.innerText : ""; }
 }));
 refreshModeUI();
-window.__simBridge={X:X,T:T,render:renderLive};
+window.__simBridge={X:X,T:T,render:renderLive,deploy:deploySim,open:runnerOpen,tick:runnersTick,stats:simStats};
 
 })();
 </script>
@@ -10096,7 +10140,7 @@ window.__simBridge={X:X,T:T,render:renderLive};
       var b=B(); if(!b||(b.X.runners&&b.X.runners.length)) return;
       var X=b.X;
       var d=JSON.parse(localStorage.getItem(KEY)||"null"); if(!d||!d.runners) return;
-      X.runners=d.runners.map(function(r){return {id:r.id,strat:{id:r.id,name:r.name,label:r.label||r.name,type:r.type,p:r.p||{},overlays:r.overlays||[]},bal:r.bal,pos:r.pos,trades:r.trades||[],peak:r.peak||r.bal,halted:!!r.halted,lastBar:0};});
+      var seen={}; X.runners=d.runners.filter(function(r){var k=(r.label||r.name)+"|"+(r.type||"")+"|"+((r.overlays||[]).slice().sort().join("+")); if(seen[k]) return false; seen[k]=1; return true;}).map(function(r){ if(r.pos){r.pos.lots=0.01;} return {id:r.id,strat:{id:r.id,name:r.name,label:r.label||r.name,type:r.type,p:r.p||{},overlays:r.overlays||[]},bal:r.bal,pos:r.pos,trades:r.trades||[],peak:r.peak||r.bal,halted:!!r.halted,lastBar:0};});
       X.trades=d.trades||[]; X.on=X.runners.length>0;
     }catch(e){}
   }
