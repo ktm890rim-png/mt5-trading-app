@@ -838,8 +838,8 @@ nav.bottom,.bottom-nav,[class*=bottom]{z-index:60}
   <div class="main">
     <div class="panel chart-panel">
       <div class="tf-row">
-        <button class="t sel" type="button" data-tf="1s">1秒</button>
-        <button class="t" type="button" data-tf="1">1分钟</button>
+        <button class="t" type="button" data-tf="1s">1秒</button>
+        <button class="t sel" type="button" data-tf="1">1分钟</button>
         <button class="t" type="button" data-tf="5">5分钟</button>
         <button class="t" type="button" data-tf="15">15分钟</button>
         <span class="legend"><span style="color:#F0B90B">EMA9</span><span style="color:#B07DFF">EMA21</span><span style="color:#2E7CF6">▲多单</span><span style="color:#F6465D">▼空单</span><span>悬停看成交明细</span><span>策略仍按1分钟算，1秒只看盘</span></span>
@@ -1629,7 +1629,7 @@ var USER_CONFIG = {
   mode: "LIVE",                   // 东京网关直连德普 MT5；只读免令牌，写接口带设置里填的令牌
   symbol: "XAUUSD.c",
   expectLogin: "442859",
-  gateway: { base: "https://vice-gore-marsh-courage.trycloudflare.com", token: "",
+  gateway: { base: "http://150.109.205.218", token: "",
     paths: { health:"/health", quotes:"/api/quotes", candles:"/api/candles", positions:"/api/positions",
              history:"/api/history", account:"/api/account", orders:"/api/orders",
              order:"/api/order", close:"/api/close", modify:"/api/modify" } },
@@ -1648,7 +1648,7 @@ var USER_CONFIG = {
 /* ---------- 状态 ---------- */
 var S = {
   mid: 0, bidPx: 0, askPx: 0, spread: 0, dayOpen: 0, quoteAt: 0, quoteRecvAt: 0, quoteTime: null, liveCandleAt: 0,
-  candles: [], secCandles: [], curSec: 0, curMin: 0, tickN: 0, tf: "1s", tab: "pos",
+  candles: [], secCandles: [], curSec: 0, curMin: 0, tickN: 0, tf: "1", tab: "pos",
   balance: null, account: null, positions: [], pending: [], history: [],
   lots: 0.01, kill: false, stratOn: false, newsOn: true, breakerOn: true,
   breakerTripped: false, consecLosses: 0, nextId: 1,
@@ -1700,6 +1700,30 @@ function gwFetch(path, opts){
     init = { method:method, headers:headers, body:opts.body, signal:ctrl.signal, cache:"no-store", credentials:"omit" };
   }
   var t0 = Date.now();
+  function attempt(url, unwrap){
+    var c2 = new AbortController(), to2 = setTimeout(function(){ c2.abort(); }, timeout);
+    var i2 = Object.assign({}, init, { signal:c2.signal });
+    return fetch(url, i2).then(function(r){ clearTimeout(to2); return r.text().then(function(txt){
+      var data=null; try{ data=txt?JSON.parse(txt):{}; }catch(e){ data={raw:txt}; }
+      if (unwrap && data && typeof data.contents==="string"){ try{ data=JSON.parse(data.contents); }catch(e){} }
+      if (!r.ok) throw new Error("网关 HTTP "+r.status+"："+((data&&(data.error||data.message))||txt.slice(0,100)));
+      if (data && data.ok===false) throw new Error(data.error||data.message||"网关拒绝了这个请求");
+      GW.latency=Date.now()-t0; return data;
+    });}).catch(function(e){ clearTimeout(to2); throw e; });
+  }
+  if (method==="GET"){
+    /* https 页面直连东京 http 会被浏览器拦混合内容，旧隧道已死(403)。
+       只读走 allorigins 桥读东京真实数据；写接口绝不走桥(令牌不外泄)。 */
+    var direct = gwBase()+path;
+    var bridged = "https://api.allorigins.win/get?url="+encodeURIComponent("http://150.109.205.218"+path);
+    var first = (location.protocol==="https:" && direct.indexOf("http://")===0)
+      ? attempt(bridged,true).catch(function(){ return attempt(bridged,true); })
+      : attempt(direct,false).catch(function(){ return attempt(bridged,true); });
+    return first.catch(function(e){
+      if (e.name==="AbortError") throw new Error("连接超时（"+Math.round(timeout/1000)+" 秒没响应）");
+      throw e;
+    });
+  }
   return fetch(gwBase()+path, init)
     .then(function(r){
       clearTimeout(to);
