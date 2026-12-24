@@ -1494,7 +1494,7 @@ nav.bottom,.bottom-nav,[class*=bottom]{z-index:60}
         <div class="kv"><span class="k">成交笔数</span><span id="sim-n">0</span></div>
         <div class="kv"><span class="k">胜率</span><span id="sim-win">--</span></div>
       </div>
-      <div class="p"><div class="h"><b>模拟盘在跑策略（通过→优化搭配→模拟）</b><span>单独记账</span></div><div id="sim-runners" class="dim" style="font-size:10.5px;line-height:1.7">暂无 · 等智能体回测通过后自动丢进来跑</div></div>
+      <div class="p"><div class="h"><b>模拟盘在跑策略（通过→模拟测试）</b><span>单独记账</span></div><div id="sim-runners" class="dim" style="font-size:10.5px;line-height:1.7">暂无 · 等智能体回测通过后自动丢进来跑</div></div>
       <div class="p"><div class="h"><b>模拟持仓</b><span>模拟盘</span></div><div id="sim-pos" class="dim" style="font-size:10.5px;line-height:1.6">空仓 · 等待信号</div></div>
     </div>
     <div class="col R">
@@ -7405,13 +7405,13 @@ function tvBridgeGrab(){
         if(p.open){ pool=pool.filter(function(s){return s.id!==entry.id;}); pool.push(entry); tvPoolSave(pool);
           try{ var _d=libDeadLoad().filter(function(id){return id!==entry.id;}); localStorage.setItem(LIB_DEAD_KEY,JSON.stringify(_d)); }catch(e){}
           if(!FULL_LIB.some(function(s){return s.id===entry.id;})) FULL_LIB.push(entry);
-          got++; log("✓ 入候选池自动进流水线："+p.title+"（回测通过→优化搭配→模拟盘；不通过淘汰删净）");
+          got++; log("✓ 入候选池自动进流水线："+p.title+"（回测通过→模拟测试盘；不通过淘汰删净）");
         }else{ named++; log("○ 闭源/付费只记名不入策略库："+p.title); }
       }).catch(function(e){ failed++; log("✗ 抓不到 "+url+"："+((e&&e.message)||e)); });
     });
   });
   chain.then(function(){
-    log("桥抓完：入池 "+got+" · 闭源记名 "+named+" · 失败 "+failed+"。入池的自动进智能体流水线：全周期回测→通过才优化搭配→模拟盘跑；不通过全部移除删净。");
+    log("桥抓完：入池 "+got+" · 闭源记名 "+named+" · 失败 "+failed+"。入池的自动进智能体流水线：全周期回测→通过直接进模拟盘测试（原参数）；不通过全部移除删净。");
     if(typeof renderFullLib==="function") renderFullLib();
   });
 }
@@ -7428,7 +7428,7 @@ document.addEventListener("click",function(ev){
 /* ===== TV社区持续抓取（2026-12-24 Sophia令不要断）=====
    双路不断：①后台定时抓 tv-pool.json，App每5分钟轮询合并新条目进候选池流水线；
    ②App内桥每15分钟自动抓TV社区列表页提取脚本链接，未见过的逐条桥抓入池（每轮≤5条防刷）。
-   只公开开源，闭源只记名；通过→优化搭配→模拟盘，不通过移除（流水线既有逻辑）。 */
+   只公开开源，闭源只记名；通过→模拟测试盘，不通过移除（流水线既有逻辑）。 */
 var TV_AUTO_KEY="tvAutoOnV1", TV_SEEN_KEY="tvAutoSeenV1";
 var tvAutoOn=true; try{ tvAutoOn=localStorage.getItem(TV_AUTO_KEY)!=="0"; }catch(e){}
 var tvAutoBusy=false, tvAutoLast="", tvAutoCount=0;
@@ -9629,14 +9629,36 @@ function deploySim(list){
   simDedup();
   (list||[]).forEach(c=>{ const k=simKey(c);
     let r=X.runners.find(x=>simKey(x.strat)===k);
-    if(r){ r.id=c.id; r.strat=c; simLog("["+sname(c)+"] 已在模拟盘跑，更新参数保留账本不新建（权益 "+fmt(runnerEq(r))+"，已平 "+r.trades.length+" 笔）","#3dff8f"); }
-    else { r={id:c.id,strat:c,bal:INIT_EQ,pos:null,trades:[],peak:INIT_EQ,halted:false,lastBar:0};
-      X.runners.push(r); simLog("["+sname(c)+"] 通过+优化搭配完成，丢进模拟盘自动跑（单独记账 "+fmt(INIT_EQ)+" 起步，0.01手，判死线已平30笔PF<1.0或回撤10%）","#3dff8f"); }
+    if(r){ if(!r.stage) r.stage="sim-test"; simLog("["+sname(c)+"] 已在模拟盘测试中，保留原参数与账本不新建（权益 "+fmt(runnerEq(r))+"，已平 "+r.trades.length+"/30 笔）","#3dff8f"); }
+    else { r={id:c.id,strat:c,bal:INIT_EQ,pos:null,trades:[],peak:INIT_EQ,halted:false,lastBar:0,stage:"sim-test"};
+      X.runners.push(r); simLog("["+sname(c)+"] 回测通过，原参数直接丢进模拟盘测试（单独记账 "+fmt(INIT_EQ)+" 起步，0.01手，跑满30笔判PF/回撤，测完再评估优化价值）","#3dff8f"); }
   });
   /* 在跑策略不因下一轮回测名单变化移出/强平：回测淘汰只影响候选池，判死只看模拟盘自身成绩 */
   X.on=X.runners.length>0; X.strat=(list&&list[0])||X.strat;
   renderLive();
 }
+function stageTxt(r){ return r.stage==="optimized"?"已优化 · 模拟中":r.stage==="opt-queue"?"有优化价值 · 优化队列中":r.stage==="optimizing"?"有优化价值 · 正在优化":"模拟测试中（原参数）"; }
+const optQueue=[]; let optRunning=false;
+function optStatus(){ think("opt", optRunning?("正在优化 "+(optQueue[0]?sname(optQueue[0].strat):"")+" · 队列 "+optQueue.length+" 条"):("优化队列 "+optQueue.length+" 条 · 等模拟测满30笔评估优化价值"), optQueue.length?"WORK":"HOLD"); }
+async function processOptQueue(){ if(optRunning) return; optRunning=true;
+  while(optQueue.length){ const r=optQueue[0]; if(!X.runners.includes(r)){ optQueue.shift(); continue; }
+    r.stage="optimizing"; optStatus(); renderLive();
+    const st0=simStats(r), pf0=st0.pf===Infinity?"∞":st0.pf.toFixed(2);
+    try{ let base=r.strat;
+      if(!base.tfResults||!base.oos){ base=await evalCand({id:base.id,label:base.label,src:base.src,type:base.type,p:base.p,overlays:base.overlays,libEntry:base.libEntry}); }
+      if(!base.pass){ r.stage="sim-test"; r.optChecked=true; simLog("["+sname(r.strat)+"] 模拟测完有优化价值（已平 "+st0.n+" 笔 PF "+pf0+"），但复核回测未通过，保留原参数继续模拟不优化","#f5d547"); }
+      else { const chosen=await optimizeOne(base,null);
+        if(chosen.pass){ const before=shortP(base), after=shortP(chosen);
+          r.strat=chosen; r.id=chosen.id; r.stage="optimized";
+          simLog("["+sname(chosen)+"] 优化完成回模拟继续跑（账本保留）：模拟成绩已平 "+st0.n+" 笔 PF "+pf0+"；参数 "+before+" → "+after+(chosen.overlays&&chosen.overlays.length?"；搭配 "+chosen.overlays.map(o=>THEORY[o].name).join("+"):"；无理论搭配"),"#3dff8f"); }
+        else { r.stage="sim-test"; r.optChecked=true; simLog("["+sname(r.strat)+"] 优化后未通过，保留原参数继续模拟（已平 "+st0.n+" 笔 PF "+pf0+"）","#f5d547"); } }
+    }catch(e){ r.stage="sim-test"; r.optChecked=true; simLog("["+sname(r.strat)+"] 优化出错保留原参数继续模拟："+(e&&e.message||e),"#ff4d6d"); }
+    optQueue.shift(); optStatus(); renderLive(); }
+  optRunning=false; optStatus(); }
+function simOptCheck(r){ if(r.stage&&r.stage!=="sim-test") return; if(r.optChecked) return;
+  const st=simStats(r); if(st.n>=30&&st.pf!=null&&st.pf>=1.0){ r.stage="opt-queue";
+    simLog("["+sname(r.strat)+"] 模拟测完：已平 "+st.n+" 笔，PF "+(st.pf===Infinity?"∞":st.pf.toFixed(2))+"≥1.0，有优化价值，进优化队列","#3dff8f");
+    optQueue.push(r); optStatus(); processOptQueue(); } }
 function simJudge(r,live){ const st=simStats(r), eq=runnerEq(r); const dd=r.peak>0?(r.peak-eq)/r.peak:0;
   const pfTxt=st.pf==null?"样本不足":(st.pf===Infinity?"∞":st.pf.toFixed(2));
   if(dd>=RISK.dd){ if(r.pos) runnerClose(r,live,"回撤熔断判死"); simLog("["+sname(r.strat)+"] 模拟盘判死移出：回撤 "+(dd*100).toFixed(1)+"%≥10%，已平 "+st.n+" 笔，PF "+pfTxt,"#ff4d6d"); return true; }
@@ -9660,7 +9682,7 @@ function runnersTick(live){
       }
     }
     const eq=runnerEq(r); r.peak=Math.max(r.peak,eq);
-    if(simJudge(r,live)){ X.runners.splice(X.runners.indexOf(r),1); X.on=X.runners.length>0; }
+    if(simJudge(r,live)){ X.runners.splice(X.runners.indexOf(r),1); X.on=X.runners.length>0; } else simOptCheck(r);
   });
 }
 
@@ -9725,7 +9747,7 @@ function renderLive(){
   const sr=document.getElementById("sim-runners");
   if(sr) sr.innerHTML=runners.length?('<div style="font-size:12px;margin-bottom:4px"><b>共 '+runners.length+' 条策略在跑</b></div>'+runners.map((r,i)=>{ const eq=runnerEq(r),pl=eq-INIT_EQ,fl=eq-r.bal;
     const st=r.halted?"已熔断停跑":(r.pos?"持仓中":"在跑 · 等待信号");
-    return '<div style="border-top:1px solid rgba(255,255,255,.08);padding:5px 0"><b>'+(i+1)+'. '+esc(sname(r.strat))+'</b>'+(r.strat.overlays&&r.strat.overlays.length?' +'+r.strat.overlays.map(o=>THEORY[o].name).join("+"):'')+'<br>状态：'+st+(r.pos?'（'+(r.pos.dir===1?"模拟多":"模拟空")+" "+r.pos.lots.toFixed(2)+"手 @"+fmt(r.pos.entry)+'）':'')+'<br>余额 '+fmt(r.bal)+' · 净值 '+fmt(eq)+' · 浮盈亏 <span class="'+(fl>=0?"pos":"neg")+'">'+(fl>=0?"+":"")+fmt(fl)+'</span> · 总盈亏 <span class="'+(pl>=0?"pos":"neg")+'">'+(pl>=0?"+":"")+fmt(pl)+'</span><br>已平 '+r.trades.length+'/30 笔 · 胜率 '+(simStats(r).win==null?'样本不足':simStats(r).win.toFixed(0)+'%')+' · PF '+(simStats(r).pf==null?'样本不足':(simStats(r).pf===Infinity?'∞':simStats(r).pf.toFixed(2)))+(r.trades.length<30?'（样本不足，未满30笔不判死）':'')+'</div>'; }).join("")):('暂无在跑策略 · 原因：智能体第 '+T.round+' 轮已通过 '+T.passed+' 条，优化/风控未完成或未通过，通过后自动丢进来跑');
+    return '<div style="border-top:1px solid rgba(255,255,255,.08);padding:5px 0"><b>'+(i+1)+'. '+esc(sname(r.strat))+'</b> · '+stageTxt(r)+' · 已平 '+r.trades.length+'/30 笔'+(r.strat.overlays&&r.strat.overlays.length?' +'+r.strat.overlays.map(o=>THEORY[o].name).join("+"):'')+'<br>状态：'+st+(r.pos?'（'+(r.pos.dir===1?"模拟多":"模拟空")+" "+r.pos.lots.toFixed(2)+"手 @"+fmt(r.pos.entry)+'）':'')+'<br>余额 '+fmt(r.bal)+' · 净值 '+fmt(eq)+' · 浮盈亏 <span class="'+(fl>=0?"pos":"neg")+'">'+(fl>=0?"+":"")+fmt(fl)+'</span> · 总盈亏 <span class="'+(pl>=0?"pos":"neg")+'">'+(pl>=0?"+":"")+fmt(pl)+'</span><br>已平 '+r.trades.length+'/30 笔 · 胜率 '+(simStats(r).win==null?'样本不足':simStats(r).win.toFixed(0)+'%')+' · PF '+(simStats(r).pf==null?'样本不足':(simStats(r).pf===Infinity?'∞':simStats(r).pf.toFixed(2)))+(r.trades.length<30?'（样本不足，未满30笔不判死）':'')+'</div>'; }).join("")):('暂无在跑策略 · 原因：智能体第 '+T.round+' 轮已通过 '+T.passed+' 条，回测未通过或未完成，通过后原参数自动丢进来模拟测试');
   const spos=document.getElementById("sim-pos");
   if(spos){ const ps=runners.filter(r=>r.pos);
     spos.innerHTML=ps.length?ps.map(r=>esc(sname(r.strat))+' <span class="'+(r.pos.dir===1?"pos":"neg")+'">'+(r.pos.dir===1?"模拟多":"模拟空")+' '+r.pos.lots.toFixed(2)+' 手</span> 开 '+fmt(r.pos.entry)+'<br>SL '+fmt(r.pos.sl)+' · '+(r.pos.basis||'策略止损')+'（距 '+Math.abs(r.pos.entry-r.pos.sl).toFixed(2)+' 点）TP '+fmt(r.pos.tp)+'（距 '+Math.abs(r.pos.tp-r.pos.entry).toFixed(2)+' 点）').join("<hr>"):'空仓 · 等待信号'; }
@@ -9755,9 +9777,9 @@ async function carryPhase(){
   T.round++; updCounts(); void 0;
   AGENTS.forEach(a => active(a.id, a.id === "carry"));
   $("v-flowState").textContent = "第 " + T.round + " 轮 · 搬运中";
-  think("carry", "出发把策略库全部搬出去全周期回测优化，行的回库不行丢出", "WORK");
+  think("carry", "出发把策略库全部搬出去全周期回测，行的进模拟测试不行丢出", "WORK");
   const poolSrc = (typeof FULL_LIB !== "undefined" ? FULL_LIB.filter(function(e){return !e.passed;}) : []); /* 已通过回库的不再重测删掉，新条目全部弄出去测 */
-  log("carry", "第 " + T.round + " 轮：策略库全部 " + poolSrc.length + " 条搬出全周期回测优化（模式解析近似非原Pine执行），通过回库标候选、淘汰移出判死不留", "#4de1ff");
+  log("carry", "第 " + T.round + " 轮：策略库全部 " + poolSrc.length + " 条搬出全周期回测（模式解析近似非原Pine执行），通过回库标候选、淘汰移出判死不留", "#4de1ff");
   const batch = poolSrc.map((s, i) => {
     const t = (s.ptype && TYPES[s.ptype]) ? s.ptype : (typeof poolMapType === "function" ? poolMapType(s.name+" "+(s.logic||"")) : "ema");
     let h = 2166136261; const key = String(s.id) + "#" + T.round;
@@ -9821,14 +9843,17 @@ async function btPhase(){
   T.best = survivors[0] || T.pool.slice().sort((a, b) => b.score - a.score)[0];
   renderTfBox(T.best);
   log("bt", "全周期检验完成：" + pass + " 个通过， " + rej + " 个淘汰。最佳：" + sname(T.best) + "（" + tfSummary(T.best) + "）", "#c084fc");
-  think("bt", "完成： " + pass + " 通过 / " + rej + " 淘汰，通过的全部交给优化搭配", "DONE");
+  think("bt", "完成： " + pass + " 通过 / " + rej + " 淘汰，通过的原参数直接进模拟盘测试", "DONE");
+  think("opt", "优化队列待命 · 等模拟测满30笔评估优化价值", "HOLD");
+  deploySim(survivors); T.simList=survivors.slice();
+  if(survivors.length){ active("exec", true); AGS.exec.pill="RUN"; think("exec", "模拟盘测试中 " + X.runners.length + " 个策略（原参数），真实价/K线驱动"); }
   /* 不通过全部移除删净：再扫一遍确保不在策略库 */
   if(typeof FULL_LIB!=="undefined"){ const keepIds=new Set(survivors.map(c=>c.id));
     T.pool.forEach(c=>{ if(!keepIds.has(c.id)){ const ix=FULL_LIB.findIndex(e=>e.id===c.id); if(ix>=0) FULL_LIB.splice(ix,1);
       if(typeof libDeadAdd==="function") libDeadAdd(c.id);
       try{ tvPoolSave(tvPoolLoad().filter(x=>x.id!==c.id)); }catch(err){} } });
     if(typeof renderFullLib==="function") renderFullLib(); }
-  log("bt", "不通过的 " + rej + " 条已全部移除策略库删净；通过的 " + pass + " 条丢去优化+理论搭配，最后丢模拟盘跑", "#c084fc");
+  log("bt", "不通过的 " + rej + " 条已全部移除策略库删净；通过的 " + pass + " 条已原参数直接丢进模拟盘测试，跑满30笔判PF/回撤；优化队列待命 · 等模拟测满30笔评估优化价值", "#c084fc");
   const best = mkCard(T.best); best.el.classList.add("best"); const b = sidePos(1, 1); moveCard(best, b.x, b.y);
   T.bestCard = best;
   await sleep(500);
@@ -9948,7 +9973,7 @@ async function handoff(ok){
   $("v-flowState").textContent = "第 " + T.round + " 轮 · 模拟盘运行中（" + X.runners.length + " 个）";
 }
 async function runLoop(){
-  log("系统", "实盘启动：Agent 自动搬运策略 → 全周期真实K线回测（M1/M5/M15/M45/H1/H4/D1）→ 全周期优化 → 风控 → 实盘监控（模拟盘单独页）。", "#f5d547");
+  log("系统", "实盘启动：Agent 自动搬运策略 → 全周期真实K线回测（M1/M5/M15/M45/H1/H4/D1）→ 通过原参数进模拟盘测试跑满30笔判PF/回撤（测完评估优化价值）。", "#f5d547");
   renderTfBox(null);
   try { await loadTfData(); renderTfBox(null);
     log("系统", "全周期K线已载入：" + TF_ORDER.map(tf => TF_DATA[tf].ok ? (tf + " " + TF_DATA[tf].n + "根/" + TF_DATA[tf].source) : (tf + " " + TF_DATA[tf].note)).join(" · "), "#f5d547");
@@ -9957,10 +9982,9 @@ async function runLoop(){
   renderLive();
   while (true){
     await carryPhase();
-    await btPhase();
-    await optPhase();
-    const ok = await riskPhase();
-    await handoff(ok);
+    await btPhase(); /* 通过原参数直接进模拟测试；测完评估优化价值（用户2026-12-24令），优化走测完后的后台队列 */
+    think("opt", "优化队列 "+optQueue.length+" 条 · 等模拟测满30笔评估优化价值", optQueue.length?"WORK":"HOLD");
+    $("v-flowState").textContent = "第 " + T.round + " 轮 · 模拟测试中（" + X.runners.length + " 个）";
     // 执行一段时间，同时搬运 Agent 继续在后台找下一轮候选
     const startTrades = X.trades.length, startI = X.i, eqStart = xEq();
     let elapsed = 0;
@@ -9974,7 +9998,7 @@ async function runLoop(){
     active("carry", false);
     const dEq = xEq() - eqStart;
     if (X.halted) log("risk", "执行中触发回撤熔断，Agent 重新去搬运和检验策略", "#ff4d6d");
-    else log("exec", "本轮模拟盘小结：" + X.runners.length + " 个策略在跑，" + (X.trades.length - startTrades) + " 笔成交。Agent 开始下一轮：桥抓/策略库→回测→通过优化搭配→模拟盘，不通过删净", "#3dff8f");
+    else log("exec", "本轮模拟盘小结：" + X.runners.length + " 个策略在跑，" + (X.trades.length - startTrades) + " 笔成交。Agent 开始下一轮：桥抓/策略库→回测→通过进模拟测试，不通过删净；测完评估优化价值", "#3dff8f");
     think("exec", "继续执行，等待是否更换策略", "RUN");
   }
 }
@@ -10102,7 +10126,7 @@ document.querySelectorAll("[data-vag]").forEach(b => b.addEventListener("click",
   else if (window.aiDrawCmd){ await window.aiDrawCmd(c); const m = document.getElementById("aiDrawMsg"); document.getElementById("v-aiMsg").textContent = m ? m.innerText : ""; }
 }));
 refreshModeUI();
-window.__simBridge={X:X,T:T,render:renderLive,deploy:deploySim,open:runnerOpen,tick:runnersTick,stats:simStats};
+window.__simBridge={X:X,T:T,render:renderLive,deploy:deploySim,open:runnerOpen,tick:runnersTick,stats:simStats,optQueue:optQueue,optCheck:simOptCheck,stageTxt:stageTxt};
 
 })();
 </script>
@@ -10131,7 +10155,7 @@ window.__simBridge={X:X,T:T,render:renderLive,deploy:deploySim,open:runnerOpen,t
     try{
       var b=B(); if(!b||!b.X.runners||!b.X.runners.length) return;
       var X=b.X;
-      var data=X.runners.map(function(r){return {id:r.id,name:(r.strat&&(r.strat.label||r.strat.name))||r.id,label:r.strat&&r.strat.label,type:r.strat&&r.strat.type,p:r.strat&&r.strat.p,bal:r.bal,pos:r.pos,trades:r.trades.slice(-50),peak:r.peak,halted:r.halted,overlays:(r.strat&&r.strat.overlays)||[]};});
+      var data=X.runners.map(function(r){return {id:r.id,name:(r.strat&&(r.strat.label||r.strat.name))||r.id,label:r.strat&&r.strat.label,type:r.strat&&r.strat.type,p:r.strat&&r.strat.p,bal:r.bal,pos:r.pos,trades:r.trades.slice(-50),peak:r.peak,halted:r.halted,stage:r.stage||'sim-test',overlays:(r.strat&&r.strat.overlays)||[]};});
       localStorage.setItem(KEY,JSON.stringify({t:Date.now(),runners:data,trades:(X.trades||[]).slice(-50)}));
     }catch(e){}
   }
@@ -10140,11 +10164,11 @@ window.__simBridge={X:X,T:T,render:renderLive,deploy:deploySim,open:runnerOpen,t
       var b=B(); if(!b||(b.X.runners&&b.X.runners.length)) return;
       var X=b.X;
       var d=JSON.parse(localStorage.getItem(KEY)||"null"); if(!d||!d.runners) return;
-      var seen={}; X.runners=d.runners.filter(function(r){var k=(r.label||r.name)+"|"+(r.type||"")+"|"+((r.overlays||[]).slice().sort().join("+")); if(seen[k]) return false; seen[k]=1; return true;}).map(function(r){ if(r.pos){r.pos.lots=0.01;} return {id:r.id,strat:{id:r.id,name:r.name,label:r.label||r.name,type:r.type,p:r.p||{},overlays:r.overlays||[]},bal:r.bal,pos:r.pos,trades:r.trades||[],peak:r.peak||r.bal,halted:!!r.halted,lastBar:0};});
+      var seen={}; X.runners=d.runners.filter(function(r){var k=(r.label||r.name)+"|"+(r.type||"")+"|"+((r.overlays||[]).slice().sort().join("+")); if(seen[k]) return false; seen[k]=1; return true;}).map(function(r){ if(r.pos){r.pos.lots=0.01;} return {id:r.id,strat:{id:r.id,name:r.name,label:r.label||r.name,type:r.type,p:r.p||{},overlays:r.overlays||[]},bal:r.bal,pos:r.pos,trades:r.trades||[],peak:r.peak||r.bal,halted:!!r.halted,stage:r.stage||'sim-test',lastBar:0};});
       X.trades=d.trades||[]; X.on=X.runners.length>0;
     }catch(e){}
   }
-  function note(){ var el=document.getElementById("sim-ledger-note"); if(!el) return; var n=(window.__simBridge&&window.__simBridge.X.runners)?window.__simBridge.X.runners.length:0; el.textContent="模拟账本保存在当前网址（"+location.host+"）的浏览器里，与其他网址的账本不互通；当前域账本："+(n?n+" 个策略在跑，刷新后自动恢复":"暂无在跑策略，等智能体通过→优化→风控后自动丢进来"); }
+  function note(){ var el=document.getElementById("sim-ledger-note"); if(!el) return; var n=(window.__simBridge&&window.__simBridge.X.runners)?window.__simBridge.X.runners.length:0; el.textContent="模拟账本保存在当前网址（"+location.host+"）的浏览器里，与其他网址的账本不互通；当前域账本："+(n?n+" 个策略在跑，刷新后自动恢复":"暂无在跑策略，等智能体回测通过后自动丢进来模拟测试"); }
   function tick(){ restore(); save(); note(); if(window.__simBridge){ try{window.__simBridge.render();}catch(e){} } }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",tick); else tick();
   setInterval(tick,3000);
