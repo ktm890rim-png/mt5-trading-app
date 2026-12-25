@@ -7331,7 +7331,7 @@ var TV_BRIDGES=[
 ];
 var TV_POOL_KEY="tvBridgePoolV1";
 function tvPoolLoad(){ try{ var a=JSON.parse(localStorage.getItem(TV_POOL_KEY)||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
-function tvPoolSave(a){ try{ localStorage.setItem(TV_POOL_KEY,JSON.stringify(a.slice(-500))); }catch(e){} }
+function tvPoolSave(a){ try{ localStorage.setItem(TV_POOL_KEY,JSON.stringify(a.slice(-5000))); }catch(e){} }
 function poolMapType(name){ var n=String(name||"").toLowerCase();
   if(n.indexOf("macd")>=0) return "macd";
   if(/mean reversion|z-score|grid|dca|reversion/.test(n)) return "bbmr";
