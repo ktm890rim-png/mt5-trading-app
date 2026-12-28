@@ -1158,7 +1158,7 @@ nav.bottom,.bottom-nav,[class*=bottom]{z-index:60}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn" type="button" id="tvAutoToggle">暂停持续抓取</button><button class="btn" type="button" id="tvAutoNow">立即抓一轮</button></div>
     <pre id="tvBridgeLog" class="hint" style="white-space:pre-wrap;margin-top:8px"></pre>
   </div>
-  <div class="hint" style="margin-bottom:10px">全部策略库：原48条 + 预抓候选池167（TV公开开源31含已入队8 + quants136，去重后新增159）+ 桥抓入池。候选池条目由智能体自动用币安PAXGUSDT全周期 M1/M5/M15/M45/H1/H4/D1 回测优化（黄金代币与德普约差15美元），模式解析非原Pine执行，只候选不上实盘。回测数字是历史口径，不代表未来收益。点卡片看详情。</div>
+  <div class="hint" style="margin-bottom:10px">全部策略库：原48条 + 预抓候选池167（TV公开开源31含已入队8 + quants136，去重后新增159）+ 桥抓入池。候选池条目由智能体自动用现货黄金XAUUSD全周期 M1/M5/M15/M45/H1/H4/D1 回测优化（Bitget现货金，与德普XAUUSD.c同刻价差约0.01-0.04美元，非代币），模式解析非原Pine执行，只候选不上实盘。回测数字是历史口径，不代表未来收益。点卡片看详情。</div>
   <div id="fullLib" style="display:grid;gap:10px"></div>
 
   <div class="set-card">
@@ -1420,7 +1420,7 @@ nav.bottom,.bottom-nav,[class*=bottom]{z-index:60}
     <span class="badge sim">实盘 · 东京网关</span>
     <span class="dim" id="v-clock" style="font-size:10px">运行 00:00</span>
   </div>
-  <div class="banner" id="v-banner"><b>实盘/网关：</b>主图、价格、账户、持仓、成交全是东京网关真实数据（德普 442859）；连不上直接报错。智能体回测统一用币安 PAXGUSDT K线（黄金代币，与德普 XAUUSD.c 约差15美元，不是德普价）M1/M5/M15/M45/H1/H4/D1 同源，数据不足的周期明示且不计入判定。模拟盘单独在底部「模拟盘」页。</div>
+  <div class="banner" id="v-banner"><b>实盘/网关：</b>主图、价格、账户、持仓、成交全是东京网关真实数据（德普 442859）；连不上直接报错。智能体回测统一用现货黄金 XAUUSD K线（Bitget现货金，与德普 XAUUSD.c 同刻价差约0.01-0.04美元，不是代币）M1/M5/M15/M45/H1/H4/D1 同源，数据不足的周期明示且不计入判定。模拟盘单独在底部「模拟盘」页。</div>
 
   <div class="grid">
     <div class="stage" id="v-stage">
@@ -1440,7 +1440,7 @@ nav.bottom,.bottom-nav,[class*=bottom]{z-index:60}
         <div class="kv"><span class="k">全周期样本外中位</span><span id="v-stOOS">--</span></div>
         <div class="kv"><span class="k">最大回撤</span><span id="v-stDD">--</span></div>
       </div>
-      <div class="p"><div class="h"><b>全周期回测</b><span>M1→D1</span></div><div id="v-tfBox" class="dim" style="font-size:10.5px;line-height:1.7">币安 PAXGUSDT K线载入中…</div></div>
+      <div class="p"><div class="h"><b>全周期回测</b><span>M1→D1</span></div><div id="v-tfBox" class="dim" style="font-size:10.5px;line-height:1.7">现货黄金 XAUUSD K线载入中…</div></div>
       <div class="p"><div class="h"><b>策略搬运统计</b><span>累计</span></div>
         <div class="kv"><span class="k">已搬运候选</span><span id="v-nCarry">0</span></div>
         <div class="kv"><span class="k">通过检验</span><span class="pos" id="v-nPass">0</span></div>
@@ -1475,7 +1475,7 @@ nav.bottom,.bottom-nav,[class*=bottom]{z-index:60}
 
     <div class="p LOG"><div class="h"><b>AGENT LOG · 每个智能体的思考和决定</b><span class="live"><i></i>实时</span></div><div class="log" id="v-log"></div></div>
   </div>
-  <div class="strip"><span><b>流程</b> TV桥抓/策略库搬运 → 币安PAXGUSDT全周期回测 → 通过的逐个优化+理论搭配 → 风控 → 丢模拟盘自动跑（单独记账）；不通过全部移除删净 → 循环；数据不足周期不计入判定</span><span><b>成本</b> 点差 0.30 · 手续费 3.5/手/边</span><span><b>风控</b> 止损 1.5×ATR · 止盈 3×ATR · 回撤熔断 10%</span><span><b>说明</b> 本地规则智能体，未连接大模型</span></div>
+  <div class="strip"><span><b>流程</b> TV桥抓/策略库搬运 → 现货黄金全周期回测 → 通过的逐个优化+理论搭配 → 风控 → 丢模拟盘自动跑（单独记账）；不通过全部移除删净 → 循环；数据不足周期不计入判定</span><span><b>成本</b> 点差 0.30 · 手续费 3.5/手/边</span><span><b>风控</b> 止损 1.5×ATR · 止盈 3×ATR · 回撤熔断 10%</span><span><b>说明</b> 本地规则智能体，未连接大模型</span></div>
 </div>
 <canvas id="v-chartAgent" style="position:absolute;pointer-events:none;z-index:6"></canvas>
 </main>
@@ -4523,8 +4523,8 @@ function decodeM15(){
   return bars;
 }
 var _m15=null;
-var LAZY_META={M1:{file:"data-paxg-m1.json.gz",start:"2026-10-28 00:00",end:"2026-12-26 23:59",count:86400},
-  M5:{file:"data-paxg-m5.json.gz",start:"2026-08-29 00:00",end:"2026-12-26 23:55",count:34560}};
+var LAZY_META={M1:{file:"data-spot-m1.json.gz",start:"2026-09-28 20:52",end:"2026-12-28 00:09",count:86400},
+  M5:{file:"data-spot-m5.json.gz",start:"2026-08-14 19:15",end:"2026-12-28 00:05",count:25853}};
 var _lazyBars={}, _lazyLoading={};
 function decodeCompact(meta,a){
   var bars=[], t=meta.startMin;
@@ -4537,7 +4537,7 @@ function loadBars(tf){
   if(_lazyLoading[tf]) return _lazyLoading[tf];
   var meta=LAZY_META[tf];
   _lazyLoading[tf]=fetch(meta.file).then(function(r){
-    if(!r.ok) throw new Error("数据包 "+meta.file+" 没加载到（HTTP "+r.status+"）。东京直连版不伺服数据包，币安 PAXGUSDT M1/M5 优化器请去网址版用。");
+    if(!r.ok) throw new Error("数据包 "+meta.file+" 没加载到（HTTP "+r.status+"）。东京直连版不伺服数据包，现货黄金 M1/M5 优化器请去网址版用。");
     if(typeof DecompressionStream==="undefined") throw new Error("浏览器不支持 DecompressionStream，无法解压 "+tf+" 数据包，请换新版浏览器或用 M15/H1。");
     var stream=r.body.pipeThrough(new DecompressionStream("gzip"));
     return new Response(stream).text();
@@ -7216,8 +7216,8 @@ function renderLib(){
 }
 function initUI(){
   if(!$("optCode")) return;
-  $("optDataInfo").textContent="历史数据：币安 PAXGUSDT（黄金代币，与德普 XAUUSD.c 约差15美元，不是德普价）M1 "+LAZY_META.M1.count+" 根（"+LAZY_META.M1.start+" 至 "+LAZY_META.M1.end+" UTC）、M5 "+LAZY_META.M5.count+" 根（"+LAZY_META.M5.start+" 至 "+LAZY_META.M5.end+" UTC）选周期时才懒加载数据包；"
-    +"M15/H1 优化器仍为内嵌旧样本 "+OPT_DATA_META.count+" 根（"+OPT_DATA_META.start+" 至 "+OPT_DATA_META.end+" UTC），TV策略全周期回测统一走币安 PAXGUSDT 数据包。"
+  $("optDataInfo").textContent="历史数据：现货黄金 XAUUSD（Bitget现货金，与德普 XAUUSD.c 同刻价差约0.01-0.04美元，不是代币）M1 "+LAZY_META.M1.count+" 根（"+LAZY_META.M1.start+" 至 "+LAZY_META.M1.end+" UTC）、M5 "+LAZY_META.M5.count+" 根（"+LAZY_META.M5.start+" 至 "+LAZY_META.M5.end+" UTC）选周期时才懒加载数据包；"
+    +"M15/H1 优化器仍为内嵌旧样本 "+OPT_DATA_META.count+" 根（"+OPT_DATA_META.start+" 至 "+OPT_DATA_META.end+" UTC），TV策略全周期回测统一走现货黄金数据包。"
     +"数据不是实时行情，volume=0。回测是纸面模拟，不下单、不碰实盘。";
   $("optExEma").onclick=function(){ $("optCode").value=EXAMPLES.ema.code; $("optName").value=EXAMPLES.ema.name; populateSignalSelects(); };
   $("optExRsi").onclick=function(){ $("optCode").value=EXAMPLES.rsi.code; $("optName").value=EXAMPLES.rsi.name; populateSignalSelects(); };
@@ -8943,7 +8943,7 @@ function scoreOf(is, oos){
 }
 function isScore(is){ let s = is.ret / Math.max(is.mdd, 0.02); if (is.trades < 15) s -= 2; return s; }
 
-/* 全周期回测统一数据源：币安 PAXGUSDT（黄金代币，与德普 XAUUSD.c 约差15美元，不得冒充德普价）数据包 M1/M5/M15/M45/H1/H4/D1 同源同品种；M45 由同源15m重采样。载入失败明示数据不足，不拿内嵌/旧数据顶替。
+/* 全周期回测统一数据源：现货黄金 XAUUSD（Bitget CFD现货金，与德普 XAUUSD.c 同刻价差约0.01-0.04美元，不得冒充德普价）数据包 M1/M5/M15/M45/H1/H4/D1 同源同品种；M45 由同源15m重采样。载入失败明示数据不足，不拿内嵌/旧数据顶替。
    每周期独立 70/30 样本内/外；少于 300 根判数据不足、不计入判定，绝不用别的周期冒充。 */
 let MKT = (function(){ var a=OPT_DATA_M15, bars=[], tt=OPT_DATA_META.startMin, day=-1, lastDay="";
   for (var i=0;i<a.length;i+=5){ tt+=a[i]; var d=new Date(tt*60000), dk=d.getUTCFullYear()+"-"+d.getUTCMonth()+"-"+d.getUTCDate();
@@ -8990,19 +8990,19 @@ async function fetchPack(file){
     bars.push({ t:tt*60000, o:a[i+1], h:a[i+2], l:a[i+3], c:a[i+4], day }); }
   return bars;
 }
-const PAXG_SRC = "币安PAXGUSDT";
+const PAXG_SRC = "现货黄金XAUUSD";
 async function loadTfData(){
   if (TF_DATA) return TF_DATA;
   if (TF_LOADING) return TF_LOADING;
   TF_LOADING = (async () => {
-    const packs = [["M1","data-paxg-m1.json.gz",PAXG_SRC+"·1m直采60天"],["M5","data-paxg-m5.json.gz",PAXG_SRC+"·5m直采120天"],
-      ["M15","data-paxg-m15.json.gz",PAXG_SRC+"·15m直采180天"],["M45","data-paxg-m45.json.gz",PAXG_SRC+"·15m重采样45m·365天"],
-      ["H1","data-paxg-h1.json.gz",PAXG_SRC+"·1h直采365天"],["H4","data-paxg-h4.json.gz",PAXG_SRC+"·4h直采730天"],
-      ["D1","data-paxg-d1.json.gz",PAXG_SRC+"·1d直采1095天"]];
+    const packs = [["M1","data-spot-m1.json.gz",PAXG_SRC+"·1m直采60天"],["M5","data-spot-m5.json.gz",PAXG_SRC+"·5m直采120天"],
+      ["M15","data-spot-m15.json.gz",PAXG_SRC+"·15m直采180天"],["M45","data-spot-m45.json.gz",PAXG_SRC+"·15m重采样45m·365天"],
+      ["H1","data-spot-h1.json.gz",PAXG_SRC+"·1h直采365天"],["H4","data-spot-h4.json.gz",PAXG_SRC+"·4h直采730天"],
+      ["D1","data-spot-d1.json.gz",PAXG_SRC+"·1d直采1095天"]];
     const data = {};
     await Promise.all(packs.map(async ([tf, file, source]) => {
       try { const b = await fetchPack(file); data[tf] = mkTf(tf, b, source); }
-      catch (e) { data[tf] = { tf, bars:[], n:0, split:0, source, ok:false, note:"数据不足："+tf+" 币安PAXGUSDT数据包没载入（" + e.message + "），不计入判定，不拿旧数据顶替" }; }
+      catch (e) { data[tf] = { tf, bars:[], n:0, split:0, source, ok:false, note:"数据不足："+tf+" 现货黄金数据包没载入（" + e.message + "），不计入判定，不拿旧数据顶替" }; }
     }));
     TF_DATA = data; return data;
   })();
@@ -9561,7 +9561,7 @@ const T = { round: 0, carried: 0, passed: 0, rejected: 0, pool: [], best: null, 
 function updCounts(){ $("v-nCarry").textContent = T.carried; $("v-nPass").textContent = T.passed; $("v-nRej").textContent = T.rejected; $("v-mPass").style.width = (T.carried ? T.passed / T.carried * 100 : 0) + "%"; }
 function renderTfBox(c){
   const el = $("v-tfBox"); if (!el) return;
-  if (!TF_DATA){ el.textContent = "币安 PAXGUSDT 全周期K线载入中（M1/M5/M15/M45/H1/H4/D1 同源数据包）…"; return; }
+  if (!TF_DATA){ el.textContent = "现货黄金 XAUUSD 全周期K线载入中（M1/M5/M15/M45/H1/H4/D1 同源数据包）…"; return; }
   el.innerHTML = TF_ORDER.map(tf => {
     const d = TF_DATA[tf];
     const r = c && c.tfResults ? c.tfResults.filter(x => x.tf === tf)[0] : null;
@@ -9813,7 +9813,7 @@ async function carryPhase(){
   $("v-flowState").textContent = "第 " + T.round + " 轮 · 搬运中";
   think("carry", "出发把策略库全部搬出去全周期回测，行的进模拟测试不行丢出", "WORK");
   const _paxgTested = (() => { try { return JSON.parse(localStorage.getItem("paxgTestedV1") || "{}"); } catch(e){ return {}; } })();
-  const poolSrc = (typeof FULL_LIB !== "undefined" ? FULL_LIB.filter(function(e){return !e.passed && !_paxgTested[e.id];}) : []); /* 币安PAXG预跑已测的不再重复搬测；新条目全部弄出去测 */
+  const poolSrc = (typeof FULL_LIB !== "undefined" ? FULL_LIB.filter(function(e){return !e.passed && !_paxgTested[e.id];}) : []); /* 现货黄金预跑已测的不再重复搬测；新条目全部弄出去测 */
   log("carry", "第 " + T.round + " 轮：策略库全部 " + poolSrc.length + " 条搬出全周期回测（模式解析近似非原Pine执行），通过回库标候选、淘汰移出判死不留", "#4de1ff");
   const batch = poolSrc.map((s, i) => {
     const t = (s.ptype && TYPES[s.ptype]) ? s.ptype : (typeof poolMapType === "function" ? poolMapType(s.name+" "+(s.logic||"")) : "ema");
@@ -10008,7 +10008,7 @@ async function handoff(ok){
   $("v-flowState").textContent = "第 " + T.round + " 轮 · 模拟盘运行中（" + X.runners.length + " 个）";
 }
 async function runLoop(){
-  log("系统", "启动：Agent 自动搬运策略 → 币安PAXGUSDT全周期回测（M1/M5/M15/M45/H1/H4/D1 同源，黄金代币与德普约差15美元）→ 通过原参数进模拟盘测试跑满30笔判PF/回撤（测完评估优化价值）。不下真单。", "#f5d547");
+  log("系统", "启动：Agent 自动搬运策略 → 现货黄金全周期回测（M1/M5/M15/M45/H1/H4/D1 同源，黄金代币与德普约差15美元）→ 通过原参数进模拟盘测试跑满30笔判PF/回撤（测完评估优化价值）。不下真单。", "#f5d547");
   renderTfBox(null);
   try { await loadTfData(); renderTfBox(null);
     log("系统", "币安PAXGUSDT全周期K线已载入：" + TF_ORDER.map(tf => TF_DATA[tf].ok ? (tf + " " + TF_DATA[tf].n + "根/" + TF_DATA[tf].source) : (tf + " " + TF_DATA[tf].note)).join(" · "), "#f5d547");
@@ -10048,12 +10048,12 @@ layoutStage();
 requestAnimationFrame(drawStage);
 renderLive();
 try{ restorePassedSim(); }catch(e){}
-/* 币安PAXGUSDT统一回测预跑结果（服务端同引擎全量跑 tv-pool，结果文件可复核）：
+/* 现货黄金统一回测预跑结果（服务端同引擎全量跑 tv-pool，结果文件可复核）：
    通过者原参数 deploySim 进模拟盘单独记账；已测条目记入 localStorage，carryPhase 不再重复搬测同一批。 */
 window.__paxgResults = null;
 async function loadPaxgResults(){
   try{
-    const r = await fetch("tv-paxg-results.json?v=20261227");
+    const r = await fetch("tv-spot-results.json?v=20261228");
     if(!r.ok) throw new Error("HTTP " + r.status);
     const res = await r.json();
     window.__paxgResults = res;
@@ -10066,11 +10066,11 @@ async function loadPaxgResults(){
       const cur = JSON.parse(localStorage.getItem("libPassedV1") || "[]");
       localStorage.setItem("libPassedV1", JSON.stringify(Array.from(new Set(cur.concat(passedIds)))));
     }catch(e){}
-    log("系统", "币安PAXGUSDT统一回测预跑结果已载入：实测 " + res.tested + "/" + res.poolTotal + " 条，通过 " + res.passedCount + " 条已原参数丢进模拟盘（共 " + X.runners.length + " 个在跑，单独记账）；模式解析近似非原Pine。", "#3dff8f");
+    log("系统", "现货黄金统一回测预跑结果已载入：实测 " + res.tested + "/" + res.poolTotal + " 条，通过 " + res.passedCount + " 条已原参数丢进模拟盘（共 " + X.runners.length + " 个在跑，单独记账）；模式解析近似非原Pine。", "#3dff8f");
     if(typeof renderFullLib === "function") renderFullLib();
     return res;
   }catch(e){
-    log("系统", "币安PAXGUSDT预跑结果没载入（" + e.message + "）：页面流水线将现场回测，不冒充已测。", "#ff9f2e");
+    log("系统", "现货黄金预跑结果没载入（" + e.message + "）：页面流水线将现场回测，不冒充已测。", "#ff9f2e");
     return null;
   }
 }
@@ -10159,7 +10159,7 @@ function refreshModeUI(){
   var _cs=document.getElementById("v-chartSrc"); if(_cs)_cs.textContent="网关真实 K 线";
   document.getElementById("v-gwInfo").textContent="网关地址："+(USER_CONFIG.gateway.base||"（未填）")+" · 品种 "+USER_CONFIG.symbol+" · 令牌 "+(USER_CONFIG.gateway.token?"已填":"未填（只读）");
   const bn=document.getElementById("v-banner");
-  if(bn) bn.innerHTML="<b>实盘/网关：</b>主图、价格、账户、持仓、成交全是东京网关真实数据（德普 442859）；连不上直接报错。智能体回测统一用币安 PAXGUSDT K线（黄金代币，与德普 XAUUSD.c 约差15美元，不是德普价）M1/M5/M15/M45/H1/H4/D1 同源，数据不足的周期明示且不计入判定。模拟盘单独在底部「模拟盘」页。";
+  if(bn) bn.innerHTML="<b>实盘/网关：</b>主图、价格、账户、持仓、成交全是东京网关真实数据（德普 442859）；连不上直接报错。智能体回测统一用现货黄金 XAUUSD K线（Bitget现货金，与德普 XAUUSD.c 同刻价差约0.01-0.04美元，不是代币）M1/M5/M15/M45/H1/H4/D1 同源，数据不足的周期明示且不计入判定。模拟盘单独在底部「模拟盘」页。";
   const badge=document.querySelector("#view-agent .badge.sim"); if(badge) badge.textContent="实盘 · 东京网关";
 }
 document.getElementById("v-gwSettings").addEventListener("click", () => showView("me", "settings"));
